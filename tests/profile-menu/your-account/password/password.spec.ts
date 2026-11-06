@@ -35,6 +35,7 @@ passwordTest(
 // "Password changed" email.
 yourAccountRegisterTest(
   qase([199], 'Change password to valid'),
+  { tag: '@external' },
   async ({ page, name, email, yourAccountPage, loginPage, dashboardPage }) => {
     yourAccountRegisterTest.slow();
     const { password } = yourAccountPage;
