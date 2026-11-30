@@ -1,129 +1,186 @@
-import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
-import { expect } from '@playwright/test';
+import type { LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
+import type { MainPage } from '@pages/workspace/main-page';
+import type { CanvasPoint } from '@pages/workspace/viewport/viewport-component';
+import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
-let designPanelPage: DesignPanelPage;
-let layersPanelPage: LayersPanelPage;
+// Imported images land centred on the canvas, so its corners are free
+const freeCanvasPoints: CanvasPoint[] = [
+  { x: 150, y: 150 },
+  { x: 150, y: 800 },
+  { x: 1100, y: 150 },
+];
 
-demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
-  designPanelPage = new DesignPanelPage(page);
+let layersPanelPage: LayersPanelPage;
+let workspacePage: WorkspacePage;
+let layers: LayersPanelComponent;
+
+demoAccountFileTest.beforeEach(async ({ page }) => {
   layersPanelPage = new LayersPanelPage(page);
-  await mainPage.clickMoveButton();
+  workspacePage = new WorkspacePage(page);
+  layers = workspacePage.leftSidebar.layers;
 });
 
-demoAccountFileTest.describe('PNG image', () => {
-  demoAccountFileTest.beforeEach(async ({ mainPage }) => {
-    await mainPage.uploadImage('images/images.png');
-    await mainPage.clickViewportTwice();
-    await mainPage.waitForChangeIsSaved();
+/** Imports an image from the images/ folder and checks its layer is in the Layers panel. */
+async function importImage(mainPage: MainPage, file: string) {
+  await mainPage.uploadImage(`images/${file}`);
+  // The layer is named after the file without its extension: 'images.png' → 'images'
+  await layers.checkLayerRowIsVisible(file.replace(/\.\w+$/, ''));
+}
+
+/** Right-clicks a free point of the canvas and pastes from the context menu. */
+async function pasteFromCanvasContextMenu(point: CanvasPoint) {
+  await workspacePage.canvas.openContextMenuAt(point.x, point.y);
+  await workspacePage.contextMenu.clickItem('Paste');
+}
+
+demoAccountFileTest(qase([466], 'Copy and Paste image'), async ({ mainPage }) => {
+  const image = 'images';
+
+  await demoAccountFileTest.step('Import image from desktop', async () => {
+    await importImage(mainPage, `${image}.png`);
   });
 
-  demoAccountFileTest(
-    qase(
-      [466, 481],
-      'Copy/Paste and Cut/Paste image (from context menu and shortcut)',
-    ),
-    async ({ mainPage }) => {
-      await demoAccountFileTest.step(
-        '466 Copy and Paste image (from context menu and shortcut)',
-        async () => {
-          await demoAccountFileTest.step(
-            'Copy and paste image from context menu',
-            async () => {
-              await layersPanelPage.clickOnLayerOptionViaRightClickForLayer(
-                'images',
-                'Copy',
-              );
-              await layersPanelPage.pasteLayerViaRightClick();
-              await mainPage.waitForChangeIsSaved();
-              await layersPanelPage.isVisibleLayersCount(2);
-            },
-          );
-
-          await demoAccountFileTest.step(
-            'Copy and paste image from shortcut',
-            async () => {
-              await layersPanelPage.selectLayerByName('images');
-              await layersPanelPage.pressCopyShortcut();
-              await mainPage.clickViewportByCoordinates(800, 800);
-              await layersPanelPage.pressPasteShortcut();
-              await mainPage.waitForChangeIsSaved();
-              await layersPanelPage.isVisibleLayersCount(3);
-            },
-          );
-        },
-      );
-      await demoAccountFileTest.step(
-        '481 Cut image (From rightclick and Shortcut Ctrl+X)',
-        async () => {
-          await demoAccountFileTest.step(
-            'Cut and paste image from the Layers panel context menu',
-            async () => {
-              await layersPanelPage.clickOnLayerOptionViaRightClickForLayer(
-                'images',
-                'Cut',
-                1,
-              );
-              await layersPanelPage.isVisibleLayersCount(2);
-              await mainPage.clickViewportByCoordinates(800, 600);
-              await layersPanelPage.pasteLayerViaRightClick();
-              await mainPage.waitForChangeIsSaved();
-              await layersPanelPage.isVisibleLayersCount(3);
-            },
-          );
-          await demoAccountFileTest.step(
-            'Cut & paste image by shortcuts (Ctrl+X / Ctrl+V)',
-            async () => {
-              await layersPanelPage.pressCutShortcut();
-              await layersPanelPage.isVisibleLayersCount(2);
-              await mainPage.clickViewportByCoordinates(800, 300);
-              await layersPanelPage.pressPasteShortcut();
-              await mainPage.waitForChangeIsSaved();
-              await layersPanelPage.isVisibleLayersCount(3);
-            },
-          );
-          await demoAccountFileTest.step(
-            'Cut and paste image from the canvas context menu',
-            async () => {
-              await mainPage.cutLayerViaRightClick();
-              await layersPanelPage.isVisibleLayersCount(2);
-              await mainPage.clickViewportByCoordinates(600, 300);
-              await layersPanelPage.pasteLayerViaRightClick();
-              await mainPage.waitForChangeIsSaved();
-              await layersPanelPage.isVisibleLayersCount(3);
-            },
-          );
-        },
-      );
+  await demoAccountFileTest.step(
+    'Click RMB on the image in the list (Layers panel on the left) - click "Copy" menu item',
+    async () => {
+      await layers.openLayerContextMenu(image);
+      // The copy itself can't be read; the paste in the next step proves it
+      await workspacePage.contextMenu.clickItem('Copy');
     },
   );
 
-  demoAccountFileTest(
-    qase([468], 'Click "Focus on" image from shortcut (F)'),
-    async ({ mainPage }) => {
-      await demoAccountFileTest.step('Import a second image', async () => {
-        await mainPage.uploadImage('images/sample.jpeg');
-        await mainPage.waitForChangeIsSaved();
-        await layersPanelPage.isVisibleLayersCount(2);
-      });
+  await demoAccountFileTest.step(
+    'Click RMB on the free canvas - click "Paste" menu item',
+    async () => {
+      await pasteFromCanvasContextMenu(freeCanvasPoints[0]);
+      await layersPanelPage.isVisibleLayersCount(2);
+    },
+  );
 
-      await demoAccountFileTest.step('Focus on the first image with F', async () => {
-        await layersPanelPage.selectLayerByName('images');
-        await mainPage.focusLayerViaShortcut();
-        await layersPanelPage.isFocusModeOn();
-        await layersPanelPage.isLayerPresentOnLayersTab('sample', false);
-      });
+  await demoAccountFileTest.step(
+    'Select 1st image and press CTRL+C on keyboard',
+    async () => {
+      await layers.selectLayer(image);
+      await mainPage.pressCopyShortcut();
+    },
+  );
 
-      await demoAccountFileTest.step(
-        'Exit focus mode from the Focus mode tag',
-        async () => {
-          await layersPanelPage.clickOnFocusModeLabel();
-          await layersPanelPage.isFocusModeOff();
-          await layersPanelPage.isLayerPresentOnLayersTab('sample', true);
-        },
-      );
+  await demoAccountFileTest.step(
+    'Hover mouse to free canvas and press CTRL+V on keyboard',
+    async () => {
+      await workspacePage.canvas.hover(freeCanvasPoints[1]);
+      await mainPage.pressPasteShortcut();
+      await layersPanelPage.isVisibleLayersCount(3);
     },
   );
 });
+
+demoAccountFileTest(
+  qase([481], 'Cut image (From rightclick and Shortcut Ctrl+X)'),
+  async ({ mainPage }) => {
+    const [first, second, third] = ['images', 'mini_sample', 'mini_sample2'];
+
+    // Imported images land on top of each other in the canvas' center, so the 1st
+    // image is imported last: it stays on top and selected, ready to right-click.
+    await demoAccountFileTest.step('Import image from desktop', async () => {
+      await importImage(mainPage, `${third}.jpg`);
+    });
+
+    await demoAccountFileTest.step('Import image from desktop', async () => {
+      await importImage(mainPage, `${second}.jpg`);
+    });
+
+    await demoAccountFileTest.step('Import image from desktop', async () => {
+      await importImage(mainPage, `${first}.png`);
+      await layersPanelPage.isVisibleLayersCount(3);
+    });
+
+    await demoAccountFileTest.step(
+      'Click RMB on the 1st image on the canvas - click "Cut" menu item',
+      async () => {
+        await mainPage.rightClickOnElement();
+        await workspacePage.contextMenu.clickItem('Cut');
+        await layers.checkLayerRowIsVisible(first, false);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Click RMB on the free canvas - click "Paste" menu item',
+      async () => {
+        await pasteFromCanvasContextMenu(freeCanvasPoints[0]);
+        await layers.checkLayerRowIsVisible(first);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Click RMB on the 2nd image in the list (Layers panel on the left) - click "Cut" menu item',
+      async () => {
+        await layers.openLayerContextMenu(second);
+        await workspacePage.contextMenu.clickItem('Cut');
+        await layers.checkLayerRowIsVisible(second, false);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Click RMB on the free canvas - click "Paste" menu item',
+      async () => {
+        await pasteFromCanvasContextMenu(freeCanvasPoints[1]);
+        await layers.checkLayerRowIsVisible(second);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Select 3rd image and press CTRL+X on keyboard',
+      async () => {
+        await layers.selectLayer(third);
+        await mainPage.pressCutShortcut();
+        await layers.checkLayerRowIsVisible(third, false);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Hover mouse to free canvas and press CTRL+V on keyboard',
+      async () => {
+        await workspacePage.canvas.hover(freeCanvasPoints[2]);
+        await mainPage.pressPasteShortcut();
+        await layers.checkLayerRowIsVisible(third);
+        await layersPanelPage.isVisibleLayersCount(3);
+      },
+    );
+  },
+);
+
+demoAccountFileTest(
+  qase([468], 'Click "Focus on" image from shortcut (F)'),
+  async ({ mainPage }) => {
+    const [first, second] = ['images', 'sample'];
+
+    await demoAccountFileTest.step('Import 2 images from desktop', async () => {
+      await importImage(mainPage, `${first}.png`);
+      await importImage(mainPage, `${second}.jpeg`);
+    });
+
+    await demoAccountFileTest.step('Select the first image', async () => {
+      await layers.selectLayer(first);
+    });
+
+    await demoAccountFileTest.step('Press F keyboard button', async () => {
+      await mainPage.focusLayerViaShortcut();
+      await layersPanelPage.isFocusModeOn();
+      await layers.checkLayerRowIsVisible(second, false);
+    });
+
+    await demoAccountFileTest.step(
+      'Click "FOCUS MODE" tag on the Layers panel',
+      async () => {
+        await layersPanelPage.clickOnFocusModeLabel();
+        await layersPanelPage.isFocusModeOff();
+        await layers.checkLayerRowIsVisible(first);
+        await layers.checkLayerRowIsVisible(second);
+      },
+    );
+  },
+);
