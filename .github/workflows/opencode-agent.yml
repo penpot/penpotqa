@@ -77,9 +77,10 @@ jobs:
       # The prompt lists each skill's name and description, so the model opens
       # only the skills the diff touches, and carries the diff inline without
       # the removed lines (only added lines are reviewed). Over 50 KB the
-      # effort drops to medium: with high, a 76 KB diff (#1029) used the whole
-      # output budget on reasoning and wrote nothing. Over 150 KB, the PR is not
-      # reviewed: the model takes too long and may not answer.
+      # effort drops to low (deepseek-v4.1-flash has low, high and max, no
+      # medium): with high, a 76 KB diff (#1029) used the whole output budget
+      # on reasoning and wrote nothing. Over 150 KB, the PR is not reviewed:
+      # the model takes too long and may not answer.
       - name: Build the review prompt
         run: |
           gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid \
@@ -93,7 +94,7 @@ jobs:
             exit 0
           fi
           if (( size > 50 )); then
-            echo "EFFORT=medium" >> "$GITHUB_ENV"
+            echo "EFFORT=low" >> "$GITHUB_ENV"
           fi
           {
             cat .github/opencode/review-prompt.md
