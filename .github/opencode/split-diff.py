@@ -12,7 +12,7 @@ prints the number of parts.
 import sys
 from pathlib import Path
 
-MAX_BYTES = 30_000
+MAX_BYTES = 15_000
 
 
 def units(diff: str):

@@ -28,7 +28,7 @@ jobs:
          github.event.comment.user.login) &&
        startsWith(github.event.comment.body, '/oc review-qa-pr'))
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     concurrency:
       group: opencode-review-${{ github.event.issue.number || inputs.pr }}
       cancel-in-progress: true
@@ -82,10 +82,10 @@ jobs:
       # Each prompt lists each skill's name and description, so the model opens
       # only the skills the diff touches, and carries part of the diff inline
       # without the removed lines (only added lines are reviewed). The diff is
-      # split into parts of at most 30 KB (split-diff.py), one model call each:
+      # split into parts of at most 15 KB (split-diff.py), one model call each:
       # on a whole 76 KB diff (#1029) the model spent its whole output budget
-      # reasoning and wrote nothing, at any effort. Over 150 KB, the PR is not
-      # reviewed.
+      # reasoning and wrote nothing, at any effort, and parts of 20-30 KB still
+      # failed now and then. Over 150 KB, the PR is not reviewed.
       - name: Build the review prompts
         run: |
           gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid \
@@ -116,29 +116,19 @@ jobs:
             } > "${part%.diff}.prompt"
           done
 
-      # One call per part, one after the other. A part with no answer is
-      # reported in the review instead of failing the whole run.
+      # One call per part, three parts at a time, each with one retry
+      # (review-part.sh). A part with no answer is reported in the review
+      # instead of failing the whole run.
       - name: Review with OpenCode
         if: env.SKIP != 'true'
-        timeout-minutes: 30
+        timeout-minutes: 40
         env:
           OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
         run: |
-          answered=0
-          for prompt in "$REVIEW_DIR"/parts/part-*.prompt; do
-            name=$(basename "$prompt" .prompt)
-            opencode run --pure --model "$MODEL" --variant "$EFFORT" --format json < "$prompt" \
-              > "$REVIEW_DIR/parts/$name.events" || true
-            # With no answer, print the start of each event to see why (tools, errors).
-            if jq -ers '[.[] | select(.type == "text") | .part.text] | last // error("no text")' \
-              "$REVIEW_DIR/parts/$name.events" > "$REVIEW_DIR/parts/$name.answer"; then
-              answered=$((answered + 1))
-            else
-              rm -f "$REVIEW_DIR/parts/$name.answer"
-              echo "OpenCode returned no text for $name:"; cut -c1-400 "$REVIEW_DIR/parts/$name.events"
-            fi
-          done
-          (( answered > 0 )) || { echo "OpenCode returned no text for any part"; exit 1; }
+          ls "$REVIEW_DIR"/parts/part-*.prompt |
+            xargs -P 3 -n 1 bash .github/opencode/review-part.sh
+          ls "$REVIEW_DIR"/parts/part-*.answer > /dev/null 2>&1 ||
+            { echo "OpenCode returned no text for any part"; exit 1; }
 
       # Same as penpot/penpot: the answers are the review, the workflow only
       # merges them, adds the header and publishes it.
