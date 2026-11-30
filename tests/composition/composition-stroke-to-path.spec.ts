@@ -2,9 +2,9 @@ import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
 import { WorkspacePage } from '@pages/workspace/workspace-page';
+import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
-import { expect } from 'playwright/test';
 
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
