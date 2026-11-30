@@ -1,3 +1,4 @@
+import { FilesGridComponent } from '@pages/dashboard/files-grid-component';
 import { ColorPalettePage } from '@pages/workspace/color-palette-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { type LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
@@ -11,6 +12,8 @@ let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
 let colorPalettePage: ColorPalettePage;
 let layersPanel: LayersPanelComponent;
+let workspacePage: WorkspacePage;
+let filesGrid: FilesGridComponent;
 
 // The header snapshots need the Share button, hidden in the personal team
 demoAccountFileTest.use({ inNewTeam: true });
@@ -19,7 +22,9 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
   colorPalettePage = new ColorPalettePage(page);
   designPanelPage = new DesignPanelPage(page);
   layersPanelPage = new LayersPanelPage(page);
-  layersPanel = new WorkspacePage(page).leftSidebar.layers;
+  workspacePage = new WorkspacePage(page);
+  layersPanel = workspacePage.leftSidebar.layers;
+  filesGrid = new FilesGridComponent(page);
 });
 
 demoAccountFileTest(qase([216], 'Change color background'), async ({ mainPage }) => {
@@ -1014,5 +1019,119 @@ demoAccountFileTest(
         },
       );
     });
+  },
+);
+
+demoAccountFileTest(
+  qase([257], 'Set a board as the file thumbnail and remove it'),
+  async ({ mainPage, dashboardPage }) => {
+    const fileName = 'New File 1';
+    const board = 'Board';
+    const { canvas, contextMenu } = workspacePage;
+    let thumbnailSource: string | null = null;
+
+    await demoAccountFileTest.step(
+      'Create a yellow board and a rectangle outside it',
+      async () => {
+        await mainPage.createDefaultBoardByCoordinates(200, 200);
+        await workspacePage.rightSidebar.design.fill.typeHexCode('FFCC00');
+        await mainPage.createDefaultRectangleByCoordinates(500, 200);
+        await mainPage.waitForChangeIsSaved();
+      },
+    );
+
+    await demoAccountFileTest.step(
+      `Set "${board}" as thumbnail from its context menu`,
+      async () => {
+        await layersPanel.openLayerContextMenu(board);
+        await contextMenu.clickItem('Set as thumbnail');
+        await canvas.checkBoardThumbnailIconIsVisible(board);
+        await mainPage.waitForChangeIsSaved();
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Go back to the dashboard and check the thumbnail shows only the board',
+      async () => {
+        await mainPage.clickPencilBoxButton();
+        await filesGrid.checkFileThumbnailIsUpdated(fileName, thumbnailSource);
+        await expect(filesGrid.getFileThumbnail(fileName)).toHaveScreenshot(
+          'file-thumbnail-board-only.png',
+        );
+        thumbnailSource = await filesGrid.getFileThumbnailSource(fileName);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      `Remove "${board}" as thumbnail from its context menu`,
+      async () => {
+        await dashboardPage.openFile();
+        await mainPage.isMainPageLoaded();
+        await layersPanel.openLayerContextMenu(board);
+        await contextMenu.clickItem('Remove thumbnail');
+        await canvas.checkBoardThumbnailIconIsVisible(board, false);
+        await mainPage.waitForChangeIsSaved();
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Go back to the dashboard and check the thumbnail shows the whole page',
+      async () => {
+        await mainPage.clickPencilBoxButton();
+        await filesGrid.checkFileThumbnailIsUpdated(fileName, thumbnailSource);
+        await expect(filesGrid.getFileThumbnail(fileName)).toHaveScreenshot(
+          'file-thumbnail-whole-page.png',
+        );
+        thumbnailSource = await filesGrid.getFileThumbnailSource(fileName);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      `Set "${board}" as thumbnail with Shift+T`,
+      async () => {
+        await dashboardPage.openFile();
+        await mainPage.isMainPageLoaded();
+        await layersPanel.selectLayer(board);
+        await canvas.pressToggleBoardThumbnailShortcut();
+        await canvas.checkBoardThumbnailIconIsVisible(board);
+        await mainPage.waitForChangeIsSaved();
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Go back to the dashboard and check the thumbnail shows only the board',
+      async () => {
+        await mainPage.clickPencilBoxButton();
+        await filesGrid.checkFileThumbnailIsUpdated(fileName, thumbnailSource);
+        await expect(filesGrid.getFileThumbnail(fileName)).toHaveScreenshot(
+          'file-thumbnail-board-only.png',
+        );
+        thumbnailSource = await filesGrid.getFileThumbnailSource(fileName);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      `Remove "${board}" as thumbnail with Shift+T`,
+      async () => {
+        await dashboardPage.openFile();
+        await mainPage.isMainPageLoaded();
+        await layersPanel.selectLayer(board);
+        await canvas.pressToggleBoardThumbnailShortcut();
+        await canvas.checkBoardThumbnailIconIsVisible(board, false);
+        await mainPage.waitForChangeIsSaved();
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Go back to the dashboard and check the thumbnail shows the whole page',
+      async () => {
+        await mainPage.clickPencilBoxButton();
+        await filesGrid.checkFileThumbnailIsUpdated(fileName, thumbnailSource);
+        await expect(filesGrid.getFileThumbnail(fileName)).toHaveScreenshot(
+          'file-thumbnail-whole-page.png',
+        );
+        thumbnailSource = await filesGrid.getFileThumbnailSource(fileName);
+      },
+    );
   },
 );
