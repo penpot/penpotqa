@@ -100,25 +100,14 @@ jobs:
           fi
           python3 -I .github/opencode/split-diff.py "$REVIEW_DIR/change.diff" "$REVIEW_DIR/parts"
           for part in "$REVIEW_DIR"/parts/part-*.diff; do
-            {
-              cat .github/opencode/review-prompt.md
-              echo
-              echo '## Team skills'
-              echo
-              for skill in .claude/skills/*/SKILL.md; do
-                description=$(sed -n 's/^description: *//p' "$skill" | head -1)
-                echo "- \`$skill\`: $description"
-              done
-              echo
-              echo '## Diff'
-              echo
-              cat "$part"
-            } > "${part%.diff}.prompt"
+            bash .github/opencode/build-prompt.sh "$part" > "${part%.diff}.prompt"
           done
 
-      # One call per part, three parts at a time, each with one retry
-      # (review-part.sh). A part with no answer is reported in the review
-      # instead of failing the whole run.
+      # One call per part, three parts at a time (review-part.sh). A part with
+      # no answer is split into parts of about half its size and each one
+      # reviewed, at most twice;
+      # a part that still has no answer is reported in the review instead of
+      # failing the whole run.
       - name: Review with OpenCode
         if: env.SKIP != 'true'
         timeout-minutes: 40
@@ -136,8 +125,7 @@ jobs:
         if: env.SKIP != 'true'
         run: |
           head=$(cat "$REVIEW_DIR/head")
-          total=$(ls "$REVIEW_DIR"/parts/part-*.prompt | wc -l)
-          answered=$(ls "$REVIEW_DIR"/parts/part-*.answer | wc -l)
+          failed=$(find "$REVIEW_DIR/parts" -name 'part-*.failed' | wc -l)
           # Tokens of every model step of every part (input, output, reasoning and cache).
           tokens=$(cat "$REVIEW_DIR"/parts/part-*.events | jq -rs '[.[] | select(.type == "step_finish") | .part.tokens
             | (.input // 0) + (.output // 0) + (.reasoning // 0) + (.cache.read // 0) + (.cache.write // 0)]
@@ -146,14 +134,14 @@ jobs:
           for answer in "$REVIEW_DIR"/parts/part-*.answer; do
             sed '/^\s*```\(json\)\?\s*$/d' "$answer" | jq -e '.comments'
           done | jq -es --arg header "**OpenCode review against the team skills** · \`$MODEL\` ($EFFORT) · \`${head:0:7}\` · $tokens" \
-            --arg sha "$head" --argjson total "$total" --argjson answered "$answered" '
+            --arg sha "$head" --argjson failed "$failed" '
               (add | map({path, line, side, body})) as $comments
               | {commit_id: $sha, event: "COMMENT", comments: $comments,
                  body: ($header + "\n\n"
                    + (if ($comments | length) == 0 then "Nothing breaks the skills."
                       else "\($comments | length) breach(es) of the skills found." end)
-                   + (if $answered < $total
-                      then " \($total - $answered) of \($total) diff parts got no answer and were not reviewed."
+                   + (if $failed > 0
+                      then " \($failed) diff part(s) got no answer and were not reviewed."
                       else "" end))}' |
             gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --input - --jq .html_url
 

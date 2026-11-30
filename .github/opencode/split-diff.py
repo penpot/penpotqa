@@ -5,8 +5,9 @@ on in the next one, with its header (`diff --git`, `---`, `+++`) repeated so the
 model knows the path and can count lines from the `@@` headers. A single hunk
 bigger than MAX_BYTES gets a part of its own.
 
-Usage: split-diff.py <diff> <out dir>. Writes <out dir>/part-NNN.diff and
-prints the number of parts.
+Usage: split-diff.py <diff> <out dir> [max bytes]. Writes
+<out dir>/part-NNN.diff and prints the number of parts. review-part.sh passes a
+smaller max to split a part the model couldn't answer in two.
 """
 
 import sys
@@ -35,7 +36,7 @@ def units(diff: str):
         yield ''.join(header), ''.join(hunk)
 
 
-def main(diff_path: str, out_dir: str):
+def main(diff_path: str, out_dir: str, max_bytes: int = MAX_BYTES):
     diff = Path(diff_path).read_text()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -43,7 +44,7 @@ def main(diff_path: str, out_dir: str):
     parts, current, current_header = [], '', None
     for header, hunk in units(diff):
         piece = hunk if header == current_header else header + hunk
-        if current and len(current.encode()) + len(piece.encode()) > MAX_BYTES:
+        if current and len(current.encode()) + len(piece.encode()) > max_bytes:
             parts.append(current)
             current, piece = '', header + hunk
         current += piece
@@ -57,4 +58,4 @@ def main(diff_path: str, out_dir: str):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], *(int(arg) for arg in sys.argv[3:]))
