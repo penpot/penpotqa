@@ -22,7 +22,6 @@ demoAccountFileTest(
     await demoAccountFileTest.step('Create a rectangle on the canvas.', async () => {
       await mainPage.pressKeyboardShortcut('R');
       await mainPage.clickViewportTwice();
-      await mainPage.waitForChangeIsSaved();
       await mainPage.isCreatedLayerVisible();
       await layers.checkLayerRowIsVisible('Rectangle');
     });
@@ -32,7 +31,6 @@ demoAccountFileTest(
       async () => {
         await designPanelPage.clickAddStrokeButton();
         await designPanelPage.setStrokeWidth('4');
-        await mainPage.waitForChangeIsSaved();
         await designPanelPage.checkStrokeWidth('4');
       },
     );
@@ -44,7 +42,6 @@ demoAccountFileTest(
           'Rectangle',
           'Stroke to path',
         );
-        await mainPage.waitForChangeIsSaved();
         await mainPage.pressHideShowRulersShortcut();
         await expect(mainPage.viewport).toHaveScreenshot(
           'stroke-to-path-rectangle-added.png',

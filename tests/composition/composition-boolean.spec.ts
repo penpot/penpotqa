@@ -28,7 +28,6 @@ demoAccountFileTest(
     await demoAccountFileTest.step('Create a rectangle and an ellipse', async () => {
       await mainPage.createDefaultRectangleByCoordinates(300, 300);
       await mainPage.createDefaultEllipseByCoordinates(500, 300);
-      await mainPage.waitForChangeIsSaved();
       await layers.checkLayerRowIsVisible('Rectangle');
       await layers.checkLayerRowIsVisible('Ellipse');
       await designPanelPage.isFillHexCodeSet(ellipseColor);
@@ -39,7 +38,6 @@ demoAccountFileTest(
       async () => {
         await layers.selectLayer('Rectangle');
         await designPanelPage.typeFillHexCode('FF0000');
-        await mainPage.waitForChangeIsSaved();
         await designPanelPage.isFillHexCodeSet('#ff0000');
       },
     );
@@ -48,7 +46,6 @@ demoAccountFileTest(
       'Drag the rectangle to partially overlap ellipse (ellipse on top)',
       async () => {
         await workspacePage.canvas.dragShape({ x: 300, y: 300 }, { x: 440, y: 300 });
-        await mainPage.waitForChangeIsSaved();
         // Shapes are 100x100 centered on the click: rectangle 390-490, ellipse 450-550
         await workspacePage.checkLayerPositions({ Rectangle: { x: 390, y: 250 } });
         await layers.checkLayerOrder(['Ellipse', 'Rectangle']);
@@ -63,7 +60,6 @@ demoAccountFileTest(
 
     await demoAccountFileTest.step('Click CTRL+ALT+U combination', async () => {
       await mainPage.pressKeyboardShortcut('Control+Alt+U');
-      await mainPage.waitForChangeIsSaved();
       await layersPanelPage.isNumLayerNameVisible('Union', 1);
       await layers.checkLayerIsChildOf('Ellipse', 'Union');
       await layers.checkLayerIsChildOf('Rectangle', 'Union');
@@ -83,7 +79,6 @@ demoAccountFileTest(
       async () => {
         await layers.selectLayer('Union');
         await mainPage.pressKeyboardShortcut('Shift+G');
-        await mainPage.waitForChangeIsSaved();
         await layersPanelPage.isNumLayerNameVisible('Union', 0);
         await layers.checkLayerOrder(['Ellipse', 'Rectangle']);
       },
@@ -95,7 +90,6 @@ demoAccountFileTest(
         await mainPage.pressSelectAllShortcut();
         await layers.checkSelectedLayersCount(2);
         await boolean.applyOperation('Union');
-        await mainPage.waitForChangeIsSaved();
         await boolean.checkOperationSelected('Union');
         await layersPanelPage.isNumLayerNameVisible('Union', 1);
         await layers.checkLayerIsChildOf('Ellipse', 'Union');

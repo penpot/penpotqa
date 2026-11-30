@@ -29,7 +29,6 @@ demoAccountFileTest.describe(() => {
         'Hold LMB, move the mouse and release LMB',
         async () => {
           await mainPage.drawCurve(900, 300, 600, 200);
-          await mainPage.waitForChangeIsSaved();
           await mainPage.isCreatedLayerVisible();
           await layers.checkLayerRowIsVisible('Path');
           await expect(mainPage.viewport).toHaveScreenshot('curve.png', {

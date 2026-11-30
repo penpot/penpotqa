@@ -38,7 +38,6 @@ demoAccountFileTest(
       'Press and drag from a starting point to an ending point on the canvas, then release.',
       async () => {
         await mainPage.dragOnViewport(400, 400, 400, 600);
-        await mainPage.waitForChangeIsSaved();
         await mainPage.isCreatedLayerVisible();
         await layers.checkLayerRowIsVisible('Path');
         await mainPage.clickOnDesignTab();
@@ -71,7 +70,6 @@ demoAccountFileTest(
       'Click once on the canvas without dragging and release immediately at the same point.',
       async () => {
         await mainPage.clickViewportByCoordinates(400, 400);
-        await mainPage.waitForChangeIsSaved();
       },
     );
 

@@ -35,7 +35,6 @@ demoAccountFileTest(
       'Press and drag from a starting point to an ending point on the canvas, then release.',
       async () => {
         await mainPage.dragOnViewport(400, 400, 600, 600);
-        await mainPage.waitForChangeIsSaved();
         await mainPage.isCreatedLayerVisible();
         await layers.checkLayerRowIsVisible('Path');
         await mainPage.clickOnDesignTab();
