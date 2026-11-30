@@ -1,41 +1,60 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
+import { WorkspacePage } from '@pages/workspace/workspace-page';
+import type { FileChooser } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
+let workspacePage: WorkspacePage;
 
-demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
+demoAccountFileTest.beforeEach(async ({ page }) => {
   designPanelPage = new DesignPanelPage(page);
   layersPanelPage = new LayersPanelPage(page);
-  await mainPage.clickMoveButton();
+  workspacePage = new WorkspacePage(page);
 });
+
+/**
+ * Checks that the image was imported unrotated and selected. The Exif
+ * orientations of these images don't swap width and height, so the size is the
+ * file's own size (1800x1200).
+ */
+async function checkImageImportedUnrotated(name: string) {
+  await layersPanelPage.isLayerWithNameSelected(name);
+  await designPanelPage.checkSizeWidth('1800');
+  await designPanelPage.checkSizeHeight('1200');
+}
 
 demoAccountFileTest(
   qase(
     [2286],
     'Import rotated Exif JPEG images from toolbar and from shortcut (Shift+K)',
   ),
-  async ({ mainPage }) => {
+  async () => {
+    let fileExplorer: FileChooser;
+
+    await demoAccountFileTest.step('Click Image icon in the toolbar', async () => {
+      fileExplorer = await workspacePage.toolbar.openImageFileExplorer();
+    });
+
     await demoAccountFileTest.step(
-      'Upload exif_top_left.jpg and verify dimensions',
+      'Select the 1st attached jpeg image, from the file explorer',
       async () => {
-        await mainPage.uploadImage('images/exif_top_left.jpg');
-        await layersPanelPage.isLayerWithNameSelected('exif_top_left');
-        await designPanelPage.checkSizeWidth('1800');
-        await designPanelPage.checkSizeHeight('1200');
-        await mainPage.waitForChangeIsSaved();
+        await fileExplorer.setFiles('images/exif_top_right.jpg');
+        await checkImageImportedUnrotated('exif_top_right');
       },
     );
 
+    await demoAccountFileTest.step('Press Shift+K combination', async () => {
+      fileExplorer = await workspacePage.toolbar.openImageFileExplorerWithShortcut();
+    });
+
     await demoAccountFileTest.step(
-      'Upload exif_top_right.jpg via shortcut and verify dimensions',
+      'Select the 2nd attached jpeg image, from the file explorer',
       async () => {
-        await mainPage.uploadImageViaShortcut('images/exif_top_right.jpg');
-        await layersPanelPage.isLayerWithNameSelected('exif_top_right');
-        await designPanelPage.checkSizeWidth('1800');
-        await designPanelPage.checkSizeHeight('1200');
+        await fileExplorer.setFiles('images/exif_top_left.jpg');
+        await checkImageImportedUnrotated('exif_top_left');
       },
     );
   },
