@@ -85,6 +85,7 @@ demoAccountFileTest.describe(() => {
         'Type new board name (e.g. "new test board")',
         async () => {
           await mainPage.typeNameForShapeLabel(newName);
+          await layers.checkLayerRowIsVisible('Board');
         },
       );
 
@@ -123,12 +124,15 @@ demoAccountFileTest.describe(() => {
         },
       );
 
-      await demoAccountFileTest.step('Repeat step 5', async () => {
-        // A locked layer can't be renamed (penpot/penpot#5845)
-        await layersPanelPage.doubleClickLayerOnLayersTab(renamedName);
-        await layers.checkLayerNameInputVisible(false);
-        await layers.checkLayerRowIsVisible(renamedName);
-      });
+      await demoAccountFileTest.step(
+        'Double click on the board name (from the "Layers" panel on the left)',
+        async () => {
+          // A locked layer can't be renamed (penpot/penpot#5845)
+          await layersPanelPage.doubleClickLayerOnLayersTab(renamedName);
+          await layers.checkLayerNameInputVisible(false);
+          await layers.checkLayerRowIsVisible(renamedName);
+        },
+      );
     },
   );
 
@@ -447,6 +451,7 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step('Select board', async () => {
         await layers.selectLayer('Board');
         await mainPage.waitForResizeHandlerVisible();
+        await designPanelPage.checkSizePresetsDropdownVisible();
       });
 
       await demoAccountFileTest.step(
@@ -461,7 +466,7 @@ demoAccountFileTest.describe(() => {
       const presets = [
         {
           selectStep:
-            'Select "iPhone 13 & 14" size preset on "Size presets" drop-down on "Design" panel (APPLE section)',
+            'Select "iPhone 13/14" size preset on "Size presets" drop-down on "Design" panel (APPLE section)',
           clickStep:
             'Click "Landscape" icon on "Design" panel (next to "Size preset")',
           option: 'iPhone 13/14 ',
@@ -471,7 +476,7 @@ demoAccountFileTest.describe(() => {
         },
         {
           selectStep:
-            'Select "Ipad" size preset on "Size presets" drop-down on "Design" panel (APPLE section)',
+            'Select "iPad" size preset on "Size presets" drop-down on "Design" panel (APPLE section)',
           clickStep:
             'Click "Landscape" icon on "Design" panel (next to "Size preset")',
           option: 'iPad',
@@ -491,9 +496,9 @@ demoAccountFileTest.describe(() => {
         },
         {
           selectStep:
-            'Select "Google Pixel 6 & 6a" size preset on "Size presets" drop-down on "Design" panel (APPLE section)',
+            'Select "Google Pixel 6a/6" size preset on "Size presets" drop-down on "Design" panel (ANDROID section)',
           clickStep:
-            'Click "Portrait" icon on "Design" panel (next to "Size preset")',
+            'Click "Landscape" icon on "Design" panel (next to "Size preset")',
           option: 'Google Pixel 6a/6',
           defaultOrientation: 'vertical',
           width: '412',
@@ -501,9 +506,9 @@ demoAccountFileTest.describe(() => {
         },
         {
           selectStep:
-            'Select "Samsung S22 " size preset on "Size presets" drop-down on "Design" panel (APPLE section)',
+            'Select "Samsung Galaxy S22" size preset on "Size presets" drop-down on "Design" panel (ANDROID section)',
           clickStep:
-            'Click "Portrait" icon on "Design" panel (next to "Size preset")',
+            'Click "Landscape" icon on "Design" panel (next to "Size preset")',
           option: 'Samsung Galaxy S22',
           defaultOrientation: 'vertical',
           width: '360',
@@ -511,7 +516,7 @@ demoAccountFileTest.describe(() => {
         },
         {
           selectStep:
-            'Select "Surface pro 4/5/6/7" size preset on "Size presets" drop-down on "Design" panel (MICROSOFT section)',
+            'Select "Surface Pro 4/5/6/7" size preset on "Size presets" drop-down on "Design" panel (MICROSOFT section)',
           clickStep:
             'Click "Portrait" icon on "Design" panel (next to "Size preset")',
           option: 'Surface Pro 4/5/6/7',
@@ -521,7 +526,7 @@ demoAccountFileTest.describe(() => {
         },
         {
           selectStep:
-            'Select "ReMarkable2" size preset on "Size presets" drop-down on "Design" panel (ReMarkable section)',
+            'Select "Remarkable 2" size preset on "Size presets" drop-down on "Design" panel (ReMarkable section)',
           clickStep:
             'Click "Landscape" icon on "Design" panel (next to "Size preset")',
           option: 'Remarkable 2',
@@ -541,7 +546,7 @@ demoAccountFileTest.describe(() => {
         },
         {
           selectStep:
-            'Select "A4" size preset on "Size presets" drop-down on "Design" panel (PRINT 96dpi section)',
+            'Select "A4" size preset on "Size presets" drop-down on "Design" panel (PRINT (96dpi) section)',
           clickStep:
             'Click "Landscape" icon on "Design" panel (next to "Size preset")',
           option: 'A4',
