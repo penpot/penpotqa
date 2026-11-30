@@ -128,12 +128,12 @@ Only `estefafdez`, `lugarbos`, `tdelatorre` and `daniel-herrero` can trigger it 
 ### What it does
 
 1. Reacts with 👀 to the comment.
-2. Builds the prompt from [`.github/opencode/review-prompt.md`](../opencode/review-prompt.md), the name and description of every skill in `.claude/skills/`, and the PR diff. The PR code is never checked out.
+2. Builds one prompt per diff part from [`.github/opencode/review-prompt.md`](../opencode/review-prompt.md), the name and description of every skill in `.claude/skills/`, and that part of the PR diff. Only `.claude/skills/` and `.github/opencode/` are checked out: the model can't open any other file, and the PR code is never checked out.
 3. Runs OpenCode (pinned V1 CLI, same as penpot/penpot) with the `OPENCODE_GO_API_KEY` repository secret. The model opens only the skills the diff touches and can't edit files, run commands or fetch URLs ([`.github/opencode/review.json`](../opencode/review.json)).
-4. Posts a review, headed with the model, reasoning level, commit and tokens used, with one inline comment per finding: the skill, the rule it breaks and why, plus a one-click `suggestion` when the fix fits in the commented line. The model writes the review and the workflow publishes it as is, like penpot/penpot: if a comment points to a line outside the diff, GitHub rejects the whole review and the run fails. If the run fails, it leaves a short comment with a link to it.
+4. Posts one review for all the parts, headed with the model, reasoning level, commit and tokens used, with one inline comment per finding: the skill, the rule it breaks and why, plus a one-click `suggestion` when the fix fits in the commented line. The model writes the review and the workflow publishes it as is, like penpot/penpot: if a comment points to a line outside the diff, GitHub rejects the whole review and the run fails. If the run fails, it leaves a short comment with a link to it.
 
 ### Things to know
 
 - **Skills and prompt come from the branch the workflow runs on**: `main` for comments, the chosen branch for manual runs. A new skill in `.claude/skills/` is picked up with no workflow change.
 - **Model:** `deepseek-v4.1-flash` with `high` reasoning by default. Set the `OPENCODE_MODEL` Actions variable to change the model (OpenCode Go model ID without the `opencode-go/` prefix, e.g. `hy4-flash-free` or `minimax-m3.1-flash`) and `OPENCODE_EFFORT` to change the reasoning level.
-- **Diff size:** the model gets the diff without removed lines. Over 50 KB the effort drops to `low`, whatever `OPENCODE_EFFORT` says, so a large diff still gets an answer. Over 150 KB, the PR is not reviewed and the workflow leaves a comment saying so. The review step stops after 15 minutes.
+- **Diff size:** the model gets the diff without removed lines, split into parts of at most 30 KB (`.github/opencode/split-diff.py`, whole hunks, file header repeated in each part). Each part is a separate model call, and their comments are posted as one review; a part with no answer is named in the review summary. Over 150 KB, the PR is not reviewed and the workflow leaves a comment saying so. The review step stops after 30 minutes.
