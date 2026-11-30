@@ -12,7 +12,7 @@ import { qase } from 'playwright-qase-reporter/playwright';
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
 let colorPalettePage: ColorPalettePage;
-let workspace: WorkspacePage;
+let workspacePage: WorkspacePage;
 let layers: LayersPanelComponent;
 let stroke: StrokeSectionComponent;
 let layoutContainer: LayoutContainerSectionComponent;
@@ -24,10 +24,10 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
   colorPalettePage = new ColorPalettePage(page);
   designPanelPage = new DesignPanelPage(page);
   layersPanelPage = new LayersPanelPage(page);
-  workspace = new WorkspacePage(page);
-  layers = workspace.leftSidebar.layers;
-  stroke = workspace.rightSidebar.design.stroke;
-  layoutContainer = workspace.rightSidebar.design.layoutContainer;
+  workspacePage = new WorkspacePage(page);
+  layers = workspacePage.leftSidebar.layers;
+  stroke = workspacePage.rightSidebar.design.stroke;
+  layoutContainer = workspacePage.rightSidebar.design.layoutContainer;
 });
 
 demoAccountFileTest(qase([216], 'Change color background'), async ({ mainPage }) => {
@@ -35,7 +35,7 @@ demoAccountFileTest(qase([216], 'Change color background'), async ({ mainPage })
     'Click color icon on Design panel - "Canvas background" section',
     async () => {
       await designPanelPage.clickCanvasBackgroundColorIcon();
-      await workspace.colorPicker.checkColorPickerIsVisible();
+      await workspacePage.colorPicker.checkColorPickerIsVisible();
     },
   );
 
@@ -48,7 +48,7 @@ demoAccountFileTest(qase([216], 'Change color background'), async ({ mainPage })
     async () => {
       await mainPage.clickViewportTwice();
       await mainPage.waitForChangeIsSaved();
-      await workspace.colorPicker.checkColorPickerIsVisible(false);
+      await workspacePage.colorPicker.checkColorPickerIsVisible(false);
       await expect(mainPage.viewport).toHaveScreenshot('color-background.png', {
         mask: mainPage.maskViewport(),
       });
@@ -79,7 +79,7 @@ demoAccountFileTest.describe(() => {
         'Double click on the board name (above the board itself)',
         async () => {
           await mainPage.doubleClickCreatedBoardTitleOnCanvas();
-          await workspace.canvas.checkShapeNameInputVisible();
+          await workspacePage.canvas.checkShapeNameInputVisible();
         },
       );
 
@@ -93,7 +93,7 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step('Press "Enter" keyboard button', async () => {
         await mainPage.clickOnEnter();
         await mainPage.waitForChangeIsSaved();
-        await workspace.canvas.checkShapeNameInputVisible(false);
+        await workspacePage.canvas.checkShapeNameInputVisible(false);
         await layers.checkLayerRowIsVisible(newName);
       });
 
@@ -147,7 +147,7 @@ demoAccountFileTest.describe(() => {
         'Double click on the board name in the viewport (above the board itself)',
         async () => {
           await mainPage.doubleClickCreatedBoardTitleOnCanvas();
-          await workspace.canvas.checkShapeNameInputVisible();
+          await workspacePage.canvas.checkShapeNameInputVisible();
         },
       );
 
@@ -161,7 +161,7 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step('Press "Enter" keyboard button', async () => {
         await mainPage.clickOnEnter();
         await mainPage.waitForChangeIsSaved();
-        await workspace.canvas.checkShapeNameInputVisible(false);
+        await workspacePage.canvas.checkShapeNameInputVisible(false);
         await layers.checkLayerRowIsVisible('Board');
       });
     },
@@ -741,8 +741,8 @@ demoAccountFileTest.describe(() => {
         async () => {
           await mainPage.focusBoardViaRightClickOnCanvas(board1);
           await mainPage.waitForChangeIsSaved();
-          await layersPanelPage.isLayerPresentOnLayersTab(board1, true);
-          await layersPanelPage.isLayerPresentOnLayersTab(board2, false);
+          await layers.checkLayerRowIsVisible(board1);
+          await layers.checkLayerRowIsVisible(board2, false);
           await layersPanelPage.isFocusModeOn();
           await mainPage.waitForChangeIsSaved();
           await expect(mainPage.viewport).toHaveScreenshot(
@@ -759,8 +759,8 @@ demoAccountFileTest.describe(() => {
         async () => {
           await layersPanelPage.clickOnFocusModeLabel();
           await mainPage.waitForChangeIsSaved();
-          await layersPanelPage.isLayerPresentOnLayersTab(board1, true);
-          await layersPanelPage.isLayerPresentOnLayersTab(board2, true);
+          await layers.checkLayerRowIsVisible(board1);
+          await layers.checkLayerRowIsVisible(board2);
           await layersPanelPage.isFocusModeOff();
         },
       );
@@ -770,8 +770,8 @@ demoAccountFileTest.describe(() => {
         async () => {
           await mainPage.focusLayerViaRightClickOnLayersTab(board2);
           await mainPage.waitForChangeIsSaved();
-          await layersPanelPage.isLayerPresentOnLayersTab(board1, false);
-          await layersPanelPage.isLayerPresentOnLayersTab(board2, true);
+          await layers.checkLayerRowIsVisible(board1, false);
+          await layers.checkLayerRowIsVisible(board2);
           await layersPanelPage.isFocusModeOn();
           await expect(mainPage.viewport).toHaveScreenshot(
             'board-second-focus-on.png',
@@ -787,8 +787,8 @@ demoAccountFileTest.describe(() => {
         async () => {
           await layersPanelPage.clickOnFocusModeLabel();
           await mainPage.waitForChangeIsSaved();
-          await layersPanelPage.isLayerPresentOnLayersTab(board1, true);
-          await layersPanelPage.isLayerPresentOnLayersTab(board2, true);
+          await layers.checkLayerRowIsVisible(board1);
+          await layers.checkLayerRowIsVisible(board2);
           await layersPanelPage.isFocusModeOff();
         },
       );
@@ -835,7 +835,7 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step(
         'Select 3rd board and press CTRL+D on keyboard',
         async () => {
-          await layersPanelPage.selectLayerByName(board3);
+          await layers.selectLayer(board3);
           await mainPage.clickShortcutCtrlD();
           await mainPage.waitForChangeIsSaved();
           await layersPanelPage.isVisibleLayersCount(6);
@@ -861,7 +861,7 @@ demoAccountFileTest.describe(() => {
         async () => {
           await mainPage.groupLayerViaRightClick();
           await mainPage.waitForChangeIsSaved();
-          await layersPanelPage.isLayerPresentOnLayersTab('Group', true);
+          await layers.checkLayerRowIsVisible('Group');
           await layers.checkChildLayerCount('Group', 2);
         },
       );
@@ -1158,34 +1158,34 @@ demoAccountFileTest(
       'Open the board context menu (right-click).',
       async () => {
         await mainPage.rightClickOnElement();
-        await workspace.contextMenu.checkItemsAreVisible(['Copy/Paste as ...']);
+        await workspacePage.contextMenu.checkItemsAreVisible(['Copy/Paste as ...']);
       },
     );
 
     await demoAccountFileTest.step(
       'Go to Copy/Paste as... in the context menu.',
       async () => {
-        await workspace.contextMenu.hoverItem('Copy/Paste as ...');
-        await workspace.contextMenu.checkItemsAreVisible(['Copy as image']);
+        await workspacePage.contextMenu.hoverItem('Copy/Paste as ...');
+        await workspacePage.contextMenu.checkItemsAreVisible(['Copy as image']);
       },
     );
 
     await demoAccountFileTest.step('Click Copy as image', async () => {
-      await workspace.contextMenu.clickItem('Copy as image');
-      await workspace.checkImageCopiedToastIsVisible();
+      await workspacePage.contextMenu.clickItem('Copy as image');
+      await workspacePage.checkImageCopiedToastIsVisible();
     });
 
     await demoAccountFileTest.step(
       'Verify the toast text "Image copied to clipboard" is shown.',
       async () => {
-        await workspace.checkImageCopiedToastIsVisible();
+        await workspacePage.checkImageCopiedToastIsVisible();
       },
     );
 
     await demoAccountFileTest.step(
       'When the toast disappears, paste the image (Ctrl+V / Cmd+V) in the canvas.',
       async () => {
-        await workspace.checkImageCopiedToastIsVisible(false);
+        await workspacePage.checkImageCopiedToastIsVisible(false);
         await mainPage.clickViewportByCoordinates(600, 200);
         // Pasting with Ctrl+V adds nothing in the test browser, so use the context menu's Paste
         await layersPanelPage.pasteLayerViaRightClick();
