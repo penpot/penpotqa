@@ -23,6 +23,52 @@ export class FilesGridComponent extends BaseComponent {
   }
 
   /**
+   * Thumbnail image of a file card, for snapshots of the file preview.
+   * @param fileName File name exactly as shown on its card.
+   * @returns The card's thumbnail image.
+   */
+  getFileThumbnail(fileName: string): Locator {
+    return this.root
+      .getByRole('button', { name: fileName, exact: true })
+      .getByRole('img');
+  }
+
+  /**
+   * Reads the address of a file card's thumbnail image, to tell later when it changes.
+   * @param fileName File name exactly as shown on its card.
+   * @returns The image's src.
+   */
+  async getFileThumbnailSource(fileName: string): Promise<string | null> {
+    return this.getFileThumbnail(fileName).getAttribute('src');
+  }
+
+  /**
+   * Checks that a file card shows a new, loaded thumbnail. Back on the dashboard after an
+   * edit, the card keeps the old image until the new thumbnail is generated.
+   * @param fileName File name exactly as shown on its card.
+   * @param previousSource src of the thumbnail before the edit, or null when there was none.
+   */
+  async checkFileThumbnailIsUpdated(
+    fileName: string,
+    previousSource: string | null,
+  ) {
+    const thumbnail = this.getFileThumbnail(fileName);
+    await expect(
+      thumbnail,
+      `Thumbnail of "${fileName}" is regenerated`,
+    ).not.toHaveAttribute('src', previousSource ?? '');
+    await expect
+      .poll(
+        () =>
+          thumbnail.evaluate(
+            (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+          ),
+        { message: `Thumbnail of "${fileName}" is loaded` },
+      )
+      .toBe(true);
+  }
+
+  /**
    * Downloads the selected files as .penpot from the right-click menu of the first one and closes the dialog.
    * @param fileNames Names of the selected files; the first one's card is right-clicked.
    * @returns One download per file.
