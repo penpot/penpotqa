@@ -1,5 +1,4 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
-import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
 import type { MainPage } from '@pages/workspace/main-page';
 import { WorkspacePage } from '@pages/workspace/workspace-page';
@@ -10,22 +9,19 @@ import { qase } from 'playwright-qase-reporter/playwright';
 const imageName = 'sample';
 
 let designPanelPage: DesignPanelPage;
-let layersPanelPage: LayersPanelPage;
 let layers: LayersPanelComponent;
 
 demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
   designPanelPage = new DesignPanelPage(page);
-  layersPanelPage = new LayersPanelPage(page);
   layers = new WorkspacePage(page).leftSidebar.layers;
 
   await demoAccountFileTest.step('Import image from desktop', async () => {
     await mainPage.uploadImage(`images/${imageName}.jpeg`);
-    await layersPanelPage.isLayerNameDisplayed(imageName);
+    await layers.checkLayerRowIsVisible(imageName);
   });
 
   await demoAccountFileTest.step('Select image', async () => {
     await layers.selectLayer(imageName);
-    await layersPanelPage.isLayerWithNameSelected(imageName);
     await mainPage.waitForResizeHandlerVisible();
   });
 });
