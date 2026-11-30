@@ -181,9 +181,6 @@ exports.BasePage = class BasePage {
     this.copyAsSVGMenuItem = page
       .getByRole('listitem')
       .filter({ hasText: /^Copy as SVG$/ });
-    this.copyAsImageMenuItem = page
-      .getByRole('listitem')
-      .filter({ hasText: /^Copy as image$/ });
     this.copyPropertiesMenuItem = page.getByText('Copy propertiesCtrlAltc');
     this.pastePropertiesMenuItem = page
       .getByRole('listitem')
