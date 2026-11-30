@@ -106,7 +106,7 @@ export class ViewportComponent extends BaseComponent {
    * @param point Point relative to the canvas.
    * @returns The point in page coordinates.
    */
-  private async hover({ x, y }: CanvasPoint) {
+  async hover({ x, y }: CanvasPoint) {
     const point = await this.toPagePoint(x, y);
     // The renderer finds the shape under the pointer on mouse move, not on click
     await this.page.mouse.move(point.x - 5, point.y - 5);
