@@ -614,6 +614,22 @@ the CSV and the MCP route consistent):
   quotes, not double: double quotes break the CSV step encoding, and one
   style avoids drift between routes. When updating an existing case, follow
   the style its other steps already use.
+- **Keep steps and results short**: what to avoid is a long step or a long
+  expected result, not a step that does two small things. A short sentence
+  can hold two actions or two checks, and fewer steps also means less noise
+  to read; use common sense. When an expected result runs long because it
+  asserts several things, put each on its own line, separated by `<br/>`
+  (how Qase stores a line break), e.g.:
+
+  ```
+  The dialog stays open.<br/>'New File 1' stays Exported.<br/>The large file shows Export cancelled.
+  ```
+
+  A run of sentences in one paragraph hides which check failed. Split a long
+  action into separate steps the same way (e.g. selecting files in a given
+  order, opening the menu and choosing an option, all in one action), and
+  point back to earlier steps instead of repeating them ("Repeat steps 1 to
+  3").
 
 ### Bugs
 
