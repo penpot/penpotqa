@@ -48,8 +48,8 @@ export class LayoutContainerSectionComponent extends BaseComponent {
     super(page, root);
     this.toggleButton = root.getByRole('button', { name: 'Layout', exact: true });
     this.addLayoutButton = root.getByRole('button', { name: 'Add layout' });
-    this.flexLayoutOption = page.getByRole('button', { name: 'Flex layout' });
-    this.gridLayoutOption = page.getByRole('button', { name: 'Grid layout' });
+    this.flexLayoutOption = root.getByRole('button', { name: 'Flex layout' });
+    this.gridLayoutOption = root.getByRole('button', { name: 'Grid layout' });
   }
 
   /** Clicks the "+" (Add layout) button of the Layout section, which opens the layout options. */
