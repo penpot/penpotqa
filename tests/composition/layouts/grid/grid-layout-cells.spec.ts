@@ -22,10 +22,10 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
 
   layoutTest(
     qase(
-      [1715],
-      'Create a board with Grid Layout - add grid lines, check edit mode and add the text',
+      1715,
+      'Create a board with Grid Layout - add grid lines, check edit mode, add the text and check its Grid element controls',
     ),
-    async ({ mainPage, layersPanelPage }) => {
+    async ({ mainPage, layersPanelPage, layoutItem }) => {
       await layoutTest.step('Create text layer and add it to board', async () => {
         await mainPage.createDefaultTextLayerByCoordinates(500, 500);
         await layersPanelPage.dragAndDropComponentToBoard('Hello world!');
@@ -42,6 +42,14 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
           },
         );
       });
+
+      await layoutTest.step(
+        'Select the text layer and check its Grid element controls',
+        async () => {
+          await layersPanelPage.selectBoardChildLayer('Hello world!');
+          await layoutItem.checkSectionIsVisible();
+        },
+      );
     },
   );
 
