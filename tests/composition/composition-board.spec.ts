@@ -3,7 +3,7 @@ import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { type LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
 import { type LayoutContainerSectionComponent } from '@pages/workspace/right-sidebar/design-tab/layout-container-section-component';
-import { type StrokeSectionComponent } from '@pages/workspace/right-sidebar/design-tab/stroke-section-component';
+import { type StrokeSectionComponent } from '@pages/workspace/right-sidebar/design-tab/stroke/stroke-section-component';
 import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
@@ -58,7 +58,6 @@ demoAccountFileTest(qase([216], 'Change color background'), async ({ mainPage })
 
 demoAccountFileTest.describe(() => {
   demoAccountFileTest.beforeEach(async ({ mainPage }) => {
-    await demoAccountFileTest.slow();
     await demoAccountFileTest.step('Create a board', async () => {
       await mainPage.clickCreateBoardButton();
       await mainPage.clickViewportTwice();
@@ -363,6 +362,8 @@ demoAccountFileTest.describe(() => {
       'Change board size, preset and orientation (Design page in the right)',
     ),
     async ({ mainPage }) => {
+      // 10 presets, each selected and turned: ~50s locally, more in CI
+      demoAccountFileTest.slow();
       const sizePresetsOptions = [
         'APPLE',
         'iPhone 16393 x 852',
@@ -611,7 +612,6 @@ demoAccountFileTest.describe(() => {
 
 demoAccountFileTest.describe(() => {
   demoAccountFileTest.beforeEach(async ({ mainPage }) => {
-    await demoAccountFileTest.slow();
     const board1 = 'Board #1';
     const board2 = 'Board #2';
 
