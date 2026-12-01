@@ -69,7 +69,7 @@ Tests are grouped by feature area. Each spec file imports from `fixtures` and us
 import { demoAccountApiFixture } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
-demoAccountApiFixture(qase(1234, 'Test title'), async ({ page }) => {
+demoAccountApiFixture(qase([1234], 'Test title'), async ({ page }) => {
   await demoAccountApiFixture.step('Step description', async () => {
     // test logic
   });
