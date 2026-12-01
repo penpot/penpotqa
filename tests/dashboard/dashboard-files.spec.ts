@@ -1,6 +1,5 @@
 import { MainPage } from '@pages/workspace/main-page';
 import { DashboardPage } from '@pages/dashboard/dashboard-page';
-import { FilesGridComponent } from '@pages/dashboard/files-grid-component';
 import { TeamPage } from '@pages/dashboard/team-page';
 import { demoAccountApiFixture } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -194,8 +193,8 @@ demoAccountApiFixture.describe('Files management', () => {
 
   demoAccountApiFixture(
     qase([1132], 'Download Penpot files (.penpot) (multiselect, in Project)'),
-    async ({ page }) => {
-      const filesGrid = new FilesGridComponent(page);
+    async () => {
+      const { filesGrid } = dashboardPage;
       const fileNames = ['New File 1', 'New File 2', 'New File 3'];
 
       await demoAccountApiFixture.step(
