@@ -52,7 +52,7 @@ Two exceptions:
 - **Visual snapshots** (`toHaveScreenshot`) stay in the spec, next to the
   step that prepares them, so the snapshot name and the state it captures
   read together. The page object exposes the locator to capture (e.g.
-  `filesGrid.getFileThumbnail(name)`); it never wraps the snapshot itself.
+  `viewModePage.viewerLayoutSection`); it never wraps the snapshot itself.
 - A spec reading its own domain's raw state that doesn't belong to any page
   object (e.g. an HTTP response status).
 
