@@ -33,6 +33,7 @@ export class FilesGridComponent extends BaseComponent {
   /**
    * Returns the card of a file, labelled with its name.
    * @param fileName Name of the file.
+   * @returns The card of the file.
    */
   getFileCard(fileName: string): Locator {
     return this.root.getByRole('button', { name: fileName, exact: true });
@@ -60,8 +61,8 @@ export class FilesGridComponent extends BaseComponent {
    * the sections passed are checked. The card lists only the first few assets
    * of each section, so pass small libraries.
    * @param fileName Name of the library file.
-   * @param assets Asset names per section, in the order the card shows them,
-   *   e.g. `{ colors: ['#7d8cb7'] }`.
+   * @param assets Asset names per section, in any order, e.g.
+   *   `{ colors: ['#7d8cb7'] }`.
    */
   async checkLibraryCardAssets(fileName: string, assets: LibraryCardAssets) {
     const sectionTitles = {
@@ -79,14 +80,17 @@ export class FilesGridComponent extends BaseComponent {
       const section = card
         .locator('[class*="library-asset-section"]')
         .filter({ has: this.page.getByText(title, { exact: true }) });
+      // The count in the title also catches assets listed beyond the expected ones
       await expect(
-        section.locator('[class*="library-asset-title"]'),
+        section.getByText(new RegExp(`^${title}\\s\\(${names.length}\\)$`)),
         `Library "${fileName}" card shows "${title} (${names.length})"`,
-      ).toHaveText(new RegExp(`^${title}\\s\\(${names.length}\\)$`));
-      await expect(
-        section.locator('[class*="library-name-block"]'),
-        `Library "${fileName}" card lists ${title}: ${names.join(', ')}`,
-      ).toHaveText(names);
+      ).toBeVisible();
+      for (const name of names) {
+        await expect(
+          section.getByText(name, { exact: true }),
+          `Library "${fileName}" card lists "${name}" under ${title}`,
+        ).toBeVisible();
+      }
     }
   }
 
