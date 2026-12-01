@@ -1202,7 +1202,7 @@ demoAccountFileTest(
     );
 
     await demoAccountFileTest.step(
-      'Click on the Penpot logo at the top left of the workspace',
+      'Click on the Penpot logo: the thumbnail shows only the board',
       async () => {
         thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
@@ -1237,7 +1237,7 @@ demoAccountFileTest(
     );
 
     await demoAccountFileTest.step(
-      'Click on the Penpot logo at the top left of the workspace',
+      'Click on the Penpot logo: the thumbnail shows the whole page',
       async () => {
         thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
@@ -1268,7 +1268,7 @@ demoAccountFileTest(
     });
 
     await demoAccountFileTest.step(
-      'Click on the Penpot logo at the top left of the workspace',
+      'Click on the Penpot logo: the thumbnail shows only the board',
       async () => {
         thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
@@ -1299,7 +1299,7 @@ demoAccountFileTest(
     });
 
     await demoAccountFileTest.step(
-      'Click on the Penpot logo at the top left of the workspace',
+      'Click on the Penpot logo: the thumbnail shows the whole page',
       async () => {
         thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
