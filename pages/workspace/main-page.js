@@ -333,13 +333,6 @@ exports.MainPage = class MainPage extends BasePage {
     await this.uploadImageSelector.setInputFiles(filePath);
   }
 
-  async uploadImageViaShortcut(filePath) {
-    const fileChooserPromise = this.page.waitForEvent('filechooser');
-    await this.pressUploadImageShortcut();
-    const fileChooser = await fileChooserPromise;
-    await fileChooser.setFiles(filePath);
-  }
-
   async clickViewportOnce() {
     await this.viewport.click();
   }
@@ -797,10 +790,6 @@ exports.MainPage = class MainPage extends BasePage {
     await this.page.keyboard.press('Backslash');
   }
 
-  async pressUploadImageShortcut() {
-    await this.page.keyboard.press('Shift+K');
-  }
-
   async downloadPenpotFileViaMenu() {
     await Promise.all([
       this.page.waitForEvent('download'),
@@ -1250,20 +1239,6 @@ exports.MainPage = class MainPage extends BasePage {
     await this.copyAsSVGMenuItem.click();
     const svgString = await this.page.evaluate(() => navigator.clipboard.readText());
     return svgString.replace(/\s+/g, '').replace(/[\r\n]+/g, '');
-  }
-
-  /**
-   * Copies the selected board as an image from its right-click menu (Copy/Paste as… → Copy as image)
-   * and waits for the "Image copied to clipboard" toast.
-   */
-  async copyBoardAsImageViaRightClick() {
-    await this.rightClickOnElement();
-    await this.copyPasteAsMenuItem.hover();
-    await this.copyAsImageMenuItem.click();
-    await expect(
-      this.imageCopiedToClipboardMessage,
-      '"Image copied to clipboard" toast is visible',
-    ).toBeVisible();
   }
 
   async copyLayerLinkViaRightClick() {

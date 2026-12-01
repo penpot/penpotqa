@@ -28,7 +28,7 @@ jobs:
          github.event.comment.user.login) &&
        startsWith(github.event.comment.body, '/oc review-qa-pr'))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 50
     concurrency:
       group: opencode-review-${{ github.event.issue.number || inputs.pr }}
       cancel-in-progress: true
@@ -47,12 +47,17 @@ jobs:
     steps:
       # Skills and prompt come from the branch the workflow runs on
       # (the default branch for comments). The PR code is never checked out:
-      # the review reads its diff only.
+      # the review reads its diff only. Only the skills and the OpenCode files
+      # are checked out, so the model can't open anything else.
       - name: Check out the workflow branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
+          sparse-checkout: |
+            /.claude/skills/
+            /.github/opencode/
+          sparse-checkout-cone-mode: false
 
       - name: Acknowledge the request
         if: github.event_name == 'issue_comment'
@@ -74,11 +79,14 @@ jobs:
           tar -xzf "$REVIEW_DIR/cli.tgz" -C "$REVIEW_DIR/bin" --strip-components=2 package/bin/opencode
           echo "$REVIEW_DIR/bin" >> "$GITHUB_PATH"
 
-      # The prompt lists each skill's name and description, so the model opens
-      # only the skills the diff touches, and carries the diff inline without
-      # the removed lines (only added lines are reviewed). Over 150 KB, the PR
-      # is not reviewed: the model takes too long and may not answer.
-      - name: Build the review prompt
+      # Each prompt lists each skill's name and description, so the model opens
+      # only the skills the diff touches, and carries part of the diff inline
+      # without the removed lines (only added lines are reviewed). The diff is
+      # split into parts of at most 15 KB (split-diff.py), one model call each:
+      # on a whole 76 KB diff (#1029) the model spent its whole output budget
+      # reasoning and wrote nothing, at any effort, and parts of 20-30 KB still
+      # failed now and then. Over 150 KB, the PR is not reviewed.
+      - name: Build the review prompts
         run: |
           gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid \
             > "$REVIEW_DIR/head"
@@ -90,49 +98,51 @@ jobs:
             echo "SKIP=true" >> "$GITHUB_ENV"
             exit 0
           fi
-          {
-            cat .github/opencode/review-prompt.md
-            echo
-            echo '## Team skills'
-            echo
-            for skill in .claude/skills/*/SKILL.md; do
-              description=$(sed -n 's/^description: *//p' "$skill" | head -1)
-              echo "- \`$skill\`: $description"
-            done
-            echo
-            echo '## Diff'
-            echo
-            cat "$REVIEW_DIR/change.diff"
-          } > "$REVIEW_DIR/prompt"
+          python3 -I .github/opencode/split-diff.py "$REVIEW_DIR/change.diff" "$REVIEW_DIR/parts"
+          for part in "$REVIEW_DIR"/parts/part-*.diff; do
+            bash .github/opencode/build-prompt.sh "$part" > "${part%.diff}.prompt"
+          done
 
+      # One call per part, three parts at a time (review-part.sh). A part with
+      # no answer is split into parts of about half its size and each one
+      # reviewed, at most twice;
+      # a part that still has no answer is reported in the review instead of
+      # failing the whole run.
       - name: Review with OpenCode
         if: env.SKIP != 'true'
-        timeout-minutes: 15
+        timeout-minutes: 40
         env:
           OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
         run: |
-          opencode run --pure --model "$MODEL" --variant "$EFFORT" --format json < "$REVIEW_DIR/prompt" \
-            > "$REVIEW_DIR/events"
-          # With no answer, print the start of each event to see why (tools, errors).
-          jq -ers '[.[] | select(.type == "text") | .part.text] | last // error("OpenCode returned no text")' \
-            "$REVIEW_DIR/events" > "$REVIEW_DIR/answer" ||
-            { echo "OpenCode events:"; cut -c1-400 "$REVIEW_DIR/events"; exit 1; }
+          ls "$REVIEW_DIR"/parts/part-*.prompt |
+            xargs -P 3 -n 1 bash .github/opencode/review-part.sh
+          ls "$REVIEW_DIR"/parts/part-*.answer > /dev/null 2>&1 ||
+            { echo "OpenCode returned no text for any part"; exit 1; }
 
-      # Same as penpot/penpot: the answer is the review, the workflow only adds
-      # the header and publishes it.
+      # Same as penpot/penpot: the answers are the review, the workflow only
+      # merges them, adds the header and publishes it.
       - name: Post the review
         if: env.SKIP != 'true'
         run: |
           head=$(cat "$REVIEW_DIR/head")
-          # Tokens of every model step (input, output, reasoning and cache).
-          tokens=$(jq -rs '[.[] | select(.type == "step_finish") | .part.tokens
+          failed=$(find "$REVIEW_DIR/parts" -name 'part-*.failed' | wc -l)
+          # Tokens of every model step of every part (input, output, reasoning and cache).
+          tokens=$(cat "$REVIEW_DIR"/parts/part-*.events | jq -rs '[.[] | select(.type == "step_finish") | .part.tokens
             | (.input // 0) + (.output // 0) + (.reasoning // 0) + (.cache.read // 0) + (.cache.write // 0)]
-            | add // 0 | "\(. / 1000 | round)k tokens"' "$REVIEW_DIR/events")
+            | add // 0 | "\(. / 1000 | round)k tokens"')
           # Some models wrap the JSON answer in a Markdown code fence.
-          sed '/^\s*```\(json\)\?\s*$/d' "$REVIEW_DIR/answer" |
-            jq -e --arg header "**OpenCode review against the team skills** · \`$MODEL\` ($EFFORT) · \`${head:0:7}\` · $tokens" --arg sha "$head" '
-              {commit_id: $sha, event: "COMMENT", body: ($header + "\n\n" + .summary),
-                comments: [.comments[] | {path, line, side, body}]}' |
+          for answer in "$REVIEW_DIR"/parts/part-*.answer; do
+            sed '/^\s*```\(json\)\?\s*$/d' "$answer" | jq -e '.comments'
+          done | jq -es --arg header "**OpenCode review against the team skills** · \`$MODEL\` ($EFFORT) · \`${head:0:7}\` · $tokens" \
+            --arg sha "$head" --argjson failed "$failed" '
+              (add | map({path, line, side, body})) as $comments
+              | {commit_id: $sha, event: "COMMENT", comments: $comments,
+                 body: ($header + "\n\n"
+                   + (if ($comments | length) == 0 then "Nothing breaks the skills."
+                      else "\($comments | length) breach(es) of the skills found." end)
+                   + (if $failed > 0
+                      then " \($failed) diff part(s) got no answer and were not reviewed."
+                      else "" end))}' |
             gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --input - --jq .html_url
 
       - name: Report a failed review
