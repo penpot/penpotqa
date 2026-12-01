@@ -109,6 +109,7 @@ Snapshots are stored at `tests/{dir}/{file}-snapshots/`. Comparison threshold fo
 - **Formatting** — Prettier with single quotes, trailing commas, tab width 2, print width 85. Pre-commit hook enforces this via Husky.
 - **Locator style** — Prefer Playwright's `getByRole()`, `getByTestId()`, `getByText()` over CSS selectors.
 - **Path aliases** — `@tests/*` and `@pages/*` are configured in `tsconfig.json`.
+- **Skills** — Project skills (page objects, suite patterns, snapshots, Qase cases, coverage checks…) live in `.claude/skills/`; see `.claude/skills/README.md` for the list.
 
 ## Environment
 
