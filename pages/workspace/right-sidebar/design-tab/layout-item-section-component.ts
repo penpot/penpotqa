@@ -62,24 +62,6 @@ export class LayoutItemSectionComponent extends BaseComponent {
   }
 
   /**
-   * Checks whether the section and its margin inputs are shown.
-   * @param visible Boolean, whether the section should be visible. Defaults to true.
-   */
-  async checkSectionIsVisible(visible = true) {
-    await expect(this.root, 'Layout item section is visible').toBeVisible({
-      visible,
-    });
-    if (visible) {
-      for (const margin of Object.values(ElementMargin)) {
-        await expect(
-          this.getMarginInput(margin),
-          `${margin} is visible`,
-        ).toBeVisible();
-      }
-    }
-  }
-
-  /**
    * Types a margin value and confirms it with Enter.
    * @param margin Margin, see ElementMargin.
    * @param value Margin in px.
