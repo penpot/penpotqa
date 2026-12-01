@@ -43,8 +43,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo: the thumbnail shows the red rectangle and the ellipse',
       async () => {
-        await mainPage.clickPencilBoxButton();
-        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
           thumbnailSource,
         );
@@ -78,8 +77,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo: the thumbnail shows the green rectangle and the ellipse',
       async () => {
-        await mainPage.clickPencilBoxButton();
-        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
           thumbnailSource,
         );

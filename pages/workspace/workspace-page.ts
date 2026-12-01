@@ -2,8 +2,10 @@ import { BasePage } from '@pages/base-page';
 import { ColorPickerComponent } from '@pages/components/color-picker-component';
 import { ContextMenuComponent } from '@pages/components/context-menu-component';
 import { ExportModalComponent } from '@pages/components/export-modal-component';
+import { FilesGridComponent } from '@pages/dashboard/files-grid-component';
 import { FileRestoredModalComponent } from '@pages/workspace/file-restored-modal-component';
 import { LeftSidebarComponent } from '@pages/workspace/left-sidebar/left-sidebar-component';
+import { MainPage } from '@pages/workspace/main-page';
 import { type LayerPosition } from '@pages/workspace/right-sidebar/design-tab/measures-section-component';
 import { type TextTypography } from '@pages/workspace/right-sidebar/design-tab/text-section-component';
 import { RightSidebarComponent } from '@pages/workspace/right-sidebar/right-sidebar-component';
@@ -88,6 +90,25 @@ export class WorkspacePage extends BasePage {
     this.colorPicker = new ColorPickerComponent(page);
     this.exportModal = new ExportModalComponent(page);
     this.fileRestoredModal = new FileRestoredModalComponent(page);
+  }
+
+  /**
+   * Goes back to the dashboard through the Penpot logo and waits until the file card
+   * shows a new thumbnail, already loaded.
+   * @param fileName Name of the file card.
+   * @param previousSource `src` of the thumbnail before the change, or null if there
+   *   was none yet.
+   * @returns The `src` of the new thumbnail, to pass on the next call.
+   */
+  async goToDashboardAndWaitForNewThumbnail(
+    fileName: string,
+    previousSource: string | null,
+  ): Promise<string | null> {
+    await new MainPage(this.page).clickPencilBoxButton();
+    return new FilesGridComponent(this.page).waitForNewFileThumbnail(
+      fileName,
+      previousSource,
+    );
   }
 
   /**
