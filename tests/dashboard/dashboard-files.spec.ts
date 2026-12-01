@@ -194,7 +194,6 @@ demoAccountApiFixture.describe('Files management', () => {
   demoAccountApiFixture(
     qase([1132], 'Download Penpot files (.penpot) (multiselect, in Project)'),
     async () => {
-      const { filesGrid } = dashboardPage;
       const fileNames = ['New File 1', 'New File 2', 'New File 3'];
 
       await demoAccountApiFixture.step(
@@ -221,8 +220,13 @@ demoAccountApiFixture.describe('Files management', () => {
         'Right-click > "Download 3 Penpot files (.penpot)", then close the dialog: each file is a .penpot zip',
         async () => {
           const downloads =
-            await filesGrid.downloadSelectedFilesViaRightClick(fileNames);
-          await filesGrid.checkDownloadedPenpotFiles(downloads, fileNames);
+            await dashboardPage.filesGrid.downloadSelectedFilesViaRightClick(
+              fileNames,
+            );
+          await dashboardPage.filesGrid.checkDownloadedPenpotFiles(
+            downloads,
+            fileNames,
+          );
         },
       );
     },

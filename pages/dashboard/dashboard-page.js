@@ -2,6 +2,9 @@ const { expect } = require('@playwright/test');
 const { BasePage } = require('../base-page');
 const { McpMenuComponent } = require('../components/mcp-menu-component');
 const { FilesGridComponent } = require('./files-grid-component');
+const {
+  SharedLibraryConfirmModalComponent,
+} = require('./modals/shared-library-confirm-modal-component');
 
 exports.DashboardPage = class DashboardPage extends BasePage {
   /**
@@ -48,13 +51,10 @@ exports.DashboardPage = class DashboardPage extends BasePage {
       name: 'Delete files',
     });
     this.openFileInNewTabMenuItem = page.getByTestId('file-open-new-tab');
-    this.deleteFileModalWindow = page.locator(
-      '.main_ui_delete_shared__modal-container',
-    );
     this.deletedFileSuccessMessage = page.getByText(
       'Your file has been deleted successfully',
     );
-    this.deletedSharedElementList = this.deleteFileModalWindow.getByRole('listitem');
+    this.sharedLibraryModal = new SharedLibraryConfirmModalComponent(page);
     this.deletedProjectSuccessMessage = page.getByText(
       'Your project has been deleted successfully',
     );
@@ -81,9 +81,6 @@ exports.DashboardPage = class DashboardPage extends BasePage {
     this.unpublishFileAsSharedLibraryMenuItem = page
       .getByTestId('file-shared-toggle')
       .filter({ hasText: 'Unpublish' });
-    this.unpublishFileAsSharedLibraryButton = page.getByRole('button', {
-      name: 'Unpublish',
-    });
     this.moveToFileMenuItem = page.getByTestId('file-move-to');
     this.moveToOtherTeamMenuItem = page
       .getByRole('menuitem')
@@ -571,13 +568,7 @@ exports.DashboardPage = class DashboardPage extends BasePage {
   async unpublishFileAsSharedLibraryViaRightclick() {
     await this.fileTile.first().click({ button: 'right' });
     await this.unpublishFileAsSharedLibraryMenuItem.click();
-    await this.unpublishFileAsSharedLibraryButton.click();
-  }
-
-  async unpublishFileAsSharedLibraryViaOptionsIcon() {
-    await this.clickOnFileOptions();
-    await this.unpublishFileAsSharedLibraryMenuItem.click();
-    await this.unpublishFileAsSharedLibraryButton.click();
+    await this.sharedLibraryModal.confirmUnpublish();
   }
 
   async isSharedLibraryIconDisplayed() {
@@ -1063,10 +1054,6 @@ exports.DashboardPage = class DashboardPage extends BasePage {
     await teamMenuItem.click();
   }
 
-  async clickDeleteFileButton() {
-    await this.deleteFileButton.click();
-  }
-
   async moveFileToOtherTeamViaRightClick(fileName, otherTeamName) {
     await this.waitSuccessMessageHidden();
 
@@ -1083,10 +1070,6 @@ exports.DashboardPage = class DashboardPage extends BasePage {
 
     await this.draftsContextMenuItem.waitFor({ state: 'visible' });
     await this.draftsContextMenuItem.click();
-  }
-
-  async clickOnMoveButton() {
-    await this.moveButton.click();
   }
 
   async addFileWithNameAsSharedLibraryViaRightClick(fileName) {
@@ -1534,16 +1517,6 @@ exports.DashboardPage = class DashboardPage extends BasePage {
 
   async isDeletedTabNotVisible() {
     await expect(this.deletedTab, `DELETED tab is NOT visible`).not.toBeVisible();
-  }
-
-  async isDeletingLibraryWarningVisible(expectedCount, expectedText) {
-    await expect(this.deletedSharedElementList).toHaveCount(expectedCount);
-
-    const items = this.deletedSharedElementList;
-
-    for (let i = 0; i < expectedCount; i++) {
-      await expect(items.nth(i)).toContainText(expectedText);
-    }
   }
 
   async clickShiftAndSelectFilesByName(fileNames) {
