@@ -23,6 +23,24 @@ export class FilesGridComponent extends BaseComponent {
   }
 
   /**
+   * Opens the "Unpublish library" modal of a shared library from the "Options"
+   * menu of its card.
+   * @param fileName Name of the library file.
+   */
+  async openUnpublishLibraryModalViaOptions(fileName: string) {
+    const card = this.fileCards.filter({
+      has: this.page.getByText(fileName, { exact: true }),
+    });
+    // The "Options" button only shows while the card is hovered
+    await card.hover();
+    await card.getByRole('button', { name: 'Options' }).click();
+    await this.page
+      .getByTestId('file-shared-toggle')
+      .filter({ hasText: 'Unpublish' })
+      .click();
+  }
+
+  /**
    * Downloads the selected files as .penpot from the right-click menu of the first one and closes the dialog.
    * @param fileNames Names of the selected files; the first one's card is right-clicked.
    * @returns One download per file.
