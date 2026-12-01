@@ -34,24 +34,16 @@ export class FilesGridComponent extends BaseComponent {
   }
 
   /**
-   * Reads the address of a file card's thumbnail image, to tell later when it changes.
-   * @param fileName File name exactly as shown on its card.
-   * @returns The image's src.
-   */
-  async getFileThumbnailSource(fileName: string): Promise<string | null> {
-    return this.getFileThumbnail(fileName).getAttribute('src');
-  }
-
-  /**
-   * Checks that a file card shows a new, loaded thumbnail. Back on the dashboard after an
+   * Waits until a file card shows a new, loaded thumbnail. Back on the dashboard after an
    * edit, the card keeps the old image until the new thumbnail is generated.
    * @param fileName File name exactly as shown on its card.
    * @param previousSource src of the thumbnail before the edit, or null when there was none.
+   * @returns src of the new thumbnail, to pass as previousSource after the next edit.
    */
-  async checkFileThumbnailIsUpdated(
+  async waitForNewFileThumbnail(
     fileName: string,
     previousSource: string | null,
-  ) {
+  ): Promise<string | null> {
     const thumbnail = this.getFileThumbnail(fileName);
     await expect(
       thumbnail,
@@ -66,6 +58,7 @@ export class FilesGridComponent extends BaseComponent {
         { message: `Thumbnail of "${fileName}" is loaded` },
       )
       .toBe(true);
+    return thumbnail.getAttribute('src');
   }
 
   /**
