@@ -193,38 +193,50 @@ to confirm or correct the draft.
 
 ## 5. File it
 
-Only once the user approves this exact title and body:
+Only once the user approves this exact title and body. The same steps file
+a bug or a feature request (section 6); only the form, the labels and the
+issue type change:
+
+| Issue           | Form in the new-issue page | Labels                                                                      | Type        |
+| --------------- | -------------------------- | --------------------------------------------------------------------------- | ----------- |
+| Bug             | **Bug**                    | `needs triage`, `team qa`, plus `team qa autotests` when tests are affected | **Bug**     |
+| Feature request | **Feature request**        | `needs triage`, `team qa` (never `team qa autotests`: no test is broken)    | **Feature** |
 
 ```bash
 gh issue create --repo penpot/penpot --title "<title>" \
-  --body-file <scratchpad>/bug-report.md \
+  --body-file <scratchpad>/issue.md \
   --label "needs triage" --label "team qa"
 ```
 
 Write the body to a file in the scratchpad first; quoting a multi-line body
-inline breaks the code fences. `needs triage` is the label the form adds,
-and `team qa` marks the issue as reported by QA. When the bug breaks at
+inline breaks the code fences. `needs triage` is the label both forms add,
+and `team qa` marks the issue as reported by QA. For a bug that breaks at
 least one automated test (the affected tests table from section 3 isn't
 empty), also add `--label "team qa autotests"`. If `gh` refuses the labels
 (no triage permission), retry without them and tell the user to ask for
-them on the issue. When filing by hand, remind the user to add `team qa`
-(and `team qa autotests` when tests are affected). `gh` can't set the issue
-type, so tell the user to set **Type: Bug** on the issue if they have
-permission.
+them on the issue.
+
+`gh issue create` with a body skips the issue forms, so it doesn't set the
+issue type either. Tell the user to set the type from the table (**Bug** or
+**Feature**) on the issue if they have permission; otherwise a feature
+request can end up looking like a bug, or untyped.
 
 Screenshots can't be uploaded with `gh`: tell the user to drag them into the
 issue after it's created.
 
 If `gh` isn't logged in, or the user prefers to file it by hand, give them
-the text and the link: https://github.com/penpot/penpot/issues/new/choose
-(select **Bug**).
+the text and the link https://github.com/penpot/penpot/issues/new/choose,
+with the form to select and the labels to add from the table. Picking the
+form there sets the type on its own.
 
-After filing, give the issue URL and offer, without doing it:
+After filing a bug, give the issue URL and offer, without doing it:
 
 - adding the issue link to the affected Qase cases (each Qase write needs
   approval),
 - marking the affected tests `test.fixme` with the issue URL in a comment
   until the fix lands, if they block the daily run.
+
+After filing a feature request, just give the issue URL.
 
 ## 6. Feature request instead
 
@@ -242,4 +254,4 @@ sections and a title that names the capability:
 ### Additional context
 ```
 
-Filing works the same way, at the same link (select **Feature request**).
+Then file it with section 5, using the **Feature request** row of its table.
