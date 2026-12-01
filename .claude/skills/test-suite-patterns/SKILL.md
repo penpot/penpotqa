@@ -47,8 +47,14 @@ await featurePage.checkItemIsVisible(itemName);
 await expect(page.getByText(itemName, { exact: true })).toBeVisible();
 ```
 
-The one exception is a spec reading its own domain's raw state that doesn't
-belong to any page object (e.g. an HTTP response status).
+Two exceptions:
+
+- **Visual snapshots** (`toHaveScreenshot`) stay in the spec, next to the
+  step that prepares them, so the snapshot name and the state it captures
+  read together. The page object exposes the locator to capture (e.g.
+  `viewModePage.viewerLayoutSection`); it never wraps the snapshot itself.
+- A spec reading its own domain's raw state that doesn't belong to any page
+  object (e.g. an HTTP response status).
 
 ## 2. Fixture composition for shared page objects
 
