@@ -80,9 +80,11 @@ jobs:
           echo "$REVIEW_DIR/bin" >> "$GITHUB_PATH"
 
       # Each prompt lists each skill's name and description, so the model opens
-      # only the skills the diff touches, and carries part of the diff inline
-      # without the removed lines (only added lines are reviewed). The diff is
-      # split into parts of at most 15 KB (split-diff.py), one model call each:
+      # only the skills the diff touches, the PR title, files and description
+      # (as data), and carries part of the diff inline without the removed
+      # lines (only added lines are reviewed; the deleted files are listed). The
+      # diff is split into parts of at most 15 KB (split-diff.py), one model
+      # call each:
       # on a whole 76 KB diff (#1029) the model spent its whole output budget
       # reasoning and wrote nothing, at any effort, and parts of 20-30 KB still
       # failed now and then. Over 150 KB, the PR is not reviewed.
@@ -90,7 +92,11 @@ jobs:
         run: |
           gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid \
             > "$REVIEW_DIR/head"
-          gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" | grep -v '^-[^-]' > "$REVIEW_DIR/change.diff"
+          gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" > "$REVIEW_DIR/full.diff"
+          awk -f .github/opencode/strip-removed.awk "$REVIEW_DIR/full.diff" > "$REVIEW_DIR/change.diff"
+          gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json title,body,files > "$REVIEW_DIR/pr.json"
+          bash .github/opencode/pr-context.sh "$REVIEW_DIR/pr.json" "$REVIEW_DIR/full.diff" > "$REVIEW_DIR/pr.md"
+          echo "PR_CONTEXT=$REVIEW_DIR/pr.md" >> "$GITHUB_ENV"
           size=$(( $(wc -c < "$REVIEW_DIR/change.diff") / 1000 ))
           if (( size > 150 )); then
             gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body \
@@ -126,6 +132,7 @@ jobs:
         run: |
           head=$(cat "$REVIEW_DIR/head")
           failed=$(find "$REVIEW_DIR/parts" -name 'part-*.failed' | wc -l)
+          reasons=$(find "$REVIEW_DIR/parts" -name 'part-*.failed' -exec cat {} + | sed -n 's/.*reason=\([^ ]*\).*/\1/p' | sort -u | paste -sd, -)
           # Tokens of every model step of every part (input, output, reasoning and cache).
           tokens=$(cat "$REVIEW_DIR"/parts/part-*.events | jq -rs '[.[] | select(.type == "step_finish") | .part.tokens
             | (.input // 0) + (.output // 0) + (.reasoning // 0) + (.cache.read // 0) + (.cache.write // 0)]
@@ -134,15 +141,16 @@ jobs:
           for answer in "$REVIEW_DIR"/parts/part-*.answer; do
             sed '/^\s*```\(json\)\?\s*$/d' "$answer" | jq -e '.comments'
           done | jq -es --arg header "**OpenCode review against the team skills** · \`$MODEL\` ($EFFORT) · \`${head:0:7}\` · $tokens" \
-            --arg sha "$head" --argjson failed "$failed" '
+            --arg sha "$head" --argjson failed "$failed" --arg reasons "$reasons" '
               (add | map({path, line, side, body})) as $comments
               | {commit_id: $sha, event: "COMMENT", comments: $comments,
                  body: ($header + "\n\n"
                    + (if ($comments | length) == 0 then "Nothing breaks the skills."
                       else "\($comments | length) breach(es) of the skills found." end)
                    + (if $failed > 0
-                      then " \($failed) diff part(s) got no answer and were not reviewed."
+                      then " \($failed) diff part(s) got no answer and were not reviewed (reason: \($reasons))."
                       else "" end))}' |
+            python3 -I .github/opencode/validate-comments.py "$REVIEW_DIR/full.diff" |
             gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --input - --jq .html_url
 
       - name: Report a failed review
@@ -150,3 +158,4 @@ jobs:
         run: >-
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body
           "OpenCode review failed. See the [run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+
