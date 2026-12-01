@@ -2,8 +2,16 @@ import { BaseComponent } from '@pages/base-component';
 import { type Download, expect, type Locator, type Page } from '@playwright/test';
 import AdmZip from 'adm-zip';
 
+/** Asset names listed in each section of a library card on the Libraries page. */
+export type LibraryCardAssets = {
+  components?: string[];
+  colors?: string[];
+  typographies?: string[];
+};
+
 /**
- * Grid of file cards in a dashboard section (Drafts, a project, Projects).
+ * Grid of file cards in a dashboard section (Drafts, a project, Projects,
+ * Libraries).
  * Most file actions still live in DashboardPage and move here progressively.
  */
 export class FilesGridComponent extends BaseComponent {
@@ -20,6 +28,70 @@ export class FilesGridComponent extends BaseComponent {
     // The "Export files" dialog renders outside the grid; its icon has no role or label
     this.exportDoneIcon = page.locator('use[href="#icon-status-tick"]');
     this.exportDoneButton = page.getByRole('button', { name: 'Done', exact: true });
+  }
+
+  /**
+   * Returns the card of a file, labelled with its name.
+   * @param fileName Name of the file.
+   * @returns The card of the file.
+   */
+  getFileCard(fileName: string): Locator {
+    return this.root.getByRole('button', { name: fileName, exact: true });
+  }
+
+  /**
+   * Opens the "Unpublish library" modal of a shared library from the "Options"
+   * menu of its card.
+   * @param fileName Name of the library file.
+   */
+  async openUnpublishLibraryModalViaOptions(fileName: string) {
+    const card = this.getFileCard(fileName);
+    // The "Options" button only shows while the card is hovered
+    await card.hover();
+    await card.getByRole('button', { name: 'Options' }).click();
+    await this.page
+      .getByTestId('file-shared-toggle')
+      .filter({ hasText: 'Unpublish' })
+      .click();
+  }
+
+  /**
+   * Checks the sections of a library card on the Libraries page: each one's
+   * title with its asset count, e.g. "Colors (1)", and the names it lists. Only
+   * the sections passed are checked. The card lists only the first few assets
+   * of each section, so pass small libraries.
+   * @param fileName Name of the library file.
+   * @param assets Asset names per section, in any order, e.g.
+   *   `{ colors: ['#7d8cb7'] }`.
+   */
+  async checkLibraryCardAssets(fileName: string, assets: LibraryCardAssets) {
+    const sectionTitles = {
+      components: 'Components',
+      colors: 'Colors',
+      typographies: 'Typographies',
+    } as const;
+    const card = this.getFileCard(fileName);
+    for (const [key, names] of Object.entries(assets) as [
+      keyof LibraryCardAssets,
+      string[],
+    ][]) {
+      const title = sectionTitles[key];
+      // The sections have no role or label, so they are found by class
+      const section = card
+        .locator('[class*="library-asset-section"]')
+        .filter({ has: this.page.getByText(title, { exact: true }) });
+      // The count in the title also catches assets listed beyond the expected ones
+      await expect(
+        section.getByText(new RegExp(`^${title}\\s\\(${names.length}\\)$`)),
+        `Library "${fileName}" card shows "${title} (${names.length})"`,
+      ).toBeVisible();
+      for (const name of names) {
+        await expect(
+          section.getByText(name, { exact: true }),
+          `Library "${fileName}" card lists "${name}" under ${title}`,
+        ).toBeVisible();
+      }
+    }
   }
 
   /**
