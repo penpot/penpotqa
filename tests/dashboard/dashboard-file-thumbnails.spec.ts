@@ -1,3 +1,4 @@
+import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
@@ -5,16 +6,17 @@ import { qase } from 'playwright-qase-reporter/playwright';
 
 const fileName = 'New File 1';
 
+let designPanelPage: DesignPanelPage;
 let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
+  designPanelPage = new DesignPanelPage(page);
   workspacePage = new WorkspacePage(page);
 });
 
 demoAccountFileTest(
   qase([4152], 'Update the file thumbnail on the dashboard after editing the file'),
   async ({ mainPage, dashboardPage }) => {
-    const { fill } = workspacePage.rightSidebar.design;
     const { layers } = workspacePage.leftSidebar;
     const { filesGrid } = dashboardPage;
     let thumbnailSource: string | null = null;
@@ -27,7 +29,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       "In the Design tab → Fill section, type 'FF0000' in the colour value input and press Enter",
       async () => {
-        await fill.typeHexCode('FF0000');
+        await designPanelPage.typeFillHexCode('FF0000');
+        await designPanelPage.isFillHexCodeSet('#ff0000'); // shown in lowercase
       },
     );
 
@@ -40,8 +43,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo at the top left of the workspace',
       async () => {
-        await mainPage.clickPencilBoxButton();
-        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
           thumbnailSource,
         );
@@ -66,7 +68,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       "In the Design tab → Fill section, type '00AA00' in the colour value input and press Enter",
       async () => {
-        await fill.typeHexCode('00AA00');
+        await designPanelPage.typeFillHexCode('00AA00');
+        await designPanelPage.isFillHexCodeSet('#00aa00'); // shown in lowercase
         await mainPage.waitForChangeIsSaved(); // needed: the next step leaves the file
       },
     );
@@ -74,8 +77,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo at the top left of the workspace',
       async () => {
-        await mainPage.clickPencilBoxButton();
-        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
           thumbnailSource,
         );

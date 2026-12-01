@@ -6,33 +6,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
  * Most of its locators and methods still live in DesignPanelPage and move here progressively.
  */
 export class FillSectionComponent extends BaseComponent {
-  /** Hex code input of the first fill row. */
-  readonly hexCodeInput: Locator;
-
   constructor(page: Page, root: Locator) {
     super(page, root);
-    this.hexCodeInput = root.getByRole('textbox', { name: 'Color' }).first();
-  }
-
-  /**
-   * Types a hex code in the first fill row and confirms it with Enter.
-   * @param hex Hex code without the leading #, e.g. 'FF0000'.
-   */
-  async typeHexCode(hex: string) {
-    await this.hexCodeInput.waitFor({ state: 'visible' });
-    await this.hexCodeInput.fill(hex);
-    await this.hexCodeInput.press('Enter');
-    await this.checkHexCode(hex);
-  }
-
-  /**
-   * Checks the hex code of the first fill row, ignoring case.
-   * @param hex Hex code without the leading #, e.g. 'FF0000'.
-   */
-  async checkHexCode(hex: string) {
-    await expect(this.hexCodeInput, `Fill hex code is ${hex}`).toHaveValue(
-      new RegExp(`^${hex}$`, 'i'),
-    );
   }
 
   /**

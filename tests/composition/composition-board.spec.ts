@@ -1171,7 +1171,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       "In the Design tab → Fill section, type 'FFCC00' in the colour value input and press Enter",
       async () => {
-        await workspacePage.rightSidebar.design.fill.typeHexCode('FFCC00');
+        await designPanelPage.typeFillHexCode('FFCC00');
+        await designPanelPage.isFillHexCodeSet('#ffcc00'); // shown in lowercase
       },
     );
 
@@ -1203,8 +1204,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo at the top left of the workspace',
       async () => {
-        await mainPage.clickPencilBoxButton();
-        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
           thumbnailSource,
         );
@@ -1239,8 +1239,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo at the top left of the workspace',
       async () => {
-        await mainPage.clickPencilBoxButton();
-        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
           thumbnailSource,
         );
@@ -1263,7 +1262,7 @@ demoAccountFileTest(
     );
 
     await demoAccountFileTest.step('Press Shift+T', async () => {
-      await canvas.pressToggleBoardThumbnailShortcut();
+      await workspacePage.pressToggleBoardThumbnailShortcut();
       await canvas.checkBoardThumbnailIconIsVisible(board);
       await mainPage.waitForChangeIsSaved(); // needed: the next step leaves the file
     });
@@ -1271,8 +1270,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo at the top left of the workspace',
       async () => {
-        await mainPage.clickPencilBoxButton();
-        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
           thumbnailSource,
         );
@@ -1295,7 +1293,7 @@ demoAccountFileTest(
     );
 
     await demoAccountFileTest.step('Press Shift+T', async () => {
-      await canvas.pressToggleBoardThumbnailShortcut();
+      await workspacePage.pressToggleBoardThumbnailShortcut();
       await canvas.checkBoardThumbnailIconIsVisible(board, false);
       await mainPage.waitForChangeIsSaved(); // needed: the next step leaves the file
     });
@@ -1303,8 +1301,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo at the top left of the workspace',
       async () => {
-        await mainPage.clickPencilBoxButton();
-        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
           fileName,
           thumbnailSource,
         );

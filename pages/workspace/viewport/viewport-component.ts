@@ -14,11 +14,6 @@ export class ViewportComponent extends BaseComponent {
     super(page, root);
   }
 
-  /** Shift+T: sets the selected board as the file thumbnail, or removes it. */
-  async pressToggleBoardThumbnailShortcut() {
-    await this.page.keyboard.press('Shift+T');
-  }
-
   /**
    * Checks whether the thumbnail icon is shown before a board's title on the canvas.
    * @param name Board name exactly as shown in its title.
