@@ -1,6 +1,7 @@
 const { expect } = require('@playwright/test');
 const { BasePage } = require('../base-page');
 const { McpMenuComponent } = require('../components/mcp-menu-component');
+const { FilesGridComponent } = require('./files-grid-component');
 
 exports.DashboardPage = class DashboardPage extends BasePage {
   /**
@@ -23,6 +24,9 @@ exports.DashboardPage = class DashboardPage extends BasePage {
 
     // Dashboard Header > MCP (only on the Projects and Drafts pages)
     this.mcpMenu = new McpMenuComponent(page, this.dashboardHeaderContainer);
+
+    // Content > grid of file cards (Drafts, a project, Projects)
+    this.filesGrid = new FilesGridComponent(page);
 
     // Deleted Navigation
     this.recentTab = page.getByTestId('recent-tab');
