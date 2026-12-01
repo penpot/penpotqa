@@ -52,6 +52,10 @@ export class WorkspacePage extends BasePage {
   readonly exportModal: ExportModalComponent;
   readonly fileRestoredModal: FileRestoredModalComponent;
 
+  // Legacy page and dashboard grid used to leave the file
+  readonly mainPage: MainPage;
+  readonly filesGrid: FilesGridComponent;
+
   constructor(page: Page) {
     super(page);
     // Sidebars
@@ -90,6 +94,10 @@ export class WorkspacePage extends BasePage {
     this.colorPicker = new ColorPickerComponent(page);
     this.exportModal = new ExportModalComponent(page);
     this.fileRestoredModal = new FileRestoredModalComponent(page);
+
+    // Leaving the file
+    this.mainPage = new MainPage(page);
+    this.filesGrid = new FilesGridComponent(page);
   }
 
   /**
@@ -104,11 +112,8 @@ export class WorkspacePage extends BasePage {
     fileName: string,
     previousSource: string | null,
   ): Promise<string | null> {
-    await new MainPage(this.page).clickPencilBoxButton();
-    return new FilesGridComponent(this.page).waitForNewFileThumbnail(
-      fileName,
-      previousSource,
-    );
+    await this.mainPage.clickPencilBoxButton();
+    return this.filesGrid.waitForNewFileThumbnail(fileName, previousSource);
   }
 
   /**
