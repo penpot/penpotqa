@@ -1204,7 +1204,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo: the thumbnail shows only the board',
       async () => {
-        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
+        await mainPage.clickPencilBoxButton();
+        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
           fileName,
           thumbnailSource,
         );
@@ -1239,7 +1240,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo: the thumbnail shows the whole page',
       async () => {
-        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
+        await mainPage.clickPencilBoxButton();
+        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
           fileName,
           thumbnailSource,
         );
@@ -1262,7 +1264,7 @@ demoAccountFileTest(
     );
 
     await demoAccountFileTest.step('Press Shift+T', async () => {
-      await workspacePage.pressToggleBoardThumbnailShortcut();
+      await mainPage.pressKeyboardShortcut('Shift+T');
       await canvas.checkBoardThumbnailIconIsVisible(board);
       await mainPage.waitForChangeIsSaved(); // needed: the next step leaves the file
     });
@@ -1270,7 +1272,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo: the thumbnail shows only the board',
       async () => {
-        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
+        await mainPage.clickPencilBoxButton();
+        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
           fileName,
           thumbnailSource,
         );
@@ -1293,7 +1296,7 @@ demoAccountFileTest(
     );
 
     await demoAccountFileTest.step('Press Shift+T', async () => {
-      await workspacePage.pressToggleBoardThumbnailShortcut();
+      await mainPage.pressKeyboardShortcut('Shift+T');
       await canvas.checkBoardThumbnailIconIsVisible(board, false);
       await mainPage.waitForChangeIsSaved(); // needed: the next step leaves the file
     });
@@ -1301,7 +1304,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Click on the Penpot logo: the thumbnail shows the whole page',
       async () => {
-        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
+        await mainPage.clickPencilBoxButton();
+        thumbnailSource = await filesGrid.waitForNewFileThumbnail(
           fileName,
           thumbnailSource,
         );

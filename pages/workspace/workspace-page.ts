@@ -1,5 +1,4 @@
 import { BasePage } from '@pages/base-page';
-import { FilesGridComponent } from '@pages/dashboard/files-grid-component';
 import { ColorPickerComponent } from '@pages/components/color-picker-component';
 import { ContextMenuComponent } from '@pages/components/context-menu-component';
 import { ExportModalComponent } from '@pages/components/export-modal-component';
@@ -51,9 +50,6 @@ export class WorkspacePage extends BasePage {
   readonly exportModal: ExportModalComponent;
   readonly fileRestoredModal: FileRestoredModalComponent;
 
-  /** Penpot logo at the top left; goes back to the dashboard. */
-  readonly dashboardLogoLink: Locator;
-
   constructor(page: Page) {
     super(page);
     // Sidebars
@@ -92,33 +88,6 @@ export class WorkspacePage extends BasePage {
     this.colorPicker = new ColorPickerComponent(page);
     this.exportModal = new ExportModalComponent(page);
     this.fileRestoredModal = new FileRestoredModalComponent(page);
-
-    // The Penpot logo link has no accessible name or test id
-    this.dashboardLogoLink = page.locator('a[class*="header__main-icon"]');
-  }
-
-  /** Shift+T: sets the selected board as the file thumbnail, or removes it. */
-  async pressToggleBoardThumbnailShortcut() {
-    await this.page.keyboard.press('Shift+T');
-  }
-
-  /**
-   * Goes back to the dashboard through the Penpot logo and waits until the file card
-   * shows a new thumbnail, already loaded.
-   * @param fileName Name of the file card.
-   * @param previousSource `src` of the thumbnail before the change, or null if there
-   *   was none yet.
-   * @returns The `src` of the new thumbnail, to pass on the next call.
-   */
-  async goToDashboardAndWaitForNewThumbnail(
-    fileName: string,
-    previousSource: string | null,
-  ): Promise<string | null> {
-    await this.dashboardLogoLink.click();
-    return new FilesGridComponent(this.page).waitForNewFileThumbnail(
-      fileName,
-      previousSource,
-    );
   }
 
   /**
