@@ -1,4 +1,3 @@
-import { FilesGridComponent } from '@pages/dashboard/files-grid-component';
 import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
@@ -6,11 +5,9 @@ import { qase } from 'playwright-qase-reporter/playwright';
 
 const fileName = 'New File 1';
 
-let filesGrid: FilesGridComponent;
 let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
-  filesGrid = new FilesGridComponent(page);
   workspacePage = new WorkspacePage(page);
 });
 
@@ -19,6 +16,7 @@ demoAccountFileTest(
   async ({ mainPage, dashboardPage }) => {
     const { fill } = workspacePage.rightSidebar.design;
     const { layers } = workspacePage.leftSidebar;
+    const { filesGrid } = dashboardPage;
     let thumbnailSource: string | null = null;
 
     await demoAccountFileTest.step('Create a rectangle', async () => {
