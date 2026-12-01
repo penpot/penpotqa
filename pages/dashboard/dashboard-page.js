@@ -13,9 +13,6 @@ exports.DashboardPage = class DashboardPage extends BasePage {
   constructor(page) {
     super(page);
 
-    // Components
-    this.filesGrid = new FilesGridComponent(page);
-
     // Dashboard Header
     this.dashboardHeaderContainer = page.getByTestId('dashboard-header');
     this.addProjectButton = page.getByRole('button', { name: 'New project' });
@@ -30,6 +27,9 @@ exports.DashboardPage = class DashboardPage extends BasePage {
 
     // Dashboard Header > MCP (only on the Projects and Drafts pages)
     this.mcpMenu = new McpMenuComponent(page, this.dashboardHeaderContainer);
+
+    // Content > grid of file cards (Drafts, a project, Projects)
+    this.filesGrid = new FilesGridComponent(page);
 
     // Deleted Navigation
     this.recentTab = page.getByTestId('recent-tab');

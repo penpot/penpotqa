@@ -1153,3 +1153,162 @@ demoAccountFileTest(
     );
   },
 );
+
+demoAccountFileTest(
+  qase([257], 'Set a board as the file thumbnail and remove it'),
+  async ({ mainPage, dashboardPage }) => {
+    const fileName = 'New File 1';
+    const board = 'Board';
+    const { canvas, contextMenu } = workspacePage;
+    const { filesGrid } = dashboardPage;
+    let thumbnailSource: string | null = null;
+
+    await demoAccountFileTest.step('Create a board', async () => {
+      await mainPage.createDefaultBoardByCoordinates(200, 200);
+      await layers.checkLayerRowIsVisible(board);
+    });
+
+    await demoAccountFileTest.step(
+      "In the Design tab → Fill section, type 'FFCC00' in the colour value input and press Enter",
+      async () => {
+        await designPanelPage.typeFillHexCode('FFCC00');
+        await designPanelPage.isFillHexCodeSet('#ffcc00'); // shown in lowercase
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Create a rectangle outside the board',
+      async () => {
+        await mainPage.createDefaultRectangleByCoordinates(500, 200);
+        await layers.checkLayerRowIsVisible('Rectangle');
+      },
+    );
+
+    await demoAccountFileTest.step(
+      `Right-click on the '${board}' layer in the Layers panel`,
+      async () => {
+        await layers.openLayerContextMenu(board);
+        await contextMenu.checkItemsAreVisible(['Set as thumbnail']);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      "Click on the 'Set as thumbnail' option",
+      async () => {
+        await contextMenu.clickItem('Set as thumbnail');
+        await canvas.checkBoardThumbnailIconIsVisible(board);
+        await mainPage.waitForChangeIsSaved(); // needed: the next step leaves the file
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Click on the Penpot logo: the thumbnail shows only the board',
+      async () => {
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
+          fileName,
+          thumbnailSource,
+        );
+        await expect(filesGrid.getFileThumbnail(fileName)).toHaveScreenshot(
+          'file-thumbnail-board-only.png',
+        );
+      },
+    );
+
+    await demoAccountFileTest.step('Double-click on the file card', async () => {
+      await dashboardPage.openFile();
+      await mainPage.isMainPageLoaded();
+    });
+
+    await demoAccountFileTest.step(
+      `Right-click on the '${board}' layer in the Layers panel`,
+      async () => {
+        await layers.openLayerContextMenu(board);
+        await contextMenu.checkItemsAreVisible(['Remove thumbnail']);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      "Click on the 'Remove thumbnail' option",
+      async () => {
+        await contextMenu.clickItem('Remove thumbnail');
+        await canvas.checkBoardThumbnailIconIsVisible(board, false);
+        await mainPage.waitForChangeIsSaved(); // needed: the next step leaves the file
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Click on the Penpot logo: the thumbnail shows the whole page',
+      async () => {
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
+          fileName,
+          thumbnailSource,
+        );
+        await expect(filesGrid.getFileThumbnail(fileName)).toHaveScreenshot(
+          'file-thumbnail-whole-page.png',
+        );
+      },
+    );
+
+    await demoAccountFileTest.step('Double-click on the file card', async () => {
+      await dashboardPage.openFile();
+      await mainPage.isMainPageLoaded();
+    });
+
+    await demoAccountFileTest.step(
+      `Select the '${board}' layer in the Layers panel`,
+      async () => {
+        await layers.selectLayer(board);
+      },
+    );
+
+    await demoAccountFileTest.step('Press Shift+T', async () => {
+      await mainPage.pressKeyboardShortcut('Shift+T');
+      await canvas.checkBoardThumbnailIconIsVisible(board);
+      await mainPage.waitForChangeIsSaved(); // needed: the next step leaves the file
+    });
+
+    await demoAccountFileTest.step(
+      'Click on the Penpot logo: the thumbnail shows only the board',
+      async () => {
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
+          fileName,
+          thumbnailSource,
+        );
+        await expect(filesGrid.getFileThumbnail(fileName)).toHaveScreenshot(
+          'file-thumbnail-board-only.png',
+        );
+      },
+    );
+
+    await demoAccountFileTest.step('Double-click on the file card', async () => {
+      await dashboardPage.openFile();
+      await mainPage.isMainPageLoaded();
+    });
+
+    await demoAccountFileTest.step(
+      `Select the '${board}' layer in the Layers panel`,
+      async () => {
+        await layers.selectLayer(board);
+      },
+    );
+
+    await demoAccountFileTest.step('Press Shift+T', async () => {
+      await mainPage.pressKeyboardShortcut('Shift+T');
+      await canvas.checkBoardThumbnailIconIsVisible(board, false);
+      await mainPage.waitForChangeIsSaved(); // needed: the next step leaves the file
+    });
+
+    await demoAccountFileTest.step(
+      'Click on the Penpot logo: the thumbnail shows the whole page',
+      async () => {
+        thumbnailSource = await workspacePage.goToDashboardAndWaitForNewThumbnail(
+          fileName,
+          thumbnailSource,
+        );
+        await expect(filesGrid.getFileThumbnail(fileName)).toHaveScreenshot(
+          'file-thumbnail-whole-page.png',
+        );
+      },
+    );
+  },
+);

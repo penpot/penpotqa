@@ -15,6 +15,23 @@ export class ViewportComponent extends BaseComponent {
   }
 
   /**
+   * Checks whether the thumbnail icon is shown before a board's title on the canvas.
+   * @param name Board name exactly as shown in its title.
+   * @param visible Whether the icon should be shown (default true).
+   */
+  async checkBoardThumbnailIconIsVisible(name: string, visible = true) {
+    // Board titles are SVG groups with no role or test id:
+    // <g class="frame-title"><svg><use href="#icon-boards-thumbnail"/></svg>…<div>Board</div></g>
+    const icon = this.root
+      .locator('g.frame-title')
+      .filter({ has: this.page.getByText(name, { exact: true }) })
+      .locator('use[href="#icon-boards-thumbnail"]');
+    visible
+      ? await expect(icon, `Board "${name}" shows the thumbnail icon`).toBeVisible()
+      : await expect(icon, `Board "${name}" has no thumbnail icon`).toHaveCount(0);
+  }
+
+  /**
    * Converts a point of the canvas to page coordinates.
    * @param x Horizontal offset from the canvas' left edge.
    * @param y Vertical offset from the canvas' top edge.

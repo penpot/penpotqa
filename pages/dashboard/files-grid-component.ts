@@ -40,6 +40,43 @@ export class FilesGridComponent extends BaseComponent {
   }
 
   /**
+   * Thumbnail image of a file card, for snapshots of the file preview.
+   * @param fileName File name exactly as shown on its card.
+   * @returns The card's thumbnail image.
+   */
+  getFileThumbnail(fileName: string): Locator {
+    return this.getFileCard(fileName).getByRole('img');
+  }
+
+  /**
+   * Waits until a file card shows a new, loaded thumbnail. Back on the dashboard after an
+   * edit, the card keeps the old image until the new thumbnail is generated.
+   * @param fileName File name exactly as shown on its card.
+   * @param previousSource src of the thumbnail before the edit, or null when there was none.
+   * @returns src of the new thumbnail, to pass as previousSource after the next edit.
+   */
+  async waitForNewFileThumbnail(
+    fileName: string,
+    previousSource: string | null,
+  ): Promise<string | null> {
+    const thumbnail = this.getFileThumbnail(fileName);
+    await expect(
+      thumbnail,
+      `Thumbnail of "${fileName}" is regenerated`,
+    ).not.toHaveAttribute('src', previousSource ?? '');
+    await expect
+      .poll(
+        () =>
+          thumbnail.evaluate(
+            (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+          ),
+        { message: `Thumbnail of "${fileName}" is loaded` },
+      )
+      .toBe(true);
+    return thumbnail.getAttribute('src');
+  }
+
+  /**
    * Opens the "Unpublish library" modal of a shared library from the "Options"
    * menu of its card.
    * @param fileName Name of the library file.
