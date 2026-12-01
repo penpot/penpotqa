@@ -9,11 +9,15 @@
 //   node taiga.mjs create-story <file.json>   {subject, description?, tags?, epic?}
 //   node taiga.mjs create-tasks <file.json>   {story: <ref>, tasks: [{subject,
 //                                              description?, tags?, assignee?, status?}]}
-//   node taiga.mjs update-task <file.json>    {ref, subject?, description?, tags?}
+//   node taiga.mjs update-task <file.json>    {ref, subject?, description?, tags?,
+//                                              status?, story?, comment?}
+//   node taiga.mjs update-story <file.json>   {ref, subject?, description?, tags?,
+//                                              status?, comment?}
 //                                              only the given fields change
 //
 // Read commands never write. Create commands print the created refs and links.
-// Everything created gets the DEFAULT_TAG on top of the file's own tags.
+// Everything created gets the DEFAULT_TAG on top of the file's own tags;
+// updates never touch tags unless given.
 import { existsSync, readFileSync } from 'node:fs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -240,19 +244,40 @@ const commands = {
   },
 
   async 'update-task'(project, file) {
-    const { ref, subject, description, tags } = readJson(file);
+    const { ref, story, status, ...rest } = readJson(file);
     if (!ref) throw new Error('update-task: "ref" is required');
     const t = await get(`/api/v1/tasks/by_ref?ref=${ref}&project=${project.id}`);
-    // Taiga rejects a PATCH without the current version (optimistic locking).
-    const body = { version: t.version };
-    if (subject !== undefined) body.subject = subject;
-    if (description !== undefined) body.description = description;
-    // Keep the existing tags unless new ones are given; the default tag always stays.
-    body.tags = withDefaultTag(tags ?? (t.tags ?? []).map((x) => x[0] ?? x));
+    const body = await patchBody(project, 'task', t, { status, ...rest });
+    if (story !== undefined) body.user_story = (await storyByRef(project, story)).id;
     const u = await request('PATCH', `/api/v1/tasks/${t.id}`, body);
     console.log(`Updated TASK #${u.ref} ${u.subject}\n  ${taskLink(u.ref)}`);
   },
+
+  async 'update-story'(project, file) {
+    const { ref, ...rest } = readJson(file);
+    if (!ref) throw new Error('update-story: "ref" is required');
+    const s = await storyByRef(project, ref);
+    const body = await patchBody(project, 'userstory', s, rest);
+    const u = await request('PATCH', `/api/v1/userstories/${s.id}`, body);
+    console.log(`Updated US #${u.ref} ${u.subject}\n  ${storyLink(u.ref)}`);
+  },
 };
+
+// Builds a PATCH body with only the given fields. Tags are left alone unless
+// given (the default tag marks what Claude *created*, so edits don't add it).
+async function patchBody(project, kind, item, f) {
+  // Taiga rejects a PATCH without the current version (optimistic locking).
+  const body = { version: item.version };
+  for (const k of ['subject', 'description', 'tags', 'comment'])
+    if (f[k] !== undefined) body[k] = f[k];
+  if (f.status !== undefined) {
+    const statuses = await get(`/api/v1/${kind}-statuses?project=${project.id}`);
+    const st = statuses.find((x) => x.name.toLowerCase() === f.status.toLowerCase());
+    if (!st) throw new Error(`No ${kind} status named "${f.status}"`);
+    body.status = st.id;
+  }
+  return body;
+}
 
 const [cmd, ...args] = process.argv.slice(2);
 if (!commands[cmd]) {

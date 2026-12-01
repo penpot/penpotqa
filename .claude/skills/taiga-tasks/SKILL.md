@@ -46,7 +46,8 @@ node $S story <ref>          # a story and its tasks
 node $S create-epic <file>   # writes
 node $S create-story <file>  # writes
 node $S create-tasks <file>  # writes
-node $S update-task <file>   # writes: {ref, subject?, description?, tags?}
+node $S update-task <file>   # writes: {ref, subject?, description?, tags?, status?, story?, comment?}
+node $S update-story <file>  # writes: {ref, subject?, description?, tags?, status?, comment?}
 ```
 
 Input files for the create commands go in the session scratchpad, not in the
