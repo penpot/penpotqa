@@ -1,4 +1,3 @@
-import { FilesGridComponent } from '@pages/dashboard/files-grid-component';
 import { ColorPalettePage } from '@pages/workspace/color-palette-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
@@ -17,7 +16,6 @@ let workspacePage: WorkspacePage;
 let layers: LayersPanelComponent;
 let stroke: StrokeSectionComponent;
 let layoutContainer: LayoutContainerSectionComponent;
-let filesGrid: FilesGridComponent;
 
 // The header snapshots need the Share button, hidden in the personal team
 demoAccountFileTest.use({ inNewTeam: true });
@@ -30,7 +28,6 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
   layers = workspacePage.leftSidebar.layers;
   stroke = workspacePage.rightSidebar.design.stroke;
   layoutContainer = workspacePage.rightSidebar.design.layoutContainer;
-  filesGrid = new FilesGridComponent(page);
 });
 
 demoAccountFileTest(qase([216], 'Change color background'), async ({ mainPage }) => {
@@ -1163,6 +1160,7 @@ demoAccountFileTest(
     const fileName = 'New File 1';
     const board = 'Board';
     const { canvas, contextMenu } = workspacePage;
+    const { filesGrid } = dashboardPage;
     let thumbnailSource: string | null = null;
 
     await demoAccountFileTest.step('Create a board', async () => {
