@@ -12,7 +12,7 @@
 //   node taiga.mjs update-task <file.json>    {ref, subject?, description?, tags?,
 //                                              status?, story?, comment?}
 //   node taiga.mjs update-story <file.json>   {ref, subject?, description?, tags?,
-//                                              status?, comment?}
+//                                              status?, comment?, epic?}
 //                                              only the given fields change
 //
 // Read commands never write. Create commands print the created refs and links.
@@ -191,14 +191,7 @@ const commands = {
       tags: withDefaultTag(tags),
     });
     console.log(`Created US #${s.ref} ${subject}\n${storyLink(s.ref)}`);
-    if (epic) {
-      const e = await get(`/api/v1/epics/by_ref?ref=${epic}&project=${project.id}`);
-      await post(`/api/v1/epics/${e.id}/related_userstories`, {
-        epic: e.id,
-        user_story: s.id,
-      });
-      console.log(`Linked to epic #${epic}`);
-    }
+    if (epic) await linkToEpic(project, s, epic);
   },
 
   async 'create-tasks'(project, file) {
@@ -254,14 +247,33 @@ const commands = {
   },
 
   async 'update-story'(project, file) {
-    const { ref, ...rest } = readJson(file);
+    const { ref, epic, ...rest } = readJson(file);
     if (!ref) throw new Error('update-story: "ref" is required');
     const s = await storyByRef(project, ref);
-    const body = await patchBody(project, 'userstory', s, rest);
-    const u = await request('PATCH', `/api/v1/userstories/${s.id}`, body);
-    console.log(`Updated US #${u.ref} ${u.subject}\n  ${storyLink(u.ref)}`);
+    // An epic-only update sends no PATCH, so the story's version stays put.
+    if (Object.keys(rest).length) {
+      const body = await patchBody(project, 'userstory', s, rest);
+      const u = await request('PATCH', `/api/v1/userstories/${s.id}`, body);
+      console.log(`Updated US #${u.ref} ${u.subject}\n  ${storyLink(u.ref)}`);
+    }
+    if (epic) await linkToEpic(project, s, epic);
   },
 };
+
+// Adds the story to the epic. Existing epic links are kept (a story can belong
+// to several epics); an existing link to this epic is left as it is.
+async function linkToEpic(project, story, epicRef) {
+  const e = await get(`/api/v1/epics/by_ref?ref=${epicRef}&project=${project.id}`);
+  if ((story.epics ?? []).some((x) => x.id === e.id)) {
+    console.log(`US #${story.ref} already in epic #${epicRef}`);
+    return;
+  }
+  await post(`/api/v1/epics/${e.id}/related_userstories`, {
+    epic: e.id,
+    user_story: story.id,
+  });
+  console.log(`Linked US #${story.ref} to epic #${epicRef}`);
+}
 
 // Builds a PATCH body with only the given fields. Tags are left alone unless
 // given (the default tag marks what Claude *created*, so edits don't add it).
