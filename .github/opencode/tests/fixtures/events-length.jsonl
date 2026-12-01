@@ -1,2 +1,0 @@
-{"type":"step_start","timestamp":1796037339455,"sessionID":"ses_x","part":{"id":"prt_1","messageID":"msg_1","sessionID":"ses_x","snapshot":"03aad3d","type":"step-start"}}
-{"type":"step_finish","timestamp":1796037633436,"sessionID":"ses_x","part":{"id":"prt_2","reason":"length","snapshot":"03aad3d","messageID":"msg_1","sessionID":"ses_x","type":"step-finish","tokens":{"total":55708,"input":10780,"output":0,"reasoning":32000,"cache":{"write":0,"read":12928}},"cost":0}}

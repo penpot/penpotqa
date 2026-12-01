@@ -1,2 +1,0 @@
-{"type":"step_finish","timestamp":2,"sessionID":"ses_x","part":{"id":"prt_2","reason":"tool-calls","type":"step-finish","tokens":{"total":14968,"input":12749,"output":233,"reasoning":194,"cache":{"write":0,"read":0}},"cost":0}}
-{"type":"step_start","timestamp":3,"sessionID":"ses_x","part":{"id":"prt_3","type":"step-start"}}
