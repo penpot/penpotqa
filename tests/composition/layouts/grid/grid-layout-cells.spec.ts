@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { qase } from 'playwright-qase-reporter/playwright';
 import { LayoutDirection } from '@pages/workspace/right-sidebar/design-tab/layout-container-section-component';
 import { GridCellCoordinate } from '@pages/workspace/right-sidebar/design-tab/grid-cell-section-component';
+import { ElementMargin } from '@pages/workspace/right-sidebar/design-tab/layout-item-section-component';
 import { layoutTest } from '@tests/composition/layouts/layout-fixture';
 
 // The header snapshots need the Share button, hidden in the personal team
@@ -23,9 +24,9 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
   layoutTest(
     qase(
       [1715],
-      'Create a board with Grid Layout - add grid lines, check edit mode and add the text',
+      'Create a board with Grid Layout - add grid lines, check edit mode, add the text and check its Grid element controls',
     ),
-    async ({ mainPage, layersPanelPage }) => {
+    async ({ mainPage, designPanelPage, layersPanelPage, layoutItem }) => {
       await layoutTest.step('Create text layer and add it to board', async () => {
         await mainPage.createDefaultTextLayerByCoordinates(500, 500);
         await layersPanelPage.dragAndDropComponentToBoard('Hello world!');
@@ -42,6 +43,16 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
           },
         );
       });
+
+      await layoutTest.step(
+        'Select the text layer and check its Grid element controls',
+        async () => {
+          await layersPanelPage.selectBoardChildLayer('Hello world!');
+          await designPanelPage.isFlexElementSectionOpened();
+          await layoutItem.checkMargin(ElementMargin.Vertical, '');
+          await layoutItem.checkMargin(ElementMargin.Horizontal, '');
+        },
+      );
     },
   );
 

@@ -52,6 +52,20 @@ put them in `helpers/`.
    from their parent's root. The exception is UI rendered outside the region
    (context menus, modals, dropdown portals): use the shared components for
    those.
+   - **`filter({ has })` / `filter({ hasNot })`:** the inner locator is built
+     from `this.page`, not `this.root`. Playwright looks for it inside each
+     element being filtered, so `has: this.root.getByText(name)` searches for
+     the root locator inside each element and never matches. A positive check
+     then always fails, and a negative one (`toHaveCount(0)`) always passes,
+     even when the element is there.
+
+     ```ts
+     // Correct — outer locator from this.root, inner from this.page
+     this.layerRows.filter({ has: this.page.getByText(name, { exact: true }) });
+     // Incorrect — never matches
+     this.layerRows.filter({ has: this.root.getByText(name, { exact: true }) });
+     ```
+
 3. **Shared UI is a component too.** Context menu, modal, color picker and
    scrollable list live in `pages/components/` and are composed wherever
    they're needed, not copied into each panel.
