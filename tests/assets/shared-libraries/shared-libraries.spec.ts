@@ -6,6 +6,7 @@ import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { MainPage } from '@pages/workspace/main-page';
 import { PagesPanelPage } from '@pages/workspace/panels-features/pages-panel-page';
+import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountApiFixture } from 'fixtures';
 import { createTeamName } from 'helpers/teams/create-team-name';
@@ -20,12 +21,34 @@ let layersPanelPage: LayersPanelPage;
 let designPanelPage: DesignPanelPage;
 let colorPalettePage: ColorPalettePage;
 let pagesPanelPage: PagesPanelPage;
+let workspacePage: WorkspacePage;
 
 /**
- * Creates a new file from the dashboard, links the shared library to it, adds the
- * library's Ellipse and Rectangle components to the canvas and goes back to the
- * dashboard. Waits until the library is listed in the Assets tab before reloading:
- * reloading earlier can drop the link.
+ * Links a shared library to the open file and expands the library's Components
+ * block in the Assets tab, ready to drag its components onto the canvas. Waits
+ * until the library is listed in the Assets tab before reloading: reloading
+ * earlier can drop the link.
+ * @param {string} libraryName Shared library to link.
+ */
+async function linkLibraryAndShowItsComponents(libraryName: string) {
+  await assetsPanelPage.clickAssetsTab();
+  await assetsPanelPage.clickLibrariesButton();
+  await assetsPanelPage.isSharedLibraryVisibleByName(libraryName);
+  await assetsPanelPage.clickSharedLibraryImportButton(libraryName);
+  await assetsPanelPage.clickCloseModalButton();
+  await assetsPanelPage.checkLibraryTitleVisible(libraryName);
+  await mainPage.reloadPage();
+  await mainPage.waitForViewportVisible();
+  await assetsPanelPage.clickAssetsTab();
+  await mainPage.clickMoveButton();
+  await assetsPanelPage.clickLibraryTitleWithName(libraryName);
+  await assetsPanelPage.clickLibraryComponentsTitle();
+}
+
+/**
+ * Creates a new file from the dashboard, links the shared library to it (see
+ * `linkLibraryAndShowItsComponents()`), adds the library's Ellipse and Rectangle
+ * components to the canvas and goes back to the dashboard.
  * @param {string} libraryName Shared library to link.
  * @param {string} expectedFileCount Dashboard file count afterwards, e.g. '2 files'.
  */
@@ -37,18 +60,7 @@ async function createFileUsingLibraryComponents(
     `Create a file that uses components from "${libraryName}"`,
     async () => {
       await dashboardPage.createFileViaTitlePanel();
-      await assetsPanelPage.clickAssetsTab();
-      await assetsPanelPage.clickLibrariesButton();
-      await assetsPanelPage.isSharedLibraryVisibleByName(libraryName);
-      await assetsPanelPage.clickSharedLibraryImportButton(libraryName);
-      await assetsPanelPage.clickCloseModalButton();
-      await assetsPanelPage.checkLibraryTitleVisible(libraryName);
-      await mainPage.reloadPage();
-      await mainPage.waitForViewportVisible();
-      await assetsPanelPage.clickAssetsTab();
-      await mainPage.clickMoveButton();
-      await assetsPanelPage.clickLibraryTitleWithName(libraryName);
-      await assetsPanelPage.clickLibraryComponentsTitle();
+      await linkLibraryAndShowItsComponents(libraryName);
       await assetsPanelPage.dragAndDropComponentToViewport('Ellipse');
       await designPanelPage.changeAxisXAndYForLayer('300', '400');
       await mainPage.waitForChangeIsSaved();
@@ -70,6 +82,7 @@ demoAccountApiFixture.beforeEach(async ({ page }) => {
   designPanelPage = new DesignPanelPage(page);
   colorPalettePage = new ColorPalettePage(page);
   pagesPanelPage = new PagesPanelPage(page);
+  workspacePage = new WorkspacePage(page);
   teamName = createTeamName();
 
   await demoAccountApiFixture.step(
@@ -114,8 +127,10 @@ demoAccountApiFixture.describe(() => {
       await teamPage.switchTeam(team1);
 
       await dashboardPage.moveFileToOtherTeamViaRightClick('New File 1', team2);
-      await dashboardPage.isDeletingLibraryWarningVisible(1, 'New File 2');
-      await dashboardPage.clickOnMoveButton();
+      await dashboardPage.sharedLibraryModal.checkLibraryUsedInFiles('move', [
+        'New File 2',
+      ]);
+      await dashboardPage.sharedLibraryModal.confirmMove();
       await teamPage.isTeamSelected(team2);
       await dashboardPage.isSharedLibraryIconDisplayed();
     },
@@ -298,8 +313,11 @@ demoAccountApiFixture.describe(() => {
         `Delete library "${libraryName}"`,
         async () => {
           await dashboardPage.deleteFileWithNameViaRightClick(libraryName);
-          await dashboardPage.isDeletingLibraryWarningVisible(2, /New File [2-3]/);
-          await dashboardPage.clickDeleteFileButton();
+          await dashboardPage.sharedLibraryModal.checkLibraryUsedInFiles('delete', [
+            'New File 2',
+            'New File 3',
+          ]);
+          await dashboardPage.sharedLibraryModal.confirmDelete();
         },
       );
 
@@ -339,6 +357,86 @@ demoAccountApiFixture.describe(() => {
     },
   );
 });
+
+demoAccountApiFixture(
+  qase(
+    [1090],
+    'Unpublish Penpot library (from Libraries & Templates) whose assets are used by file',
+  ),
+  async () => {
+    demoAccountApiFixture.slow();
+    const fileName = 'New File 1';
+    const libraryName = 'Wireframing kit v1.1';
+    const componentName = 'Avatars / Card';
+    const backupPageName = 'Main components';
+
+    await demoAccountApiFixture.step(
+      'Import the "Wireframe library" from Libraries & Templates',
+      async () => {
+        await mainPage.clickPencilBoxButton();
+        await dashboardPage.showLibrariesAndTemplatesCarrousel();
+        await dashboardPage.downloadFromLibrariesAndTemplates('Wireframe library');
+        await dashboardPage.hideLibrariesAndTemplatesCarrousel();
+      },
+    );
+
+    await demoAccountApiFixture.step(
+      `Add the library to "${fileName}" and use its "${componentName}" component`,
+      async () => {
+        await dashboardPage.openSidebarItem('Drafts');
+        await dashboardPage.openFileWithName(fileName);
+        await mainPage.isMainPageLoaded();
+        await linkLibraryAndShowItsComponents(libraryName);
+        await workspacePage.leftSidebar.assets.expandGroup('Avatars');
+        await assetsPanelPage.dragAndDropComponentToViewport(componentName);
+        await mainPage.waitForChangeIsSaved();
+        await mainPage.clickPencilBoxButton();
+      },
+    );
+
+    await demoAccountApiFixture.step(
+      'Unpublish the library from the Libraries page',
+      async () => {
+        await dashboardPage.openSidebarItem('Libraries');
+        await dashboardPage.filesGrid.openUnpublishLibraryModalViaOptions(
+          libraryName,
+        );
+        await dashboardPage.sharedLibraryModal.checkLibraryUsedInFiles('unpublish', [
+          fileName,
+        ]);
+        await dashboardPage.sharedLibraryModal.confirmUnpublish();
+        await dashboardPage.checkNoLibrariesExist();
+      },
+    );
+
+    await demoAccountApiFixture.step(
+      `Open "${fileName}" and check the "${backupPageName}" page`,
+      async () => {
+        await dashboardPage.openSidebarItem('Drafts');
+        await dashboardPage.openFileWithName(fileName);
+        await pagesPanelPage.reloadUntilPageNameDisplayed(backupPageName);
+        await pagesPanelPage.clickPageByName(backupPageName);
+        await layersPanelPage.isMainComponentOnLayersTabVisibleWithName(
+          componentName,
+        );
+      },
+    );
+
+    await demoAccountApiFixture.step(
+      `Check the Assets tab of "${fileName}"`,
+      async () => {
+        await assetsPanelPage.clickAssetsTab();
+        await assetsPanelPage.checkLibraryTitleVisible('Local library');
+        await assetsPanelPage.checkLibraryTitleVisible(libraryName, false);
+        await assetsPanelPage.expandComponentsBlockOnAssetsTab();
+        await workspacePage.leftSidebar.assets.expandGroup('Avatars');
+        await workspacePage.leftSidebar.assets.checkComponentIsVisible(
+          componentName,
+        );
+      },
+    );
+  },
+);
 
 demoAccountApiFixture.describe(() => {
   demoAccountApiFixture.beforeEach(async () => {
