@@ -5,8 +5,9 @@
 # size (two or three) and each one is reviewed the same way, at most twice
 # (15 KB -> ~7 KB -> ~3.5 KB), so a model that never answers can't burn tokens
 # for the whole step. A part that can't be split again and has no answer gets
-# a <part>.failed marker. Every attempt's events go to <part>.events, so the
-# token count includes the failed ones.
+# a <part>.failed marker holding why the last attempt had no answer (finish
+# reason and tokens), which the review reports. Every attempt's events go to
+# <part>.events, so the token count includes the failed ones.
 #
 # Usage: review-part.sh <part>.prompt   (run from the repo root; needs MODEL and EFFORT)
 set -uo pipefail
@@ -27,8 +28,16 @@ if jq -ers '[.[] | select(.type == "text") | .part.text] | last // error("no tex
   exit 0
 fi
 rm -f "$base.answer"
-# Print the start of each event to see why (tools, errors).
-echo "$name: no text"
+# The last event only tells why the run ended when it is a step_finish that isn't
+# `tool-calls`; otherwise the end is unknown and the last event seen is reported.
+why=$(jq -rs 'last as $e | ([.[] | select(.type == "step_finish")] | last // {}) as $s
+  | ($s.part // {}) as $p
+  | (if $e.type == "step_finish" and ($p.reason // "tool-calls") != "tool-calls" then "reason=\($p.reason)"
+     else "reason=unknown last=\($e.type // "none")\(if $e.type == "step_finish" then ":\($p.reason)" else "" end)" end)
+  + " input=\($p.tokens.input // 0) output=\($p.tokens.output // 0) reasoning=\($p.tokens.reasoning // 0)"' \
+  "$base.events" 2> /dev/null || echo "reason=unknown last=none")
+# Print why and the start of each event (tools, errors).
+echo "$name: no text, $why"
 cut -c1-400 "$base.events"
 
 size=$(wc -c < "$base.diff")
@@ -38,7 +47,7 @@ if (( depth < 2 )); then
 fi
 if (( count < 2 )); then
   echo "$name: can't be split again, not reviewed"
-  touch "$base.failed"
+  echo "$why" > "$base.failed"
   exit 0
 fi
 echo "$name: split into $count parts"
@@ -50,3 +59,4 @@ for half in "$base.halves"/part-*.diff; do
   SPLIT_DEPTH=$((depth + 1)) bash "$0" "$child.prompt"
 done
 exit 0
+
