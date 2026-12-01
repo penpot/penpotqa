@@ -115,6 +115,11 @@ exports.PluginsPage = class PluginsPage extends MainPage {
     await this.allowPluginPanelButton.click();
   }
 
+  /** Clicks 'OPEN' on the installed plugin in the Plugins modal to open its window. */
+  async clickOpenPluginButton() {
+    await this.openPluginPanelButton.click();
+  }
+
   async clickClosePluginPanelButton() {
     await this.closePluginPanelButton.click();
   }
