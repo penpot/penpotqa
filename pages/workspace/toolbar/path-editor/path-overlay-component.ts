@@ -32,6 +32,7 @@ export class PathOverlayComponent {
   readonly root: Locator;
   readonly insertionPreview: Locator;
   readonly pendingSegment: Locator;
+  readonly snapGuides: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -40,6 +41,8 @@ export class PathOverlayComponent {
     this.insertionPreview = this.root.locator('g.hover-point circle.path-point');
     // Dashed line from the last node to the pointer while drawing.
     this.pendingSegment = this.root.locator('g.preview path');
+    // Lines drawn while dragging, from the dragged node to the node it snaps to.
+    this.snapGuides = this.root.locator('g.path-snap line');
   }
 
   // ---------------------------------------------------------------------------
@@ -72,19 +75,38 @@ export class PathOverlayComponent {
   }
 
   /**
-   * Drags from `point` by `delta`. The intermediate steps are needed for the
-   * editor to start a drag instead of treating it as a click.
+   * Drags from `point` by `delta` and drops it (see holdDragBy()).
    *
    * Node snapping is on by default, so the dragged element can land a little
    * off `delta` when it gets near another node's X or Y: pick deltas that keep
-   * it clear of other nodes, or turn snapping off.
+   * it clear of other nodes, or turn snapping off with
+   * PathToolbarComponent.clickSnapNodesButton().
+   * @param point Where to press, in design coordinates (e.g. a node).
+   * @param delta Distance to drag, in design units.
    */
   async dragBy(point: Point, delta: Point) {
+    await this.holdDragBy(point, delta);
+    await this.releaseDrag();
+  }
+
+  /**
+   * Starts dragging from `point` by `delta` and keeps the mouse button held, so
+   * what the editor shows only during a drag (e.g. the snap guides) can be
+   * checked. Finish it with releaseDrag(). The intermediate pointer steps are
+   * needed for the editor to start a drag instead of treating it as a click.
+   * @param point Where to press, in design coordinates (e.g. a node).
+   * @param delta Distance to move the pointer, in design units.
+   */
+  async holdDragBy(point: Point, delta: Point) {
     const start = await this.toScreen(point);
     const end = await this.toScreen({ x: point.x + delta.x, y: point.y + delta.y });
     await this.page.mouse.move(start.x, start.y, { steps: 5 });
     await this.page.mouse.down();
     await this.page.mouse.move(end.x, end.y, { steps: 10 });
+  }
+
+  /** Releases the mouse button to drop a drag started with holdDragBy(). */
+  async releaseDrag() {
     await this.page.mouse.up();
   }
 
@@ -395,6 +417,37 @@ export class PathOverlayComponent {
         { message: `Handler at (${expected.x}, ${expected.y})` },
       )
       .toBe(true);
+  }
+
+  /**
+   * Checks the snap guides drawn are exactly these (any order, any direction).
+   * The editor only draws them while a node is being dragged (see holdDragBy()),
+   * from the dragged node to each node it is in line with.
+   * @param expected Guides, each given by the 2 nodes it joins, in design
+   * coordinates; `[]` checks that no guide is drawn.
+   */
+  async checkSnapGuides(expected: [Point, Point][]) {
+    await expect
+      .poll(
+        async () => {
+          const guides = await this.snapGuides.evaluateAll((lines) =>
+            lines.map((l) => ({
+              from: {
+                x: Number(l.getAttribute('x1')),
+                y: Number(l.getAttribute('y1')),
+              },
+              to: {
+                x: Number(l.getAttribute('x2')),
+                y: Number(l.getAttribute('y2')),
+              },
+              isCurve: false,
+            })),
+          );
+          return snapSegmentsTo(guides, expected);
+        },
+        { message: 'Snap guides match' },
+      )
+      .toEqual(expected.map(segmentKey).sort());
   }
 
   /** Checks the insertion preview node is shown at `expected`. */

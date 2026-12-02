@@ -9,8 +9,10 @@ import { MainPage } from '@pages/workspace/main-page';
 import { type LayerPosition } from '@pages/workspace/right-sidebar/design-tab/measures-section-component';
 import { type TextTypography } from '@pages/workspace/right-sidebar/design-tab/text-section-component';
 import { RightSidebarComponent } from '@pages/workspace/right-sidebar/right-sidebar-component';
+import { PathToolbarComponent } from '@pages/workspace/toolbar/path-toolbar-component';
 import { ToolbarComponent } from '@pages/workspace/toolbar/toolbar-component';
 import { GridEditorComponent } from '@pages/workspace/viewport/grid-editor-component';
+import { LayoutOverlayComponent } from '@pages/workspace/viewport/layout-overlay-component';
 import { PrototypeOverlayComponent } from '@pages/workspace/viewport/prototype-overlay-component';
 import { TextEditorComponent } from '@pages/workspace/viewport/text-editor-component';
 import { ViewportComponent } from '@pages/workspace/viewport/viewport-component';
@@ -34,11 +36,14 @@ export class WorkspacePage extends BasePage {
   readonly rightSidebar: RightSidebarComponent;
 
   // Toolbar
+  /** Shown instead of `toolbar` while a path is being edited. */
+  readonly pathToolbar: PathToolbarComponent;
   readonly toolbar: ToolbarComponent;
 
   // Viewport: the canvas and what is drawn over it
   readonly canvas: ViewportComponent;
   readonly gridEditor: GridEditorComponent;
+  readonly layoutOverlay: LayoutOverlayComponent;
   readonly prototypeOverlay: PrototypeOverlayComponent;
   readonly textEditor: TextEditorComponent;
   /** Canvas the WebGL renderer draws the shapes on; absent with the classic renderer. */
@@ -69,6 +74,7 @@ export class WorkspacePage extends BasePage {
     );
 
     // Toolbar
+    this.pathToolbar = new PathToolbarComponent(page, page.getByTestId('viewport'));
     this.toolbar = new ToolbarComponent(
       page,
       page.getByRole('toolbar', { name: 'Drawing tools' }),
@@ -77,6 +83,11 @@ export class WorkspacePage extends BasePage {
     // Viewport
     this.canvas = new ViewportComponent(page, page.getByTestId('viewport'));
     this.gridEditor = new GridEditorComponent(page, page.getByTestId('viewport'));
+    // The padding handles have no role or label: rooted on their SVG group
+    this.layoutOverlay = new LayoutOverlayComponent(
+      page,
+      page.getByTestId('viewport').locator('g.paddings'),
+    );
     this.prototypeOverlay = new PrototypeOverlayComponent(
       page,
       page.getByTestId('viewport'),
