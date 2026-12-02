@@ -1,6 +1,13 @@
+import { LayoutPadding } from '@pages/workspace/right-sidebar/design-tab/layout-container-section-component';
+import { PaddingSide } from '@pages/workspace/viewport/layout-overlay-component';
 import { expect } from '@playwright/test';
-import { qase } from 'playwright-qase-reporter/playwright';
 import { layoutTest } from '@tests/composition/layouts/layout-fixture';
+import { qase } from 'playwright-qase-reporter/playwright';
+
+const ALL_PADDINGS_50 = {
+  [LayoutPadding.Vertical]: '50',
+  [LayoutPadding.Horizontal]: '50',
+};
 
 layoutTest.describe('Flex board with three ellipses', () => {
   layoutTest.beforeEach(async ({ mainPage, designPanelPage }) => {
@@ -168,4 +175,131 @@ layoutTest.describe('Flex board with three ellipses', () => {
       });
     },
   );
+
+  layoutTest.describe('With 50 px paddings', () => {
+    // At 0 px the padding handles sit on the board's edges, under its resize handles
+    layoutTest.beforeEach(async ({ designPanelPage, layoutContainer }) => {
+      await designPanelPage.changeLayoutPadding('Vertical', '50');
+      await designPanelPage.changeLayoutPadding('Horizontal', '50');
+      await layoutContainer.checkPaddingsHaveValues(ALL_PADDINGS_50);
+    });
+
+    layoutTest(
+      qase([635], 'Vertical drag'),
+      async ({ mainPage, layoutContainer, layoutOverlay }) => {
+        await layoutTest.step(
+          'Hover the top padding → the top padding is highlighted',
+          async () => {
+            await layoutOverlay.hoverPaddingHandle(PaddingSide.Top);
+            await layoutOverlay.checkPaddingIsHighlighted(PaddingSide.Top);
+          },
+        );
+
+        await layoutTest.step(
+          'Drag the top padding down 20 px → only the top padding changes, to 70',
+          async () => {
+            await layoutOverlay.dragPaddingHandle(PaddingSide.Top, 20);
+            await layoutContainer.checkPaddingsHaveValues({
+              [LayoutPadding.Top]: '70',
+              [LayoutPadding.Right]: '50',
+              [LayoutPadding.Bottom]: '50',
+              [LayoutPadding.Left]: '50',
+            });
+            await expect(mainPage.viewport).toHaveScreenshot(
+              'flex-layout-padding-drag-top.png',
+              {
+                mask: mainPage.maskViewport(),
+              },
+            );
+          },
+        );
+
+        await layoutTest.step(
+          'Drag the top padding back up → all paddings are 50 again',
+          async () => {
+            await layoutOverlay.dragPaddingHandle(PaddingSide.Top, -20);
+            await layoutContainer.checkPaddingsHaveValues(ALL_PADDINGS_50);
+          },
+        );
+      },
+    );
+
+    layoutTest(
+      qase([638], 'Shift + Horizontal drag'),
+      async ({ mainPage, layoutContainer, layoutOverlay }) => {
+        await layoutTest.step(
+          'Hover the left padding → the left padding is highlighted',
+          async () => {
+            await layoutOverlay.hoverPaddingHandle(PaddingSide.Left);
+            await layoutOverlay.checkPaddingIsHighlighted(PaddingSide.Left);
+          },
+        );
+
+        await layoutTest.step(
+          'Shift + drag the left padding right 20 px → left and right paddings change to 70',
+          async () => {
+            await layoutOverlay.dragPaddingHandle(PaddingSide.Left, 20, 'Shift');
+            await layoutContainer.checkPaddingsHaveValues({
+              [LayoutPadding.Top]: '50',
+              [LayoutPadding.Right]: '70',
+              [LayoutPadding.Bottom]: '50',
+              [LayoutPadding.Left]: '70',
+            });
+            await expect(mainPage.viewport).toHaveScreenshot(
+              'flex-layout-padding-shift-drag-left-right.png',
+              {
+                mask: mainPage.maskViewport(),
+              },
+            );
+          },
+        );
+
+        await layoutTest.step(
+          'Shift + drag the left padding back left → all paddings are 50 again',
+          async () => {
+            await layoutOverlay.dragPaddingHandle(PaddingSide.Left, -20, 'Shift');
+            await layoutContainer.checkPaddingsHaveValues(ALL_PADDINGS_50);
+          },
+        );
+      },
+    );
+
+    layoutTest(
+      qase([639], 'Alt + drag'),
+      async ({ mainPage, layoutContainer, layoutOverlay }) => {
+        await layoutTest.step(
+          'Hover the right padding → the right padding is highlighted',
+          async () => {
+            await layoutOverlay.hoverPaddingHandle(PaddingSide.Right);
+            await layoutOverlay.checkPaddingIsHighlighted(PaddingSide.Right);
+          },
+        );
+
+        await layoutTest.step(
+          'Alt + drag the right padding to the center 20 px → all paddings change to 70',
+          async () => {
+            await layoutOverlay.dragPaddingHandle(PaddingSide.Right, 20, 'Alt');
+            await layoutContainer.checkPaddingsHaveValues({
+              [LayoutPadding.Vertical]: '70',
+              [LayoutPadding.Horizontal]: '70',
+            });
+            await expect(mainPage.viewport).toHaveScreenshot(
+              'flex-layout-padding-alt-drag-all.png',
+              {
+                mask: mainPage.maskViewport(),
+              },
+            );
+          },
+        );
+
+        await layoutTest.step(
+          'Alt + drag the right padding back to the edge → all paddings are 50 again',
+          async () => {
+            await layoutOverlay.dragPaddingHandle(PaddingSide.Right, -20, 'Alt');
+            await layoutContainer.checkPaddingsHaveValues(ALL_PADDINGS_50);
+          },
+        );
+      },
+    );
+  });
 });

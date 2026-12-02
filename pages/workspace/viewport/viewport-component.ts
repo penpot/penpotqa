@@ -67,6 +67,33 @@ export class ViewportComponent extends BaseComponent {
   }
 
   /**
+   * Resizes the selected shape by dragging one of its sides.
+   * @param side Side of the selection to drag.
+   * @param distance Distance in screen px; positive goes outwards (the shape grows).
+   */
+  async dragSelectionSide(
+    side: 'top' | 'right' | 'bottom' | 'left',
+    distance: number,
+  ) {
+    const box = await this.root
+      .getByTestId(`resize-side-handler-${side}`)
+      .boundingBox();
+    if (!box) throw new Error(`The ${side} side of the selection is not visible`);
+    const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const direction = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] }[
+      side
+    ];
+    await this.page.mouse.move(start.x, start.y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(
+      start.x + direction[0] * distance,
+      start.y + direction[1] * distance,
+      { steps: 10 },
+    );
+    await this.page.mouse.up();
+  }
+
+  /**
    * Zooms the canvas with Ctrl + mouse wheel, with the pointer on the canvas' center.
    * @param direction 'in' scrolls the wheel up, 'out' scrolls it down.
    * @param steps Number of wheel scrolls.

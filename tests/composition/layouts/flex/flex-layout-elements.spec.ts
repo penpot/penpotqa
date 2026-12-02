@@ -1,10 +1,11 @@
-import { expect } from '@playwright/test';
-import { qase } from 'playwright-qase-reporter/playwright';
 import {
   AlignSelf,
   ElementMargin,
+  ItemSizing,
 } from '@pages/workspace/right-sidebar/design-tab/layout-item-section-component';
+import { expect } from '@playwright/test';
 import { layoutTest } from '@tests/composition/layouts/layout-fixture';
+import { qase } from 'playwright-qase-reporter/playwright';
 
 layoutTest.describe('Rectangle selected inside a flex board', () => {
   layoutTest.beforeEach(async ({ mainPage, designPanelPage, layersPanelPage }) => {
@@ -203,6 +204,74 @@ layoutTest.describe('Empty flex board added from the Design panel', () => {
         async () => {
           await designPanelPage.changeFlexElementMinMax('Height', false, '');
           await designPanelPage.isHeightValue(200);
+        },
+      );
+    },
+  );
+});
+
+layoutTest.describe('Flex board with a rectangle and an ellipse', () => {
+  layoutTest.beforeEach(async ({ mainPage, designPanelPage }) => {
+    await mainPage.createDefaultBoardByCoordinates(200, 300);
+    await designPanelPage.changeHeightAndWidthForLayer('500', '500');
+    await mainPage.createDefaultEllipseByCoordinates(200, 300, true);
+    await mainPage.createDefaultRectangleByCoordinates(200, 300, true);
+    await mainPage.clickCreatedBoardTitleOnCanvas();
+    await mainPage.addFlexLayoutViaRightClick();
+    await mainPage.waitForChangeIsSaved();
+  });
+
+  layoutTest(
+    qase([624], 'Flex elements - change sizing'),
+    async ({ mainPage, workspacePage, designPanelPage, layoutItem }) => {
+      layoutTest.slow();
+      await layoutTest.step(
+        'Click "Fit content (Horizontal)" → the board width fits the shapes',
+        async () => {
+          await layoutItem.changeSizing(ItemSizing.FitContentHorizontal);
+          await layoutItem.checkSizingIsSelected(ItemSizing.FitContentHorizontal);
+          await designPanelPage.isWidthValue(200);
+        },
+      );
+
+      await layoutTest.step(
+        'Click "Fit content (Vertical)" → the board height fits the shapes',
+        async () => {
+          await layoutItem.changeSizing(ItemSizing.FitContentVertical);
+          await layoutItem.checkSizingIsSelected(ItemSizing.FitContentVertical);
+          await designPanelPage.isHeightValue(100);
+          await expect(mainPage.viewport).toHaveScreenshot(
+            'flex-board-fit-content.png',
+            { mask: mainPage.maskViewport() },
+          );
+        },
+      );
+
+      await layoutTest.step(
+        'Drag the right border of the board 100 px right → the board is wider and "Fix width" is selected',
+        async () => {
+          await workspacePage.canvas.dragSelectionSide('right', 100);
+          await designPanelPage.isWidthValue(300);
+          await layoutItem.checkSizingIsSelected(
+            ItemSizing.FixWidth,
+            ItemSizing.FitContentVertical,
+          );
+        },
+      );
+
+      await layoutTest.step(
+        'Drag the bottom border of the board 100 px down → the board is taller and "Fix height" is selected',
+        async () => {
+          await workspacePage.canvas.dragSelectionSide('bottom', 100);
+          await designPanelPage.isHeightValue(200);
+          await layoutItem.checkSizingIsSelected(
+            ItemSizing.FixWidth,
+            ItemSizing.FixHeight,
+          );
+          await expect(mainPage.viewport).toHaveScreenshot(
+            'flex-board-fixed-size.png',
+            { mask: mainPage.maskViewport() },
+          );
         },
       );
     },

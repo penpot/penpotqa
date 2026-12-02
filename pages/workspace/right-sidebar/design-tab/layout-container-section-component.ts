@@ -24,6 +24,21 @@ export const AlignContent = {
 
 export type AlignContentName = (typeof AlignContent)[keyof typeof AlignContent];
 
+/**
+ * Padding fields of the layout, by their accessible names: Vertical and Horizontal
+ * while all sides are paired, the four sides once they differ.
+ */
+export const LayoutPadding = {
+  Vertical: 'Vertical padding',
+  Horizontal: 'Horizontal padding',
+  Top: 'Top padding',
+  Right: 'Right padding',
+  Bottom: 'Bottom padding',
+  Left: 'Left padding',
+} as const;
+
+export type LayoutPaddingName = (typeof LayoutPadding)[keyof typeof LayoutPadding];
+
 /** Layout types a board can have. */
 export const LayoutType = {
   Flex: 'flex',
@@ -134,6 +149,22 @@ export class LayoutContainerSectionComponent extends BaseComponent {
       this.root.getByTestId(`${other}-direction-row`),
       `Layout type is not ${other}`,
     ).toHaveCount(0);
+  }
+
+  /**
+   * Checks the values of several padding fields; expands the section first.
+   * @param paddings Expected value by field, e.g. { [LayoutPadding.Top]: '70' }.
+   */
+  async checkPaddingsHaveValues(
+    paddings: Partial<Record<LayoutPaddingName, string>>,
+  ) {
+    await this.expand();
+    for (const [padding, value] of Object.entries(paddings)) {
+      await expect(
+        this.root.getByRole('textbox', { name: padding, exact: true }),
+        `${padding} is ${value}`,
+      ).toHaveValue(value);
+    }
   }
 
   /**
