@@ -1,5 +1,6 @@
 ---
 name: taiga-tasks
+scope: workflow
 argument-hint: <what the tasks are about | story ref | list of tasks>
 description: Create Taiga epics, user stories and tasks for the QA project, all tagged created-from-claude — check the project and look for existing epics, stories and tasks first, preview every item (epic, story, subject, description, tags, assignee, status) and create them only after explicit approval, then report the refs and links. Uses the TAIGA_* variables in .env through a small script, no MCP needed. Use this skill whenever the user asks to "create a task/ticket/story in Taiga", "open Taiga tasks for these failures/bugs/follow-ups", "add this to Taiga", or pastes a list of things to track — even if they only say "ticket" or "task" without naming Taiga.
 ---
