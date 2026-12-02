@@ -5,6 +5,7 @@ import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { AssetsPanelPage } from '@pages/workspace/assets-panel-page';
 import { qase } from 'playwright-qase-reporter/playwright';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
+import { type CanvasPoint } from '@pages/workspace/viewport/viewport-component';
 import { WorkspacePage } from '@pages/workspace/workspace-page';
 
 let colorPalettePage: ColorPalettePage;
@@ -72,6 +73,93 @@ demoAccountFileTest.describe('Color Picker', () => {
           await colorPalettePage.isColorPalettePopUpOpened();
         },
       );
+    },
+  );
+
+  demoAccountFileTest(
+    qase([1033], 'Pick a color from shape, graphic and canvas'),
+    async ({ page, mainPage }) => {
+      const { canvas, colorPicker, leftSidebar } = new WorkspacePage(page);
+      // Points of the canvas to pick from, and the color each one gives
+      const targets: {
+        name: string;
+        point: CanvasPoint;
+        hex: string;
+        rgba: [number, number, number, number];
+      }[] = [
+        {
+          name: 'rectangle',
+          point: { x: 200, y: 200 },
+          hex: '#b1b2b5',
+          rgba: [177, 178, 181, 100],
+        },
+        // Flat dark area near the bottom-left corner of the imported image
+        {
+          name: 'image',
+          point: { x: 510, y: 530 },
+          hex: '#3d4752',
+          rgba: [61, 71, 82, 100],
+        },
+        {
+          name: 'canvas',
+          point: { x: 600, y: 850 },
+          hex: '#e8e9ea',
+          rgba: [232, 233, 234, 100],
+        },
+      ];
+
+      await demoAccountFileTest.step(
+        'Create a rectangle, import an image and create a board',
+        async () => {
+          await mainPage.createDefaultRectangleByCoordinates(200, 200);
+          await leftSidebar.layers.checkLayerOrder(['Rectangle']);
+          // The imported image is placed in the middle of the canvas
+          await mainPage.uploadImage('images/images.png');
+          await mainPage.waitForChangeIsSaved();
+          // Drawing before the image is in place loses the board tool's click
+          await leftSidebar.layers.checkLayerOrder(['images', 'Rectangle']);
+          await mainPage.createDefaultBoardByCoordinates(1000, 800);
+          await leftSidebar.layers.checkLayerOrder(['Board', 'images', 'Rectangle']);
+        },
+      );
+
+      await demoAccountFileTest.step('Select the board', async () => {
+        await leftSidebar.layers.selectLayer('Board');
+      });
+
+      for (const [index, { name, point, hex, rgba }] of targets.entries()) {
+        await demoAccountFileTest.step(
+          'Press I: the color picker opens with the eyedropper active',
+          async () => {
+            await mainPage.pressKeyboardShortcut('I');
+            await colorPicker.checkColorPickerIsVisible();
+            await colorPicker.checkEyedropperIsActive();
+            // Only the first time: reopened, it sometimes shows the last picked color
+            if (index === 0) {
+              await colorPicker.checkColorValues('#000000', [0, 0, 0, 100]);
+            }
+          },
+        );
+
+        await demoAccountFileTest.step(
+          `Press and hold on the ${name}: its color is picked and applied to the board fill`,
+          async () => {
+            await canvas.pressMouseAt(point);
+            await colorPicker.checkColorValues(hex, rgba);
+            await designPanelPage.isFillHexCodeSet(hex);
+          },
+        );
+
+        await demoAccountFileTest.step(
+          `Release: the picker closes and the ${name} color stays in the board fill`,
+          async () => {
+            await canvas.releaseMouse();
+            await colorPicker.checkColorPickerIsVisible(false);
+            await mainPage.waitForChangeIsSaved();
+            await designPanelPage.isFillHexCodeSet(hex);
+          },
+        );
+      }
     },
   );
 
@@ -204,6 +292,50 @@ demoAccountFileTest.describe('Color Picker', () => {
         async () => {
           await colorPalettePage.colorPaletteRemoveStop(1);
           await colorPalettePage.checkGradientStops(2);
+        },
+      );
+    },
+  );
+
+  demoAccountFileTest(
+    qase(
+      [1997],
+      "Delete linear gradient's stop (from gradient's line on the shape)",
+    ),
+    async ({ page, mainPage }) => {
+      const { colorPicker, gradientOverlay, leftSidebar } = new WorkspacePage(page);
+
+      await demoAccountFileTest.step(
+        'Create a rectangle with a linear gradient fill and add a stop',
+        async () => {
+          await mainPage.createDefaultRectangleByCoordinates(300, 300);
+          await designPanelPage.clickFillColorIcon();
+          await colorPicker.selectFillType('Gradient');
+          await mainPage.waitForChangeIsSaved();
+          // The new stop goes in the middle, at 50% opacity, between 100% and 0%
+          await colorPalettePage.colorPaletteAddStop();
+          await mainPage.waitForChangeIsSaved();
+          await colorPalettePage.checkGradientStops(3);
+        },
+      );
+
+      await demoAccountFileTest.step(
+        "Click the new stop on the gradient's line: it's selected",
+        async () => {
+          await gradientOverlay.clickStop(1);
+          await colorPicker.checkGradientStopIsSelected(1);
+        },
+      );
+
+      await demoAccountFileTest.step(
+        'Press Delete: only the new stop is deleted',
+        async () => {
+          await mainPage.pressDeleteKeyboardButton();
+          await mainPage.waitForChangeIsSaved();
+          await colorPalettePage.checkGradientStops(2);
+          await colorPicker.checkGradientStopOpacity(0, '100');
+          await colorPicker.checkGradientStopOpacity(1, '0');
+          await leftSidebar.layers.checkLayerRowIsVisible('Rectangle');
         },
       );
     },

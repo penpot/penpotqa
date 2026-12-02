@@ -11,6 +11,7 @@ import { type TextTypography } from '@pages/workspace/right-sidebar/design-tab/t
 import { RightSidebarComponent } from '@pages/workspace/right-sidebar/right-sidebar-component';
 import { PathToolbarComponent } from '@pages/workspace/toolbar/path-toolbar-component';
 import { ToolbarComponent } from '@pages/workspace/toolbar/toolbar-component';
+import { GradientOverlayComponent } from '@pages/workspace/viewport/gradient-overlay-component';
 import { GridEditorComponent } from '@pages/workspace/viewport/grid-editor-component';
 import { LayoutOverlayComponent } from '@pages/workspace/viewport/layout-overlay-component';
 import { PrototypeOverlayComponent } from '@pages/workspace/viewport/prototype-overlay-component';
@@ -42,6 +43,7 @@ export class WorkspacePage extends BasePage {
 
   // Viewport: the canvas and what is drawn over it
   readonly canvas: ViewportComponent;
+  readonly gradientOverlay: GradientOverlayComponent;
   readonly gridEditor: GridEditorComponent;
   readonly layoutOverlay: LayoutOverlayComponent;
   readonly prototypeOverlay: PrototypeOverlayComponent;
@@ -82,6 +84,11 @@ export class WorkspacePage extends BasePage {
 
     // Viewport
     this.canvas = new ViewportComponent(page, page.getByTestId('viewport'));
+    // The gradient stop handles have no role or label: rooted on their SVG group
+    this.gradientOverlay = new GradientOverlayComponent(
+      page,
+      page.getByTestId('viewport').locator('g.gradient-handlers'),
+    );
     this.gridEditor = new GridEditorComponent(page, page.getByTestId('viewport'));
     // The padding handles have no role or label: rooted on their SVG group
     this.layoutOverlay = new LayoutOverlayComponent(

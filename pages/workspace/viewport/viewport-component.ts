@@ -193,4 +193,19 @@ export class ViewportComponent extends BaseComponent {
     await dropTarget.dispatchEvent('dragover', { dataTransfer, ...position });
     await dropTarget.dispatchEvent('drop', { dataTransfer, ...position });
   }
+
+  /**
+   * Presses the mouse button on a point of the canvas and keeps it held, e.g. to
+   * pick a color with the eyedropper. Release it with releaseMouse().
+   * @param point Point relative to the canvas.
+   */
+  async pressMouseAt(point: CanvasPoint) {
+    await this.hover(point);
+    await this.page.mouse.down();
+  }
+
+  /** Releases the mouse button held by pressMouseAt(). */
+  async releaseMouse() {
+    await this.page.mouse.up();
+  }
 }
