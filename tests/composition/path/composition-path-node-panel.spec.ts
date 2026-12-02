@@ -47,6 +47,68 @@ pathTest.describe(() => {
   });
 
   pathTest(
+    qase([540], 'Snap/unsnap to nodes (via Nodes panel)'),
+    async ({ workspacePage, pathEditorPage }) => {
+      const { overlayComp } = pathEditorPage;
+      const { pathToolbar } = workspacePage;
+      // Drop each node this far off the X of the node it is in line with: close
+      // enough to snap to it, far enough to tell apart where it lands.
+      const offAlignment = 3;
+      // Top node, in line with the left node once it snaps.
+      const snapped: Point = { x: nodes.left.x, y: nodes.top.y - 20 };
+      // Bottom node, left where it is dropped next to the right node's X.
+      const unsnapped: Point = {
+        x: nodes.right.x - offAlignment,
+        y: nodes.bottom.y + 20,
+      };
+
+      await pathTest.step(
+        'Drag a node in line (vertically or horizontally) with another node, with "Snap nodes" on',
+        async () => {
+          await overlayComp.holdDragBy(nodes.top, {
+            x: snapped.x + offAlignment - nodes.top.x,
+            y: snapped.y - nodes.top.y,
+          });
+          await overlayComp.checkSnapGuides([[snapped, nodes.left]]);
+          await overlayComp.releaseDrag();
+          await overlayComp.checkNodes([
+            snapped,
+            nodes.right,
+            nodes.bottom,
+            nodes.left,
+          ]);
+        },
+      );
+
+      await pathTest.step('Click "Snap nodes" icon', async () => {
+        await pathToolbar.clickSnapNodesButton();
+        await pathEditorPage.isToolbarButtonToggled(
+          pathToolbar.snapNodesButton,
+          false,
+        );
+      });
+
+      await pathTest.step(
+        'Drag a node in line (vertically or horizontally) with another node, with "Snap nodes" off',
+        async () => {
+          await overlayComp.holdDragBy(nodes.bottom, {
+            x: unsnapped.x - nodes.bottom.x,
+            y: unsnapped.y - nodes.bottom.y,
+          });
+          await overlayComp.checkSnapGuides([]);
+          await overlayComp.releaseDrag();
+          await overlayComp.checkNodes([
+            snapped,
+            nodes.right,
+            unsnapped,
+            nodes.left,
+          ]);
+        },
+      );
+    },
+  );
+
+  pathTest(
     qase([545], 'Delete node (via Del/Backspace shortcut)'),
     async ({ pathEditorPage }) => {
       const { overlayComp } = pathEditorPage;
