@@ -46,7 +46,6 @@ export class PathEditorPage extends ToolbarPage {
   readonly nodePanelSeparateNodesButton: Locator;
   readonly nodePanelToCornerButton: Locator;
   readonly nodePanelToCurveButton: Locator;
-  readonly nodePanelSnapNodesButton: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -76,9 +75,6 @@ export class PathEditorPage extends ToolbarPage {
     );
     this.nodePanelToCornerButton = this.getToolbarButton(PathToolbarAction.ToCorner);
     this.nodePanelToCurveButton = this.getToolbarButton(PathToolbarAction.ToCurve);
-    this.nodePanelSnapNodesButton = this.getToolbarButton(
-      PathToolbarAction.SnapNodes,
-    );
   }
 
   getToolbarButton(action: PathToolbarActionName) {
@@ -158,12 +154,6 @@ export class PathEditorPage extends ToolbarPage {
   async clickToCurveButtonOnNodePanel() {
     await this.nodePanelToCurveButton.click();
   }
-
-  /** Toggles node snapping (on by default) with the "Snap nodes" button. */
-  async clickSnapNodesButtonOnNodePanel() {
-    await this.nodePanelSnapNodesButton.click();
-  }
-
   /** Merges the selected nodes (same as the Merge nodes button). */
   async pressCtrlJKeyboardShortcut() {
     await this.page.keyboard.press('Control+J');

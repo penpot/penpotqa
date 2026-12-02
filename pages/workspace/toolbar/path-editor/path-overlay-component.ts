@@ -80,7 +80,7 @@ export class PathOverlayComponent {
    * Node snapping is on by default, so the dragged element can land a little
    * off `delta` when it gets near another node's X or Y: pick deltas that keep
    * it clear of other nodes, or turn snapping off with
-   * PathEditorPage.clickSnapNodesButtonOnNodePanel().
+   * PathToolbarComponent.clickSnapNodesButton().
    * @param point Where to press, in design coordinates (e.g. a node).
    * @param delta Distance to drag, in design units.
    */

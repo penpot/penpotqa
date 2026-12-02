@@ -9,6 +9,7 @@ import { MainPage } from '@pages/workspace/main-page';
 import { type LayerPosition } from '@pages/workspace/right-sidebar/design-tab/measures-section-component';
 import { type TextTypography } from '@pages/workspace/right-sidebar/design-tab/text-section-component';
 import { RightSidebarComponent } from '@pages/workspace/right-sidebar/right-sidebar-component';
+import { PathToolbarComponent } from '@pages/workspace/toolbar/path-toolbar-component';
 import { ToolbarComponent } from '@pages/workspace/toolbar/toolbar-component';
 import { GridEditorComponent } from '@pages/workspace/viewport/grid-editor-component';
 import { PrototypeOverlayComponent } from '@pages/workspace/viewport/prototype-overlay-component';
@@ -34,6 +35,8 @@ export class WorkspacePage extends BasePage {
   readonly rightSidebar: RightSidebarComponent;
 
   // Toolbar
+  /** Shown instead of `toolbar` while a path is being edited. */
+  readonly pathToolbar: PathToolbarComponent;
   readonly toolbar: ToolbarComponent;
 
   // Viewport: the canvas and what is drawn over it
@@ -69,6 +72,7 @@ export class WorkspacePage extends BasePage {
     );
 
     // Toolbar
+    this.pathToolbar = new PathToolbarComponent(page, page.getByTestId('viewport'));
     this.toolbar = new ToolbarComponent(
       page,
       page.getByRole('toolbar', { name: 'Drawing tools' }),

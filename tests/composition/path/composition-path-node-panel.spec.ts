@@ -48,8 +48,9 @@ pathTest.describe(() => {
 
   pathTest(
     qase([540], 'Snap/unsnap to nodes (via Nodes panel)'),
-    async ({ pathEditorPage }) => {
+    async ({ workspacePage, pathEditorPage }) => {
       const { overlayComp } = pathEditorPage;
+      const { pathToolbar } = workspacePage;
       // Drop each node this far off the X of the node it is in line with: close
       // enough to snap to it, far enough to tell apart where it lands.
       const offAlignment = 3;
@@ -80,9 +81,9 @@ pathTest.describe(() => {
       );
 
       await pathTest.step('Click "Snap nodes" icon', async () => {
-        await pathEditorPage.clickSnapNodesButtonOnNodePanel();
+        await pathToolbar.clickSnapNodesButton();
         await pathEditorPage.isToolbarButtonToggled(
-          pathEditorPage.nodePanelSnapNodesButton,
+          pathToolbar.snapNodesButton,
           false,
         );
       });
