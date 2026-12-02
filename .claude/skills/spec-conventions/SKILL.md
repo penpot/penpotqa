@@ -1,6 +1,6 @@
 ---
 name: spec-conventions
-description: Conventions every penpotqa spec file must follow, new, edited or migrated, .spec.ts or .spec.js — project imports with path aliases, sorted and with no unused ones, page objects declared at file scope, team names from createTeamName(), typed local fixtures, explicit null guards instead of `!`, test.step grouping and naming, and Qase IDs always wrapped in an array. Use this skill whenever you write, edit, review or check a spec, its local fixtures or a test title, even when the change is not a migration, and even if the user only says "revisa este test" or "add a test".
+description: Conventions every penpotqa spec file must follow, new, edited or migrated, .spec.ts or .spec.js — project imports with path aliases, sorted and with no unused ones, page objects declared at file scope, team names from createTeamName(), typed local fixtures, explicit null guards instead of `!`, test.step grouping and naming, no expect() in specs except toHaveScreenshot, Qase IDs always wrapped in an array, and one "(ID) <case title>" parent step per case in merged tests. Use this skill whenever you write, edit, review or check a spec, its local fixtures or a test title, even when the change is not a migration, and even if the user only says "revisa este test" or "add a test".
 ---
 
 # Spec conventions
@@ -18,7 +18,6 @@ Sort all import statements alphabetically by module path:
 import { DashboardPage } from '@pages/dashboard/dashboard-page';
 import { TeamPage } from '@pages/dashboard/team-page';
 import { MainPage } from '@pages/workspace/main-page';
-import { expect } from '@playwright/test';
 import { mainTest } from 'fixtures';
 import { createTeamName } from 'helpers/teams/create-team-name';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -125,7 +124,7 @@ mainTest(qase([607], 'Add flex layout to board from right click'), async () => {
   });
 
   await mainTest.step('Verify flex layout is applied', async () => {
-    await expect(mainPage.flexLayoutSection).toBeVisible();
+    await designPanelPage.checkFlexLayoutSectionIsVisible();
   });
 });
 ```
@@ -134,7 +133,14 @@ mainTest(qase([607], 'Add flex layout to board from right click'), async () => {
 
 - Use action-oriented names: `'Add flex layout via right click'`, `'Verify flex layout is applied'`
 - Group setup actions together, assertions together
-- Keep step names short and descriptive — no Qase IDs in the step name, except when the test covers more than one Qase case: then group each case's steps in a parent step titled `(ID) ` (see section 8 of the `test-suite-patterns` skill)
+- Keep step names short and descriptive — no Qase IDs in the step name, except when the test covers more than one Qase case: then group each case's steps in a parent step titled `(ID) <Qase case title>` (see section 7)
+- Steps live in the spec, never in page objects (see the `page-objects` skill)
+
+**No `expect()` in the spec.** The only assertion a spec writes itself is
+`toHaveScreenshot`. Every other check is a `check…()` method on the page object
+that owns the UI, even when the locator is already exposed (section 1 of the
+`test-suite-patterns` skill). Older specs still have raw `expect`,
+`toEqual` or `toMatchSnapshot`; don't copy them.
 
 ## 6. Qase IDs
 
@@ -152,8 +158,16 @@ qase(
 qase(607, 'Add flex layout to board from right click');
 ```
 
-When the test covers more than one case, the array lists every covered ID, and
-the step that covers each case carries its ID as a `(ID)` prefix:
+## 7. Tests that cover several cases
+
+The array lists every covered ID. Each case's steps go inside one parent step
+titled `(ID) <Qase case title>`:
+
+- the ID goes only on the parent step, never on its child steps;
+- a step shared by several cases goes in the parent step of the first case
+  that needs it, with that one ID, never `(a, b)`;
+- `Setup:` steps that belong to no case stay outside, without an ID;
+- a test that covers a single case has no IDs in its step titles.
 
 ```typescript
 mainTest(
@@ -162,16 +176,29 @@ mainTest(
     'Selecting via the Token Icon and detaching via the detach button',
   ),
   async () => {
-    await mainTest.step('(2905) Select the token via the token icon', async () => {
+    await mainTest.step('Setup: create a color token', async () => {
       /* ... */
     });
 
-    await mainTest.step(
-      '(2873) Detach the token via the detach button',
-      async () => {
+    await mainTest.step('(2905) Select a token via the token icon', async () => {
+      await mainTest.step('Open the token pill menu', async () => {
         /* ... */
-      },
-    );
+      });
+      await mainTest.step('Select the token', async () => {
+        /* ... */
+      });
+    });
+
+    await mainTest.step('(2873) Detach a token via the detach button', async () => {
+      await mainTest.step('Detach the token', async () => {
+        /* ... */
+      });
+    });
   },
 );
 ```
+
+Use this for new merges; don't restyle existing merged tests unless asked.
+A merged test adds up the time of all its cases, and it's slower in CI than
+locally: mark it `.slow()` instead of raising its timeout, even if a local run
+finishes well under the limit.

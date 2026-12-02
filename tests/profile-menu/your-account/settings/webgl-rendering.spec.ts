@@ -96,8 +96,7 @@ yourAccountTest.describe('WebGL rendering on a new account', () => {
       await yourAccountTest.step(
         'Main menu > Preferences offers to disable WebGL rendering',
         async () => {
-          await mainMenu.clickMainMenuButton();
-          await mainMenu.hoverPreferencesMainMenuItem();
+          await mainMenu.openPreferencesMenu();
           await mainMenu.checkWebglRenderingMenuSubItem('Disable');
         },
       );
