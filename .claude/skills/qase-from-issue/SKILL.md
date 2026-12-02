@@ -1,5 +1,6 @@
 ---
 name: qase-from-issue
+scope: workflow
 argument-hint: <github.com/penpot/penpot or penpot/penpot-nitrate issue URL>
 description: Turn a Penpot GitHub issue from penpot/penpot or penpot/penpot-nitrate (feature, enhancement or bug) into Qase test cases for the PENPOT project — read the issue and its PR, check the existing PENPOT suites and cases through the Qase MCP for duplicates, the right place and cases the change makes outdated, try the feature on HOURLY or PRE, preview the approach with each case classified (priority, regression, smoke, automation), and only after explicit approval of each write create the new cases in Qase, flagged for review, and update or flag the affected existing cases (or produce a Qase V2 CSV import file as a fallback). Use this skill whenever the user pastes a github.com/penpot/penpot or github.com/penpot/penpot-nitrate (Enterprise) issue and wants test cases, asks to "create the Qase suite/cases for this issue", "generate the Qase CSV", "write test cases from this ticket/bug", or mentions the old Claude.ai "QASE CSV Import files" project — even if they don't say Qase explicitly.
 ---
