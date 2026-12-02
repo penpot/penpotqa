@@ -1,6 +1,8 @@
 ---
 name: js-to-ts-spec-migration
 description: Step-by-step migration of a penpotqa spec file from .spec.js to .spec.ts — converting require to import, migrating local fixture files, adding test steps, renaming and cleaning up the snapshot folder, and verifying with Playwright. Use this skill whenever you migrate, convert or port a .spec.js test (or its fixtures and snapshots) to TypeScript, even if the user only says "pasa este spec a TS" or "migrate this test". The conventions every spec must follow (aliases, import order, file-scope page objects, null guards, steps, Qase IDs) are in the `spec-conventions` skill.
+metadata:
+  scope: code
 ---
 
 # JS to TS Migration Guide
