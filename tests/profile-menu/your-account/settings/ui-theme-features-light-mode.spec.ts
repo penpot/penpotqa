@@ -9,6 +9,7 @@ settingsTest(
     'Check the Projects page with the Light UI theme and change it to "System theme"',
   ),
   async ({ yourAccountPage, dashboardPage, mainPage, teamPage, workspacePage }) => {
+    settingsTest.slow();
     const { settings } = yourAccountPage;
 
     await settingsTest.step(
