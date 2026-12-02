@@ -53,6 +53,7 @@ pages/
       viewport-component.ts
       path-overlay-component.ts    # nodes/segments drawn while editing a path
       prototype-overlay-component.ts # interaction arrows drawn in the Prototype tab
+      layout-overlay-component.ts  # padding handles of the selected board with flex layout
     palettes/
       color-palette-component.ts
       typography-palette-component.ts

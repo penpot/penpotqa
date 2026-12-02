@@ -18,9 +18,20 @@ export const ElementMargin = {
 
 export type ElementMarginName = (typeof ElementMargin)[keyof typeof ElementMargin];
 
+/** Sizing options of a layout element, by the titles of their radio buttons. */
+export const ItemSizing = {
+  FixWidth: 'Fix width',
+  FitContentHorizontal: 'Fit content (Horizontal)',
+  FixHeight: 'Fix height',
+  FitContentVertical: 'Fit content (Vertical)',
+} as const;
+
+export type ItemSizingName = (typeof ItemSizing)[keyof typeof ItemSizing];
+
 /**
  * The layout element section of the Design tab ("Flex element" / "Grid element"),
- * shown when a child of a board with layout is selected.
+ * shown when a child of a board with layout is selected, and for the sizing of a
+ * board with layout itself.
  *
  * Most of its locators and methods still live in DesignPanelPage and move here
  * progressively.
@@ -59,6 +70,35 @@ export class LayoutItemSectionComponent extends BaseComponent {
       this.getAlignSelfButton(alignment),
       `"${alignment}" is selected`,
     ).toBeChecked();
+  }
+
+  /**
+   * Returns the radio button of a sizing option (its label holds the title).
+   * @param sizing Sizing option, see ItemSizing.
+   */
+  getSizingRadio(sizing: ItemSizingName): Locator {
+    return this.root.getByTitle(sizing, { exact: true }).locator('input');
+  }
+
+  /**
+   * Selects a sizing option.
+   * @param sizing Sizing option, see ItemSizing.
+   */
+  async changeSizing(sizing: ItemSizingName) {
+    await this.root.getByTitle(sizing, { exact: true }).click();
+  }
+
+  /**
+   * Checks that sizing options are selected.
+   * @param sizings Expected options, e.g. one for width and one for height.
+   */
+  async checkSizingIsSelected(...sizings: ItemSizingName[]) {
+    for (const sizing of sizings) {
+      await expect(
+        this.getSizingRadio(sizing),
+        `"${sizing}" is selected`,
+      ).toBeChecked();
+    }
   }
 
   /**
