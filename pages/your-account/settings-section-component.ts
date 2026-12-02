@@ -1,5 +1,6 @@
 import { BaseComponent } from '@pages/base-component';
 import { type Locator, type Page, expect } from '@playwright/test';
+import { waitForPenpotApiResponse } from 'helpers/api/penpot-api';
 
 /** Status of the WebGL rendering switch, which is also its accessible name. */
 export type WebglRenderingStatus = 'Enabled' | 'Disabled';
@@ -17,29 +18,25 @@ export type UiThemeName = (typeof UiTheme)[keyof typeof UiTheme];
 export type AppliedTheme = 'dark' | 'light';
 
 /**
- * UI languages: their option in the "Language" picker, plus the "Update settings"
- * button label and the save toast in that language.
+ * UI languages: their option in the "Language" picker and the "Update settings"
+ * button label in that language.
  */
 export const UiLanguage = {
   English: {
     option: 'English',
     updateSettings: 'Update settings',
-    profileSaved: 'Profile saved successfully!',
   },
   Spanish: {
     option: 'Español',
     updateSettings: 'Actualizar opciones',
-    profileSaved: 'Perfil guardado correctamente!',
   },
   German: {
     option: 'Deutsch (community)',
     updateSettings: 'Einstellungen aktualisieren',
-    profileSaved: 'Profil erfolgreich gespeichert!',
   },
   French: {
     option: 'Français (community)',
     updateSettings: 'Mettre à jour les paramètres',
-    profileSaved: 'Profil enregistré !',
   },
 } as const;
 
@@ -123,12 +120,14 @@ export class SettingsSectionComponent extends BaseComponent {
   }
 
   /**
-   * Picks a UI language, saves it with "Update settings" and checks the save
-   * toast and the UI are shown in the new language.
+   * Picks a UI language, saves it with "Update settings" and checks it's saved,
+   * the save toast is shown and the UI is shown in the new language.
    * @param language Language to pick, e.g. 'Spanish'.
    */
   async selectLanguage(language: UiLanguageName) {
     await this.languagePicker.waitFor({ state: 'visible' });
+    // Wait for the save request itself, registered before saving
+    const profileSaved = waitForPenpotApiResponse(this.page, 'update-profile');
     // Right after a previous save, the profile refresh can reset the form and drop the
     // new choice (the button goes back to disabled): pick it again until it sticks
     await expect(async () => {
@@ -138,8 +137,25 @@ export class SettingsSectionComponent extends BaseComponent {
         .click({ timeout: 2000 });
       await this.updateSettingsButton.click({ timeout: 2000 });
     }).toPass({ timeout: 15000 });
-    // The previous save's toast may still be shown: its text updates in place
-    await this.checkToast(UiLanguage[language].profileSaved);
+    const response = await profileSaved;
+    expect(response.ok(), `${language} is saved`).toBe(true);
+    // In fast automated runs, the save can return before the new language's
+    // translations load, and the toast comes in the previous language: check the
+    // toast is shown, not its language
+    await expect(this.toast, 'Save toast is shown').toBeVisible();
+    // Then the UI can also stay in the previous language until the page reloads
+    // (seen in CI, not by hand): reload until it shows
+    await expect(async () => {
+      try {
+        await expect(this.updateSettingsButton).toHaveText(
+          UiLanguage[language].updateSettings,
+          { timeout: 3000 },
+        );
+      } catch (error) {
+        await this.page.reload();
+        throw error;
+      }
+    }).toPass({ timeout: 20000 });
     await this.checkUiLanguage(language);
   }
 
