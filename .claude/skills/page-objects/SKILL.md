@@ -1,6 +1,8 @@
 ---
 name: page-objects
 description: How to structure Playwright page objects in penpotqa as pages and scoped components that mirror the Penpot UI (WorkspacePage → left sidebar, toolbar, viewport, palettes, right sidebar → panels and sections). Use this skill whenever you create, extend, move or refactor anything under pages/, add locators or methods to a page object, split a large page object such as design-panel-page.js or main-page.js, decide where a new locator or method belongs, or write a spec that needs workspace page objects — even if the user only says "add a method to the design panel" or "where should this go".
+metadata:
+  scope: code
 ---
 
 # Page objects: pages and components that mirror the Penpot UI

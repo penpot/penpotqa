@@ -1,6 +1,8 @@
 ---
 name: automate-case
 description: End-to-end workflow to automate PENPOT Qase cases in penpotqa, starting from case IDs or a Taiga task (case IDs taken from its title) — create the branch with the team's naming convention, read the cases and check they aren't automated yet, try the flow on the live app, agree on a plan, write the spec and page objects, run it with Qase reporting off and repeated to catch flakiness, update the Qase automation field after approval, stop before git, hand over a short PR summary that follows the repo's PR template, and move the Taiga task's status after approval. Use this skill whenever the user asks to automate one or more Qase cases, a suite or a Taiga automation task ("automate PENPOT-1234", "automatiza estos casos", "write the test for this case", "work on Taiga task 1631", a pasted Qase or Taiga link), even if they don't say "automate" explicitly.
+metadata:
+  scope: workflow
 ---
 
 # Automate Qase cases
