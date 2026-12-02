@@ -109,6 +109,11 @@ exports.DashboardPage = class DashboardPage extends BasePage {
       { name: 'Options' },
     );
     this.dashboardFilesItemDate = page.locator('[class*="list-item-date"]');
+    // Relative dates that change with time, to mask in snapshots: the project
+    // row's ", 2 seconds ago" and each grid card's "2 seconds ago". No role or test id
+    this.relativeDates = page.locator(
+      '[class*="recent-files-row-title-info"], [class*="grid-item-date"]',
+    );
 
     // Projects Section
     this.projectsContainer = page.locator(
