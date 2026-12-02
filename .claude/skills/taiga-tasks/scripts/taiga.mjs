@@ -4,7 +4,8 @@
 //
 //   node taiga.mjs check                      project, task statuses, members, tags
 //   node taiga.mjs search <text>              epics, stories and tasks matching the text
-//   node taiga.mjs story <ref>                one story and its tasks
+//   node taiga.mjs story <ref>                one story, its description and tasks
+//   node taiga.mjs task <ref>                 one task, its story and description
 //   node taiga.mjs create-epic <file.json>    {subject, description?, tags?}
 //   node taiga.mjs create-story <file.json>   {subject, description?, tags?, epic?}
 //   node taiga.mjs create-tasks <file.json>   {story: <ref>, tasks: [{subject,
@@ -159,6 +160,7 @@ const commands = {
     console.log(`US #${s.ref} [${s.status_extra_info?.name}] ${s.subject}`);
     console.log(`Tags: ${(s.tags ?? []).map((t) => t[0] ?? t).join(', ')}`);
     console.log(storyLink(s.ref));
+    if (s.description) console.log(`\n${s.description}\n`);
     const tasks = await get(
       `/api/v1/tasks?project=${project.id}&user_story=${s.id}`,
     );
@@ -167,6 +169,20 @@ const commands = {
         `  TASK #${t.ref}\t${t.status_extra_info?.name ?? ''}\t${t.assigned_to_extra_info?.username ?? '-'}\t${t.subject}`,
       );
     if (!tasks.length) console.log('  (no tasks)');
+  },
+
+  async 'task'(project, ref) {
+    if (!ref) throw new Error('Usage: task <ref>');
+    const t = await get(`/api/v1/tasks/by_ref?ref=${ref}&project=${project.id}`);
+    console.log(`TASK #${t.ref} [${t.status_extra_info?.name}] ${t.subject}`);
+    console.log(`Assignee: ${t.assigned_to_extra_info?.username ?? '-'}`);
+    console.log(`Tags: ${(t.tags ?? []).map((x) => x[0] ?? x).join(', ')}`);
+    if (t.user_story_extra_info)
+      console.log(
+        `Story: US #${t.user_story_extra_info.ref} ${t.user_story_extra_info.subject}`,
+      );
+    console.log(taskLink(t.ref));
+    if (t.description) console.log(`\n${t.description}`);
   },
 
   async 'create-epic'(project, file) {

@@ -17,14 +17,18 @@ methods; they don't write raw `expect()` calls themselves.
 
 Both naming styles are valid for now:
 
-- `check…`: `check<Thing>IsVisible()` (matching Playwright's `toBeVisible()`,
-  not "Displayed"), `check<Thing>HasValue…()` (e.g.
-  `checkWidthHasValueGreaterThan()`), or `check<Thing>()` for anything else
-  (e.g. `checkEvenHorizontalSpacing()`).
+- `check…`: the name says the thing and what is validated about it, so the
+  call reads as the assertion: `check<Thing>IsVisible()` (matching
+  Playwright's `toBeVisible()`, not "Displayed"), `check<Thing>HasValue()` for one
+  field (e.g. `checkWidthHasValueGreaterThan()`), `check<Things>HaveValues()`
+  for several (e.g. `checkPaddingsHaveValues()`), `check<Thing>IsSelected()`,
+  `check<Thing>IsHighlighted()`. Don't name a new assertion with the thing
+  alone (`checkPaddings()`, `checkSizing()`): the reader can't tell what it
+  checks without opening it.
 - `is…` / `has…`: e.g. `isMemberListedInPeopleTable()`, `hasCurrentPlanSidebarText()`, as
   used in `tests/enterprise/`.
 
-Follow the style of the file or feature area you're working in, and don't
+Name new methods `check…`, even in a file that mostly uses `is…`, and don't
 rename existing methods just to switch style. What matters is that the
 assertion lives in the page object and has a descriptive message.
 
@@ -201,42 +205,9 @@ async () => {...})` blocks, grouping setup / action / verification
 separately. Step names are action-oriented and describe what happens, not
 raw ticket IDs or generic labels.
 
-**Exception: tests that cover more than one Qase case.** When one test covers
-several cases, the test title lists every covered ID in one array
-(`qase([a, b], ...)`), and each case's steps go inside a parent
-step titled `(ID) <Qase case title>`, so the report shows which steps cover
-which case. The ID goes only on the parent step, never on the child steps.
-Steps shared by several cases go inside the parent step of the case they
-belong to first, and carry that one ID only, never `(a, b)`. `Setup:` steps
-that belong to no case stay outside, without an ID.
-
-```ts
-demoAccountApiFixture(
-  qase([3336, 3413], 'Subscribe to a plan and start a trial'),
-  async () => {
-    await demoAccountApiFixture.step('Setup: create a team', async () => {
-      /* ... */
-    });
-
-    await demoAccountApiFixture.step('(3336) Subscribe to a plan', async () => {
-      await demoAccountApiFixture.step('Open the subscription page', async () => {
-        /* ... */
-      });
-      await demoAccountApiFixture.step('Subscribe to the plan', async () => {
-        /* ... */
-      });
-    });
-
-    await demoAccountApiFixture.step('(3413) Start a trial', async () => {
-      await demoAccountApiFixture.step('Start the trial', async () => {
-        /* ... */
-      });
-    });
-  },
-);
-```
-
-A test that covers a single case has no IDs in its step titles.
+**Exception: tests that cover more than one Qase case** group each case's
+steps in a parent step titled `(ID) <Qase case title>`; the full rule and an
+example are in section 7 of the `spec-conventions` skill.
 
 ## 9. Write each fact once, where it's authoritative
 
