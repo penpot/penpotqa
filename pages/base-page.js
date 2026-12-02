@@ -257,8 +257,14 @@ exports.BasePage = class BasePage {
     await this.page.keyboard.press('NumpadAdd');
   }
 
+  /**
+   * Checks the page header shows a title, e.g. 'Personal Projects' on the dashboard.
+   * @param {string} title Expected header text.
+   */
   async isHeaderDisplayed(title) {
-    await expect(this.header).toHaveText(title, { timeout: 20000 });
+    await expect(this.header, `Header is "${title}"`).toHaveText(title, {
+      timeout: 20000,
+    });
   }
 
   async isSuccessMessageDisplayed(message) {
