@@ -1,6 +1,6 @@
 ---
 name: automate-case
-description: End-to-end workflow to automate PENPOT Qase cases in penpotqa — create the branch with the team's naming convention, read the cases and check they aren't automated yet, try the flow on the live app, agree on a plan, write the spec and page objects, run it with Qase reporting off and repeated to catch flakiness, update the Qase automation field after approval, stop before git, and hand over a short PR summary that follows the repo's PR template. Use this skill whenever the user asks to automate one or more Qase cases or a suite ("automate PENPOT-1234", "automatiza estos casos", "write the test for this case", a pasted Qase case or suite link), even if they don't say "automate" explicitly.
+description: End-to-end workflow to automate PENPOT Qase cases in penpotqa, starting from case IDs or a Taiga task (case IDs taken from its title) — create the branch with the team's naming convention, read the cases and check they aren't automated yet, try the flow on the live app, agree on a plan, write the spec and page objects, run it with Qase reporting off and repeated to catch flakiness, update the Qase automation field after approval, stop before git, hand over a short PR summary that follows the repo's PR template, and move the Taiga task's status after approval. Use this skill whenever the user asks to automate one or more Qase cases, a suite or a Taiga automation task ("automate PENPOT-1234", "automatiza estos casos", "write the test for this case", "work on Taiga task 1631", a pasted Qase or Taiga link), even if they don't say "automate" explicitly.
 ---
 
 # Automate Qase cases
@@ -8,8 +8,25 @@ description: End-to-end workflow to automate PENPOT Qase cases in penpotqa — c
 The order of the job, from branch to PR text. Each step points to the skill
 that owns the details; don't repeat those rules here or in the code you write.
 
-Stop and ask the user at: branch creation, the plan, any Qase write, any git
-action, and whenever the app doesn't behave as the case says.
+Stop and ask the user at: branch creation, the plan, any Qase or Taiga write,
+any git action, and whenever the app doesn't behave as the case says.
+
+## Input: case IDs or a Taiga task
+
+The user gives Qase case IDs, a Qase link, or a Taiga task (ref or
+`tree.taiga.io/project/kaleidos-qa/task/<ref>` link). For a Taiga task, read
+it with the `taiga-tasks` script (credentials and setup are in that skill):
+
+```bash
+node .claude/skills/taiga-tasks/scripts/taiga.mjs task <ref>
+```
+
+- Automation tasks list the case IDs in the title, e.g.
+  `Automate "Background blur" tests (PENPOT-3056, PENPOT-3049)`. Take the IDs
+  from there; if the title has none, ask for them, don't guess from the
+  description.
+- Read the description too: it can hold a Qase suite link.
+- Keep the task link for the PR summary and the status updates below.
 
 ## 1. Branch first
 
@@ -29,6 +46,8 @@ Examples: `lugarbos/feature/PENPOT-624-635-638`, `cstanislav/fix/PENPOT-1180-118
    what to do with them; never stash or discard them yourself.
 2. Propose the name and wait for the OK.
 3. `git fetch origin && git switch -c <name> origin/main`.
+4. With a Taiga task, offer to move it to **In progress** (see "Taiga updates"
+   below).
 
 ## 2. Read the cases
 
@@ -111,14 +130,16 @@ Hand over the text for `.github/pull_request_template.md` in one markdown code
 block, ready to paste. Keep it short: one line of description, one bullet per
 file or change, no paragraphs. Tick a checkbox only if it was actually done
 (e.g. leave the Qase one unticked if the user hasn't approved that write yet).
-Drop the optional sections that have nothing to say.
+Drop the optional sections that have nothing to say. With a Taiga task, put
+its link in "Taiga URL" (the template's example points to a story, `/us/`;
+for a task the link is `/task/<ref>`); without one, drop that section.
 
 ```markdown
 # Done Definition Checks
 
 ## Taiga URL (optional)
 
-[Taiga Ticket: 1234](https://tree.taiga.io/project/kaleidos-qa/us/1234)
+[Taiga Ticket: 1631](https://tree.taiga.io/project/kaleidos-qa/task/1631)
 
 ## Description
 
@@ -142,3 +163,33 @@ Automates PENPOT-624, 635 and 638 (dashboard › file thumbnails).
 Below the block, in plain text, mention anything the reviewer should know that
 doesn't fit the template: a bug found, a case that needs updating in Qase, a
 known flaky step.
+
+With a Taiga task, once the PR is open, offer to add its link to the task and
+move the task to **Ready for test** (see "Taiga updates").
+
+## Taiga updates
+
+Only with a Taiga task, and only after the user says yes to that specific
+change. Task statuses are New, In progress, Ready for test, Closed, Needs Info
+and Rejected (`check` lists the current ones).
+
+| When                  | Status         | Comment         |
+| --------------------- | -------------- | --------------- |
+| Branch created        | In progress    | —               |
+| PR open               | Ready for test | `PR: <PR link>` |
+| Blocked on a question | Needs Info     | the question    |
+
+Get the PR link with `gh pr view --json url -q .url`. Always propose the PR
+comment when a PR exists, even if the user doesn't want the status changed:
+then send the comment alone.
+
+Write a JSON file in the session scratchpad (not the repo) and run
+`update-task`. It changes only the fields given; `comment` is added to the
+task's activity:
+
+```bash
+# <scratchpad>/task.json: {"ref": 1631, "status": "Ready for test", "comment": "PR: https://github.com/penpot/penpotqa/pull/1040"}
+node .claude/skills/taiga-tasks/scripts/taiga.mjs update-task <scratchpad>/task.json
+```
+
+Don't move a task to Closed unless the user asks.
