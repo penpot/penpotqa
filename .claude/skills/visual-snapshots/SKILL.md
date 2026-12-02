@@ -1,7 +1,8 @@
 ---
 name: visual-snapshots
-scope: code
 description: How visual regression snapshots work in penpotqa — element-level vs full-page `toHaveScreenshot`, masking dynamic elements, the Chrome tolerance, where snapshots live, and how to update them on Ubuntu 24.04 at 1920x969 in headless mode. Use this skill whenever you add, review or update a `toHaveScreenshot` assertion, a test fails on a snapshot mismatch, or the user asks to regenerate snapshots, even if they only say "se ha roto el snapshot" or "update the screenshots".
+metadata:
+  scope: code
 ---
 
 # Visual regression snapshots

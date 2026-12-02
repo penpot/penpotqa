@@ -1,8 +1,9 @@
 ---
 name: bug-report
-scope: workflow
 argument-hint: <bug description, screenshot, error or failing test>
 description: Draft and file a bug report in penpot/penpot on GitHub, following its bug.yml issue template exactly — search open and closed issues for duplicates, ask about missing reproduction steps, flag behaviour that may be by design, find the penpotqa specs and PENPOT Qase cases the bug affects and list them in the report, and only after explicit approval of the final text file the issue with gh (or hand over the text to paste). Use this skill whenever the user describes a Penpot bug and wants an issue, asks to "report this bug", "open/file an issue in penpot", "draft a bug report", or a test fails because of a real Penpot bug that should be reported, even if they don't say GitHub or Qase.
+metadata:
+  scope: workflow
 ---
 
 # Bug report for penpot/penpot

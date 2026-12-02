@@ -20,7 +20,13 @@ and, for some, reference files or scripts.
 
 ## Scope
 
-Each `SKILL.md` has a `scope` field in its frontmatter:
+Each `SKILL.md` has a `scope` under `metadata:` in its frontmatter (custom
+keys go there in the Agent Skills format):
+
+```yaml
+metadata:
+  scope: code
+```
 
 - `code`: rules for the code of the repo (specs, page objects, snapshots). The
   OpenCode PR review (`/oc review-qa-pr`) lists only these skills.
@@ -50,7 +56,7 @@ the pre-commit hook (`scripts/check-skills.sh`) blocks the commit.
 
 Every new skill needs, in the same commit:
 
-1. `<name>/SKILL.md` with `name`, `scope` and `description` in its
+1. `<name>/SKILL.md` with `name`, `description` and `metadata.scope` in its
    frontmatter (the description is what Claude matches tasks against).
 2. `scope: code` if a diff can break its rules (specs, page objects,
    snapshots), `scope: workflow` if it's a task with Qase, Taiga or GitHub.

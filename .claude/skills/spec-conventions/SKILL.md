@@ -1,7 +1,8 @@
 ---
 name: spec-conventions
-scope: code
 description: Conventions every penpotqa spec file must follow, new, edited or migrated, .spec.ts or .spec.js — project imports with path aliases, sorted and with no unused ones, page objects declared at file scope, team names from createTeamName(), typed local fixtures, explicit null guards instead of `!`, test.step grouping and naming, no expect() in specs except toHaveScreenshot, Qase IDs always wrapped in an array, and one "(ID) <case title>" parent step per case in merged tests. Use this skill whenever you write, edit, review or check a spec, its local fixtures or a test title, even when the change is not a migration, and even if the user only says "revisa este test" or "add a test".
+metadata:
+  scope: code
 ---
 
 # Spec conventions

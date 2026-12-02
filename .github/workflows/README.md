@@ -128,7 +128,7 @@ Only `estefafdez`, `lugarbos`, `tdelatorre` and `daniel-herrero` can trigger it 
 ### What it does
 
 1. Reacts with 👀 to the comment.
-2. Builds one prompt per diff part from [`.github/opencode/review-prompt.md`](../opencode/review-prompt.md), the name and description of every skill in `.claude/skills/` with `scope: code` in its frontmatter, and that part of the PR diff. Only `.claude/skills/` and `.github/opencode/` are checked out: the model can't open any other file, and the PR code is never checked out.
+2. Builds one prompt per diff part from [`.github/opencode/review-prompt.md`](../opencode/review-prompt.md), the name and description of every skill in `.claude/skills/` with `metadata.scope: code` in its frontmatter, and that part of the PR diff. Only `.claude/skills/` and `.github/opencode/` are checked out: the model can't open any other file, and the PR code is never checked out.
 3. Runs OpenCode (pinned V1 CLI, same as penpot/penpot) with the `OPENCODE_GO_API_KEY` repository secret. The model opens only the skills the diff touches and can't edit files, run commands or fetch URLs ([`.github/opencode/review.json`](../opencode/review.json)).
 4. Posts one review for all the parts, headed with the model, reasoning level, commit and tokens used, with one inline comment per finding: the skill, the rule it breaks and why, plus a one-click `suggestion` when the fix fits in the commented line. The model writes the review and the workflow publishes it as is, like penpot/penpot: if a comment points to a line outside the diff, GitHub rejects the whole review and the run fails. If the run fails, it leaves a short comment with a link to it.
 
