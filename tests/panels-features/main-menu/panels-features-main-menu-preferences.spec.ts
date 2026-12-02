@@ -31,8 +31,7 @@ demoAccountFileTest(
         await demoAccountFileTest.step(
           'Main menu > Preferences offers to enable WebGL rendering',
           async () => {
-            await mainMenu.clickMainMenuButton();
-            await mainMenu.hoverPreferencesMainMenuItem();
+            await mainMenu.openPreferencesMenu();
             await mainMenu.checkWebglRenderingMenuSubItem('Enable');
           },
         );
@@ -53,8 +52,7 @@ demoAccountFileTest(
         await demoAccountFileTest.step(
           'Main menu > Preferences offers to disable WebGL rendering',
           async () => {
-            await mainMenu.clickMainMenuButton();
-            await mainMenu.hoverPreferencesMainMenuItem();
+            await mainMenu.openPreferencesMenu();
             await mainMenu.checkWebglRenderingMenuSubItem('Disable');
           },
         );

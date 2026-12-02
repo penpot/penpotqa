@@ -73,6 +73,12 @@ export class MainMenuComponent extends BaseComponent {
     await this.webglRenderingMenuSubItem.click();
   }
 
+  /** Opens Main menu > Preferences, leaving its submenu open. */
+  async openPreferencesMenu() {
+    await this.clickMainMenuButton();
+    await this.hoverPreferencesMainMenuItem();
+  }
+
   /** Main menu > Edit > Select all. */
   async selectAll() {
     await this.clickMainMenuButton();
