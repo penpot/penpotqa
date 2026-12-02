@@ -212,7 +212,6 @@ layoutTest.describe('Empty flex board added from the Design panel', () => {
 
 layoutTest.describe('Flex board with a rectangle and an ellipse', () => {
   layoutTest.beforeEach(async ({ mainPage, designPanelPage }) => {
-    layoutTest.slow();
     await mainPage.createDefaultBoardByCoordinates(200, 300);
     await designPanelPage.changeHeightAndWidthForLayer('500', '500');
     await mainPage.createDefaultEllipseByCoordinates(200, 300, true);
@@ -225,6 +224,7 @@ layoutTest.describe('Flex board with a rectangle and an ellipse', () => {
   layoutTest(
     qase([624], 'Flex elements - change sizing'),
     async ({ mainPage, workspacePage, designPanelPage, layoutItem }) => {
+      layoutTest.slow();
       await layoutTest.step(
         'Click "Fit content (Horizontal)" → the board width fits the shapes',
         async () => {

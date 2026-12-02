@@ -75,6 +75,7 @@ export class LayoutItemSectionComponent extends BaseComponent {
   /**
    * Returns the radio button of a sizing option (its label holds the title).
    * @param sizing Sizing option, see ItemSizing.
+   * @returns The radio input of the sizing option.
    */
   getSizingRadio(sizing: ItemSizingName): Locator {
     return this.root.getByTitle(sizing, { exact: true }).locator('input');
