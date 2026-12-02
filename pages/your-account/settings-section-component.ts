@@ -51,11 +51,13 @@ export type UiLanguageName = keyof typeof UiLanguage;
  */
 export class SettingsSectionComponent extends BaseComponent {
   readonly uiThemePicker: Locator;
+  /**
+   * "Update settings" button, found in any language; outside `root`, whose name
+   * changes with the language.
+   */
   readonly updateSettingsButton: Locator;
-  /** Language picker; outside `root`, whose name changes with the language. */
+  /** Language picker; outside `root` too. */
   readonly languagePicker: Locator;
-  /** "Update settings" button, found in any language. */
-  readonly updateSettingsAnyLanguageButton: Locator;
   /** "Status" switch of the "WebGL rendering" section; saves as soon as it's clicked. */
   readonly webglRenderingSwitch: Locator;
   /** Toast shown after saving; it renders in a portal. */
@@ -68,9 +70,6 @@ export class SettingsSectionComponent extends BaseComponent {
       .getByRole('heading', { name: 'UI theme' })
       .locator('xpath=following-sibling::div[1]')
       .getByRole('combobox');
-    this.updateSettingsButton = root.getByRole('button', {
-      name: 'Update settings',
-    });
     // Its heading gets translated: take the combobox showing a language, e.g. "Español"
     this.languagePicker = [
       'Auto (browser)',
@@ -78,7 +77,7 @@ export class SettingsSectionComponent extends BaseComponent {
     ]
       .map((option) => page.getByRole('combobox').filter({ hasText: option }))
       .reduce((picker, next) => picker.or(next));
-    this.updateSettingsAnyLanguageButton = page.getByTestId('submit-lang-change');
+    this.updateSettingsButton = page.getByTestId('submit-lang-change');
     this.webglRenderingSwitch = root.getByRole('switch');
     this.toast = page.locator('div[class*="shared_notification_pill__type-toast"]');
   }
@@ -130,11 +129,15 @@ export class SettingsSectionComponent extends BaseComponent {
    */
   async selectLanguage(language: UiLanguageName) {
     await this.languagePicker.waitFor({ state: 'visible' });
-    await this.languagePicker.click();
-    await this.page
-      .getByRole('option', { name: UiLanguage[language].option, exact: true })
-      .click();
-    await this.updateSettingsAnyLanguageButton.click();
+    // Right after a previous save, the profile refresh can reset the form and drop the
+    // new choice (the button goes back to disabled): pick it again until it sticks
+    await expect(async () => {
+      await this.languagePicker.click();
+      await this.page
+        .getByRole('option', { name: UiLanguage[language].option, exact: true })
+        .click({ timeout: 2000 });
+      await this.updateSettingsButton.click({ timeout: 2000 });
+    }).toPass({ timeout: 15000 });
     // The previous save's toast may still be shown: its text updates in place
     await this.checkToast(UiLanguage[language].profileSaved);
     await this.checkUiLanguage(language);
@@ -145,10 +148,9 @@ export class SettingsSectionComponent extends BaseComponent {
    * @param language Expected language, e.g. 'French'.
    */
   async checkUiLanguage(language: UiLanguageName) {
-    await expect(
-      this.updateSettingsAnyLanguageButton,
-      `UI is shown in ${language}`,
-    ).toHaveText(UiLanguage[language].updateSettings);
+    await expect(this.updateSettingsButton, `UI is shown in ${language}`).toHaveText(
+      UiLanguage[language].updateSettings,
+    );
   }
 
   /**
