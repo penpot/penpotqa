@@ -257,8 +257,14 @@ exports.BasePage = class BasePage {
     await this.page.keyboard.press('NumpadAdd');
   }
 
+  /**
+   * Checks the page header shows a title, e.g. 'Personal Projects' on the dashboard.
+   * @param {string} title Expected header text.
+   */
   async isHeaderDisplayed(title) {
-    await expect(this.header).toHaveText(title, { timeout: 20000 });
+    await expect(this.header, `Header is "${title}"`).toHaveText(title, {
+      timeout: 20000,
+    });
   }
 
   async isSuccessMessageDisplayed(message) {
@@ -557,5 +563,27 @@ exports.BasePage = class BasePage {
 
   async clickOnAddVariantViewportButton() {
     await this.addVariantViewportButton.first().click();
+  }
+
+  /**
+   * Emulates the operating system's color scheme, which the "System theme" UI
+   * theme follows.
+   * @param {'dark' | 'light'} scheme
+   */
+  async emulateSystemColorScheme(scheme) {
+    await this.page.emulateMedia({ colorScheme: scheme });
+  }
+
+  /**
+   * Checks the theme applied to the UI, on any screen, by the class Penpot sets
+   * on <body> ("default" for dark, "light" for light).
+   * @param {'dark' | 'light'} theme Expected theme.
+   */
+  async checkAppliedTheme(theme) {
+    // <body> has no role or test id; Penpot puts the theme class on it
+    await expect(
+      this.page.locator('body'),
+      `UI uses the ${theme} theme`,
+    ).toContainClass(theme === 'dark' ? 'default' : 'light');
   }
 };
