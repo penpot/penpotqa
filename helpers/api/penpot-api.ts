@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page, Response } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
 
 /** Penpot main API methods used by the tests. Add new ones as callers need them. */
 export type PenpotApiMethod =
@@ -24,26 +24,6 @@ export type PenpotApiMethod =
 /** Path of a Penpot main API method, e.g. to match it in `waitForResponse`. */
 export const penpotApiPath = (method: PenpotApiMethod) =>
   `/api/main/methods/${method}`;
-
-/**
- * Waits for the page's next call to a Penpot main API method, e.g. the save
- * behind a button. Call it before the action that triggers the call, and await
- * the result after it.
- * @param page Page that makes the call.
- * @param method API method name; only that exact method matches, e.g.
- * 'update-profile' doesn't match 'update-profile-props'.
- * @returns The method's response.
- */
-export function waitForPenpotApiResponse(
-  page: Page,
-  method: PenpotApiMethod,
-): Promise<Response> {
-  return page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname.endsWith(penpotApiPath(method)) &&
-      response.request().method() === 'POST',
-  );
-}
 
 /**
  * Calls a Penpot main API method (/api/main/doc/openapi): JSON body with
