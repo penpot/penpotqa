@@ -1,5 +1,6 @@
 ---
 name: test-suite-patterns
+scope: code
 description: Conventions for building a Playwright test suite for a new penpotqa feature area — assertions in page objects, fixture composition, two-account tests, typed constants, self-healing retries for UI races, shared setup helpers, test data helpers, test.step grouping, debugging through the DOM, live/websocket updates, durable signals, file naming, waiting for saves, polling email and payments, slow tests, debugging tools and a do/don't list. Use this skill whenever you write a new suite or several new specs for a feature area, add fixtures or helpers for them, or fix a flaky test caused by timing, even if the user only says "add tests for this feature".
 ---
 
