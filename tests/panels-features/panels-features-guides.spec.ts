@@ -2,6 +2,7 @@ import { DashboardPage } from '@pages/dashboard/dashboard-page';
 import { TeamPage } from '@pages/dashboard/team-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
+import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { openFileInWorkspace } from 'helpers/files/open-file-in-workspace';
@@ -10,10 +11,12 @@ import { qase } from 'playwright-qase-reporter/playwright';
 
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
+let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   designPanelPage = new DesignPanelPage(page);
   layersPanelPage = new LayersPanelPage(page);
+  workspacePage = new WorkspacePage(page);
 });
 
 demoAccountFileTest.describe(() => {
@@ -638,26 +641,41 @@ demoAccountFileTest.describe(() => {
   );
 
   demoAccountFileTest(
-    qase([2842], 'Clear guides for a given board'),
+    qase(
+      [2842, 766],
+      'Snap a shape to ruler guides and clear guides for a given board',
+    ),
     async ({ mainPage }) => {
       const viewportBox = await mainPage.viewport.boundingBox();
       if (!viewportBox) throw new Error('Could not get bounding box for viewport');
       const secondBoard = { x: 200, y: 200 };
       let firstBoard: { x: number; y: number };
       let guideX: number;
+      let guideY: number;
+      // Where the guides sit in the first board, which the shape's X/Y are relative to
+      const guideOffset = { x: 120, y: 300 };
+      const { measures } = workspacePage.rightSidebar.design;
+      // Where the guides cross, relative to the canvas
+      let guidesOnCanvas: { x: number; y: number };
 
       await demoAccountFileTest.step(
-        'Create a second board and drag ruler guides onto both boards',
+        'Setup: create a second board and drag ruler guides onto both boards',
         async () => {
           await designPanelPage.changeHeightAndWidthForLayer('400', '400');
           await mainPage.waitForChangeIsSaved();
           firstBoard = await mainPage.getSelectionBox();
-          guideX = firstBoard.x + 200;
+          const boardOnCanvas = await workspacePage.canvas.getSelectionBox();
+          guidesOnCanvas = {
+            x: boardOnCanvas.x + guideOffset.x,
+            y: boardOnCanvas.y + guideOffset.y,
+          };
+          guideX = firstBoard.x + guideOffset.x;
+          guideY = firstBoard.y + guideOffset.y;
           await mainPage.createDefaultBoardByCoordinates(
             secondBoard.x,
             secondBoard.y,
           );
-          await mainPage.dragHorizontalGuideFromRuler(guideX, firstBoard.y + 300);
+          await mainPage.dragHorizontalGuideFromRuler(guideX, guideY);
           await mainPage.dragVerticalGuideFromRuler(guideX, firstBoard.y + 200);
           await mainPage.dragVerticalGuideFromRuler(
             viewportBox.x + secondBoard.x,
@@ -681,53 +699,70 @@ demoAccountFileTest.describe(() => {
       );
 
       await demoAccountFileTest.step(
-        'Move a shape near the vertical guide → it snaps to the guide',
+        '766, Snap rectangle to vertical+horizontal guide',
         async () => {
-          await mainPage.clickCreateRectangleButton();
-          await mainPage.dragOnViewport(
-            firstBoard.x - viewportBox.x + 40,
-            firstBoard.y - viewportBox.y + 40,
-            firstBoard.x - viewportBox.x + 90,
-            firstBoard.y - viewportBox.y + 90,
+          await demoAccountFileTest.step(
+            'Move a shape near both guides → it snaps to both',
+            async () => {
+              await mainPage.clickCreateRectangleButton();
+              await mainPage.dragOnViewport(
+                firstBoard.x - viewportBox.x + 40,
+                firstBoard.y - viewportBox.y + 40,
+                firstBoard.x - viewportBox.x + 90,
+                firstBoard.y - viewportBox.y + 90,
+              );
+              await mainPage.waitForChangeIsSaved();
+              await workspacePage.dropSelectionNear(guidesOnCanvas, 2);
+              await measures.checkPosition(guideOffset);
+            },
           );
-          await mainPage.waitForChangeIsSaved();
-          // Dropped 2px and 6px right of the guide, it ends at the same X both times
-          const snappedX: number[] = [];
-          for (const offset of [2, 6]) {
-            const shape = await mainPage.getSelectionBox();
-            await mainPage.dragFromBoxCenter(shape, guideX + offset - shape.x, 0);
-            snappedX.push(await designPanelPage.getXValue());
-          }
-          expect(snappedX[1], 'Shape snaps to the guide').toBe(snappedX[0]);
+
+          await demoAccountFileTest.step(
+            'Press Ctrl+Shift+G → snapping to ruler guides is off and the shape no longer snaps',
+            async () => {
+              await mainPage.pressKeyboardShortcut('ControlOrMeta+Shift+G');
+              await workspacePage.checkSnapToRulerGuides(false);
+              await workspacePage.dropSelectionNear(guidesOnCanvas, 2);
+              await measures.checkPosition({
+                x: guideOffset.x + 2,
+                y: guideOffset.y + 2,
+              });
+            },
+          );
         },
       );
 
       await demoAccountFileTest.step(
-        'Clear the first board guides via right click',
+        '2842, Clear guides for a given board',
         async () => {
-          await layersPanelPage.clickOnLayerOptionViaRightClickForLayer(
-            'Board',
-            'Clear board guides',
-            1,
+          await demoAccountFileTest.step(
+            'Clear the first board guides via right click',
+            async () => {
+              await layersPanelPage.clickOnLayerOptionViaRightClickForLayer(
+                'Board',
+                'Clear board guides',
+                1,
+              );
+              await mainPage.waitForChangeIsSaved();
+            },
           );
-          await mainPage.waitForChangeIsSaved();
-        },
-      );
 
-      await demoAccountFileTest.step(
-        'Only the first board loses its guides',
-        async () => {
-          await layersPanelPage.isLayerContextMenuOptionVisible(
-            'Board',
-            'Clear board guides',
-            false,
-            1,
-          );
-          await layersPanelPage.isLayerContextMenuOptionVisible(
-            'Board',
-            'Clear board guides',
-            true,
-            0,
+          await demoAccountFileTest.step(
+            'Only the first board loses its guides',
+            async () => {
+              await layersPanelPage.isLayerContextMenuOptionVisible(
+                'Board',
+                'Clear board guides',
+                false,
+                1,
+              );
+              await layersPanelPage.isLayerContextMenuOptionVisible(
+                'Board',
+                'Clear board guides',
+                true,
+                0,
+              );
+            },
           );
         },
       );

@@ -19,6 +19,8 @@ export class MainMenuComponent extends BaseComponent {
   readonly exportBoardsAsPDFMenuSubItem: Locator;
   /** Its label says what clicking it does: "Disable…" while WebGL is on. */
   readonly webglRenderingMenuSubItem: Locator;
+  /** Its label says what clicking it does: "Disable…" while snapping is on. */
+  readonly snapToRulerGuidesMenuSubItem: Locator;
 
   constructor(page: Page, root: Locator) {
     super(page, root);
@@ -41,11 +43,20 @@ export class MainMenuComponent extends BaseComponent {
     this.webglRenderingMenuSubItem = root.getByRole('menuitem', {
       name: /^(Enable|Disable) WebGL rendering \(beta\)$/,
     });
+    this.snapToRulerGuidesMenuSubItem = root.getByRole('menuitem', {
+      name: /^(Disable snap|Snap) to ruler guides/,
+    });
   }
 
   async clickMainMenuButton() {
     await this.mainMenuButton.click();
     await expect(this.mainMenuList, 'Main menu is open').toBeVisible();
+  }
+
+  /** Closes the main menu with its button; Escape would also clear the selection. */
+  async closeMainMenu() {
+    await this.mainMenuButton.click();
+    await expect(this.mainMenuList, 'Main menu is closed').toBeHidden();
   }
 
   async clickFileMainMenuItem() {
@@ -85,5 +96,18 @@ export class MainMenuComponent extends BaseComponent {
       this.webglRenderingMenuSubItem,
       `WebGL rendering can be ${action.toLowerCase()}d`,
     ).toHaveText(`${action} WebGL rendering (beta)`);
+  }
+
+  /**
+   * Checks whether snapping to ruler guides is on, from the open Preferences submenu.
+   * @param enabled `true` if shapes snap to ruler guides, `false` if they don't.
+   */
+  async checkSnapToRulerGuidesMenuSubItem(enabled: boolean) {
+    await expect(
+      this.snapToRulerGuidesMenuSubItem,
+      `Snap to ruler guides is ${enabled ? 'on' : 'off'}`,
+    ).toHaveText(
+      enabled ? /^Disable snap to ruler guides/ : /^Snap to ruler guides/,
+    );
   }
 }

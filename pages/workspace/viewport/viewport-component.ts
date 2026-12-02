@@ -10,8 +10,25 @@ export type CanvasPoint = { x: number; y: number };
  * in MainPage and move here progressively.
  */
 export class ViewportComponent extends BaseComponent {
+  /** The outline drawn around the selected shapes. */
+  readonly selectionRect: Locator;
+
   constructor(page: Page, root: Locator) {
     super(page, root);
+    this.selectionRect = root.locator('.main.viewport-selrect');
+  }
+
+  /**
+   * Returns the box of the current selection, relative to the canvas.
+   * @returns Its top-left corner, width and height, in screen pixels.
+   */
+  async getSelectionBox() {
+    const [box, canvas] = await Promise.all([
+      this.selectionRect.boundingBox(),
+      this.root.boundingBox(),
+    ]);
+    if (!box || !canvas) throw new Error('Nothing is selected on the canvas');
+    return { ...box, x: box.x - canvas.x, y: box.y - canvas.y };
   }
 
   /**

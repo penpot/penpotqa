@@ -13,7 +13,10 @@ import { ToolbarComponent } from '@pages/workspace/toolbar/toolbar-component';
 import { GridEditorComponent } from '@pages/workspace/viewport/grid-editor-component';
 import { PrototypeOverlayComponent } from '@pages/workspace/viewport/prototype-overlay-component';
 import { TextEditorComponent } from '@pages/workspace/viewport/text-editor-component';
-import { ViewportComponent } from '@pages/workspace/viewport/viewport-component';
+import {
+  type CanvasPoint,
+  ViewportComponent,
+} from '@pages/workspace/viewport/viewport-component';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 /** A range of a text, by character offset, with its expected styles. */
@@ -166,6 +169,54 @@ export class WorkspacePage extends BasePage {
     await expect(inactive, `Only the ${renderer} renderer is drawing`).toHaveCount(
       0,
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Snapping
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Drops the selected shape with its top-left corner `gap` px right of and below a
+   * point, e.g. where two guides cross. It comes from below-right of the point: a
+   * shape that crosses a guide on its way there doesn't snap to it.
+   * @param point Point to drop it near, relative to the canvas.
+   * @param gap How far right of and below the point its top-left corner is dropped.
+   */
+  async dropSelectionNear(point: CanvasPoint, gap: number) {
+    const centerOf = (box: {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }) => ({
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+    });
+    const start = await this.canvas.getSelectionBox();
+    await this.canvas.dragShape(centerOf(start), {
+      x: point.x + 60 + start.width / 2,
+      y: point.y + 60 + start.height / 2,
+    });
+    await this.waitForChangeIsSaved();
+    const shape = await this.canvas.getSelectionBox();
+    await this.canvas.dragShape(centerOf(shape), {
+      x: point.x + gap + shape.width / 2,
+      y: point.y + gap + shape.height / 2,
+    });
+    await this.waitForChangeIsSaved();
+  }
+
+  /**
+   * Checks in Main menu > Preferences whether shapes snap to ruler guides, then
+   * closes the menu.
+   * @param enabled `true` if shapes snap to ruler guides, `false` if they don't.
+   */
+  async checkSnapToRulerGuides(enabled: boolean) {
+    const { mainMenu } = this.leftSidebar;
+    await mainMenu.clickMainMenuButton();
+    await mainMenu.hoverPreferencesMainMenuItem();
+    await mainMenu.checkSnapToRulerGuidesMenuSubItem(enabled);
+    await mainMenu.closeMainMenu();
   }
 
   // ---------------------------------------------------------------------------
