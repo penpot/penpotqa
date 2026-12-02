@@ -10,7 +10,7 @@ settingsTest(
 
     for (const language of languages) {
       await settingsTest.step(
-        `Select the ${language} language and save`,
+        `Select UI language - ${language} and click "Update settings" button`,
         async () => {
           await settings.selectLanguage(language);
         },
