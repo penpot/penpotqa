@@ -495,9 +495,10 @@ exports.MainPage = class MainPage extends BasePage {
     await this.pencilBoxButton.click();
   }
 
+  /** Checks the workspace has loaded, by its viewport being visible. */
   async isMainPageLoaded() {
     await this.waitForViewportVisible();
-    await expect(this.viewport).toBeVisible();
+    await expect(this.viewport, 'Workspace viewport is visible').toBeVisible();
   }
 
   /**
