@@ -1,11 +1,22 @@
 import { BaseComponent } from '@pages/base-component';
-import { type Locator, type Page, expect } from '@playwright/test';
+import {
+  type FrameLocator,
+  type Locator,
+  type Page,
+  expect,
+} from '@playwright/test';
 
 /** Title of the plugin, shown in its window header and on its `plugin-modal` host. */
 const PLUGIN_TITLE = 'Plugin API Test Suite';
 
 /** Status a group or a test shows (its bullet's title), as a regex alternation. */
 const STATUS = '(Not run|Running…|Passed|Failed)';
+
+/**
+ * Longest a full run of the suite may take: about 7 minutes on a quiet PRE,
+ * close to 10 when PRE is busy with other runs.
+ */
+export const PLUGIN_API_TEST_SUITE_RUN_TIMEOUT = 13 * 60 * 1000;
 
 /** Manifest of the Plugin API Test Suite plugin served by the environment under test. */
 export const PLUGIN_API_TEST_SUITE_MANIFEST_URL = new URL(
@@ -32,6 +43,9 @@ export class PluginApiTestSuiteComponent extends BaseComponent {
   readonly coverageByInterfaceToggle: Locator;
   readonly coverageInterfaces: Locator;
   readonly coverageProgressBar: Locator;
+  readonly failedGroupToggles: Locator;
+  readonly failedTestRows: Locator;
+  readonly pluginFrame: FrameLocator;
   readonly runAllButton: Locator;
   readonly stopButton: Locator;
   readonly summary: Locator;
@@ -39,14 +53,12 @@ export class PluginApiTestSuiteComponent extends BaseComponent {
   readonly title: Locator;
 
   constructor(page: Page) {
-    super(
-      page,
-      page
-        .getByTitle(PLUGIN_TITLE)
-        .locator('iframe')
-        .contentFrame()
-        .getByRole('main'),
-    );
+    const pluginFrame = page
+      .getByTitle(PLUGIN_TITLE)
+      .locator('iframe')
+      .contentFrame();
+    super(page, pluginFrame.getByRole('main'));
+    this.pluginFrame = pluginFrame;
     this.apiCoverageTitle = this.root.getByText('API coverage', { exact: true });
     this.coverageByInterfaceToggle = this.root.getByText('Coverage by interface', {
       exact: true,
@@ -55,10 +67,16 @@ export class PluginApiTestSuiteComponent extends BaseComponent {
     this.coverageProgressBar = this.root.getByRole('progressbar', {
       name: /^[\d.]+% recorded, [\d.]+% effective$/,
     });
+    this.failedGroupToggles = this.root.getByRole('button', {
+      name: /^Failed .+ \d+ \/ \d+ · \d+ tests?$/,
+    });
     this.runAllButton = this.root.getByRole('button', { name: 'Run all' });
     this.stopButton = this.root.getByRole('button', { name: 'Stop' });
     this.summary = this.root.getByText(/^\d+ tests · \d+ passed · \d+ failed/);
     this.testRows = this.root.getByRole('listitem');
+    this.failedTestRows = this.testRows.filter({
+      has: this.pluginFrame.getByRole('checkbox', { name: /^Failed / }),
+    });
     this.title = this.root.getByRole('heading', { name: PLUGIN_TITLE });
   }
 
@@ -89,9 +107,13 @@ export class PluginApiTestSuiteComponent extends BaseComponent {
     await this.getGroupToggle(group).click();
   }
 
-  /** Expands 'Coverage by interface' below the API coverage bar. */
+  /**
+   * Expands 'Coverage by interface' below the API coverage bar. Uses Enter, the
+   * keyboard toggle of a `<details>` summary: after the long scroll to the bottom
+   * of the plugin's list, a pointer click on it can hang inside the iframe.
+   */
   async expandCoverageByInterface() {
-    await this.coverageByInterfaceToggle.click();
+    await this.coverageByInterfaceToggle.press('Enter');
   }
 
   /** Checks the plugin window is open, showing its title and 'Run all'. */
@@ -163,9 +185,9 @@ export class PluginApiTestSuiteComponent extends BaseComponent {
   /**
    * Waits for the whole suite to finish: 'Run all' replaces 'Stop' and the
    * summary no longer says 'Running…'.
-   * @param timeout - Maximum wait in ms (default 10 minutes; a full run takes about 7).
+   * @param timeout - Maximum wait in ms (default `PLUGIN_API_TEST_SUITE_RUN_TIMEOUT`).
    */
-  async waitForRunToFinish(timeout = 10 * 60 * 1000) {
+  async waitForRunToFinish(timeout = PLUGIN_API_TEST_SUITE_RUN_TIMEOUT) {
     await expect(this.runAllButton, '"Run all" button is back').toBeVisible({
       timeout,
     });
@@ -175,9 +197,44 @@ export class PluginApiTestSuiteComponent extends BaseComponent {
     );
   }
 
-  /** Checks the summary shows every test passed: as many passed as tests, none failed. */
+  /**
+   * Lists the failed tests of a finished run. Expands each failed group to read
+   * its failed rows, then collapses it again.
+   * @returns One line per failed test: '<group> › <test> — <duration> — <error>'.
+   */
+  async getFailedTests(): Promise<string[]> {
+    const failedTests: string[] = [];
+    for (const toggle of await this.failedGroupToggles.all()) {
+      const group = (await toggle.innerText())
+        .replace(/\s+/g, ' ')
+        .replace(/ \d+ \/ \d+ · \d+ tests?$/, '')
+        .trim();
+      if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+        await toggle.click();
+      }
+      for (const row of await this.failedTestRows.all()) {
+        const details = (await row.innerText())
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .join(' — ');
+        failedTests.push(`${group} › ${details}`);
+      }
+      await toggle.click();
+    }
+    return failedTests;
+  }
+
+  /**
+   * Checks the summary shows every test passed: as many passed as tests, none
+   * failed. When some failed, the assertion message lists them with their errors.
+   */
   async checkAllTestsPassed() {
-    await expect(this.summary, 'Every API test passed').toHaveText(
+    const failedTests = await this.getFailedTests();
+    const message = failedTests.length
+      ? `Every API test passed. Failed tests:\n${failedTests.join('\n')}`
+      : 'Every API test passed';
+    await expect(this.summary, message).toHaveText(
       /^(\d+) tests · \1 passed · 0 failed$/,
     );
   }
