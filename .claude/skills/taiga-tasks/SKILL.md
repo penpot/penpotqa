@@ -43,7 +43,8 @@ Run every command from the repo root:
 S=.claude/skills/taiga-tasks/scripts/taiga.mjs
 node $S check                # project, task statuses, members, tags
 node $S search <text>        # existing epics, stories and tasks matching the text
-node $S story <ref>          # a story and its tasks
+node $S story <ref>          # a story, its description and tasks
+node $S task <ref>           # a task, its story and description
 node $S create-epic <file>   # writes
 node $S create-story <file>  # writes
 node $S create-tasks <file>  # writes

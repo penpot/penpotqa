@@ -140,8 +140,7 @@ export class WorkspacePage extends BasePage {
   async toggleWebglRenderingViaMainMenu(enabled: boolean) {
     const { mainMenu } = this.leftSidebar;
     await this.waitForChangeIsSaved();
-    await mainMenu.clickMainMenuButton();
-    await mainMenu.hoverPreferencesMainMenuItem();
+    await mainMenu.openPreferencesMenu();
     await mainMenu.checkWebglRenderingMenuSubItem(enabled ? 'Enable' : 'Disable');
     await mainMenu.clickWebglRenderingMenuSubItem();
     await this.checkActiveRenderer(enabled);
