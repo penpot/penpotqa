@@ -71,17 +71,17 @@ settingsTest(
       await settingsTest.step(
         'Select "System theme" with a dark system setting: the UI is dark',
         async () => {
-          await settings.emulateSystemColorScheme('dark');
+          await yourAccountPage.emulateSystemColorScheme('dark');
           await settings.selectUiTheme(UiTheme.System);
-          await settings.checkAppliedTheme('dark');
+          await yourAccountPage.checkAppliedTheme('dark');
         },
       );
 
       await settingsTest.step(
         'Change the system setting to light: the UI turns light',
         async () => {
-          await settings.emulateSystemColorScheme('light');
-          await settings.checkAppliedTheme('light');
+          await yourAccountPage.emulateSystemColorScheme('light');
+          await yourAccountPage.checkAppliedTheme('light');
         },
       );
     });

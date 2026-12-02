@@ -564,4 +564,26 @@ exports.BasePage = class BasePage {
   async clickOnAddVariantViewportButton() {
     await this.addVariantViewportButton.first().click();
   }
+
+  /**
+   * Emulates the operating system's color scheme, which the "System theme" UI
+   * theme follows.
+   * @param {'dark' | 'light'} scheme
+   */
+  async emulateSystemColorScheme(scheme) {
+    await this.page.emulateMedia({ colorScheme: scheme });
+  }
+
+  /**
+   * Checks the theme applied to the UI, on any screen, by the class Penpot sets
+   * on <body> ("default" for dark, "light" for light).
+   * @param {'dark' | 'light'} theme Expected theme.
+   */
+  async checkAppliedTheme(theme) {
+    // <body> has no role or test id; Penpot puts the theme class on it
+    await expect(
+      this.page.locator('body'),
+      `UI uses the ${theme} theme`,
+    ).toContainClass(theme === 'dark' ? 'default' : 'light');
+  }
 };

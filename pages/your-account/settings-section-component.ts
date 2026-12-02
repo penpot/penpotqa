@@ -13,9 +13,6 @@ export const UiTheme = {
 
 export type UiThemeName = (typeof UiTheme)[keyof typeof UiTheme];
 
-/** Theme Penpot applies to the UI, after resolving "System theme". */
-export type AppliedTheme = 'dark' | 'light';
-
 /**
  * Your account > Settings (`?screen=settings-options`): language, UI theme and
  * the "WebGL rendering" section.
@@ -59,27 +56,6 @@ export class SettingsSectionComponent extends BaseComponent {
     await this.root.getByRole('option', { name: theme, exact: true }).click();
     await this.updateSettingsButton.click();
     await this.checkToast('Profile saved successfully!');
-  }
-
-  /**
-   * Emulates the operating system's color scheme, which "System theme" follows.
-   * @param scheme 'dark' or 'light'.
-   */
-  async emulateSystemColorScheme(scheme: AppliedTheme) {
-    await this.page.emulateMedia({ colorScheme: scheme });
-  }
-
-  /**
-   * Checks the theme applied to the UI, by the class Penpot sets on <body>
-   * ("default" for dark, "light" for light).
-   * @param theme Expected theme, 'dark' or 'light'.
-   */
-  async checkAppliedTheme(theme: AppliedTheme) {
-    // <body> has no role or test id; Penpot puts the theme class on it
-    await expect(
-      this.page.locator('body'),
-      `UI uses the ${theme} theme`,
-    ).toHaveClass(theme === 'dark' ? 'default' : 'light');
   }
 
   /**
