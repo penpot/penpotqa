@@ -199,5 +199,6 @@ mainTest(
 ```
 
 Use this for new merges; don't restyle existing merged tests unless asked.
-A merged test adds up the time of all its cases: mark it `.slow()` instead of
-raising its timeout.
+A merged test adds up the time of all its cases, and it's slower in CI than
+locally: mark it `.slow()` instead of raising its timeout, even if a local run
+finishes well under the limit.

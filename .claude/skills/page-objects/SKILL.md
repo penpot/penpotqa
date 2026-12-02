@@ -194,7 +194,10 @@ The migration is incremental; every step must leave the suite green.
   (`dashboard-page.js`, `team-page.js`, `profile-page.js`…). Create a TS
   component for that UI region instead (e.g.
   `pages/dashboard/files-grid-component.ts`), even if it's the first one in its
-  folder, and instantiate it in the spec. Keep calling existing legacy methods
+  folder, and expose it from the page that owns the region
+  (`DashboardPage.filesGrid`); specs reach it through the page. Constructing
+  the component is the only thing the legacy page gains, and its methods go in
+  the component. Keep calling existing legacy methods
   where they already do the job. A recent precedent in a legacy file doesn't
   change this.
 - **When moving a section out of a legacy class, keep the old API working**:
