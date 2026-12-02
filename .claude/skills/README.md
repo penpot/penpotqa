@@ -7,6 +7,7 @@ and, for some, reference files or scripts.
 
 | Skill                                                         | Use it to                                                                                                                                              | Run with                          |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| [`automate-case`](automate-case/SKILL.md)                     | Automate Qase cases end to end: branch, case check, live try, plan, spec, run, Qase update and a short PR summary.                                     | case IDs or suite                 |
 | [`coverage-check`](coverage-check/SKILL.md)                   | Check whether a scenario, Qase case, suite or spec is covered, manually (Qase) and automatically (specs), and find mismatches between them. Read-only. | case IDs, suite, scenario or spec |
 | [`qase-from-issue`](qase-from-issue/SKILL.md)                 | Turn a `penpot/penpot` or `penpot/penpot-nitrate` issue into PENPOT test cases in Qase, after checking for duplicates and outdated cases.              | issue URL                         |
 | [`bug-report`](bug-report/SKILL.md)                           | Draft and file a `penpot/penpot` bug issue from its template, after a duplicate search, listing the specs and Qase cases it affects.                   | bug description or failing test   |

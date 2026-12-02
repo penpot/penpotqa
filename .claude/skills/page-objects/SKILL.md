@@ -69,16 +69,23 @@ put them in `helpers/`.
 3. **Shared UI is a component too.** Context menu, modal, color picker and
    scrollable list live in `pages/components/` and are composed wherever
    they're needed, not copied into each panel.
-4. **Assertions are methods on the component that owns the UI**, named
-   `check…` or `is…`/`has…` (see the `test-suite-patterns` skill, "Assertions live in page
-   objects").
-5. **TypeScript only** for new and moved files. Name each file after the
+4. **Assertions are methods on the component that owns the UI.** Name new
+   ones `check…` (`check<Thing>IsVisible()` for `toBeVisible()`); keep existing
+   `is…`/`has…` names as they are (see the `test-suite-patterns` skill,
+   "Assertions live in page objects").
+5. **No Qase data in page objects.** No case IDs (no `caseId` parameter, no
+   `(490)` prefix) and no `test.step()` named after Qase steps. Page objects
+   expose step-free actions and `check…()` methods; the spec owns every step.
+   When moving a step-wrapped spec helper into a page object, split it into
+   step-free actions (e.g. `placeNode(point)`) and keep the steps in the spec,
+   even if a few short steps repeat across tests.
+6. **TypeScript only** for new and moved files. Name each file after the
    class it exports.
-6. **Prefer `getByRole` / `getByTestId` / `getByText`** over CSS selectors,
+7. **Prefer `getByRole` / `getByTestId` / `getByText`** over CSS selectors,
    per CLAUDE.md. A section with no role or label (Export, Shadow, Guides) may
    be rooted on its class-matched container; if several parents compose it,
    export that root from one function (e.g. `getExportSectionRoot()`).
-7. **Doc comment on every method you create or touch.** A new method always
+8. **Doc comment on every method you create or touch.** A new method always
    gets a TSDoc/JSDoc block (`/** ... */`): one line with what it does, plus
    `@param` for each parameter (type, meaning and default) and `@returns`
    when it returns something. When you change a method that already has one,
@@ -182,9 +189,14 @@ lowest common parent, usually `WorkspacePage`.
 
 The migration is incremental; every step must leave the suite green.
 
-- **Don't add new methods to legacy panel pages** (`*-panel-page.js`,
-  `main-page.js`). Put them in the new component, even if it's the first one in
-  its folder.
+- **Don't add new locators or methods to any legacy JS page object**: the
+  workspace ones (`*-panel-page.js`, `main-page.js`) and every other area too
+  (`dashboard-page.js`, `team-page.js`, `profile-page.js`…). Create a TS
+  component for that UI region instead (e.g.
+  `pages/dashboard/files-grid-component.ts`), even if it's the first one in its
+  folder, and instantiate it in the spec. Keep calling existing legacy methods
+  where they already do the job. A recent precedent in a legacy file doesn't
+  change this.
 - **When moving a section out of a legacy class, keep the old API working**:
   the old class constructs the new component and delegates to it, so existing
   specs don't change in the same PR.
