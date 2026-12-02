@@ -6,39 +6,48 @@ import { qase } from 'playwright-qase-reporter/playwright';
 settingsTest(
   qase(
     [1677, 2260],
-    'Check Light UI theme in Projects page and change it to "System theme"',
+    'Check the Projects page with the Light UI theme and change it to "System theme"',
   ),
-  async ({ yourAccountPage, dashboardPage, mainPage, teamPage }) => {
+  async ({ yourAccountPage, dashboardPage, mainPage, teamPage, workspacePage }) => {
     const { settings } = yourAccountPage;
 
     await settingsTest.step(
-      '(1677) Check Light UI theme in Projects page',
+      '(1677) Check the Projects page with the Light UI theme',
       async () => {
         await settingsTest.step(
-          'Select the Light UI theme in Settings',
+          'Setup: create a new file in Drafts with a rectangle',
+          async () => {
+            await yourAccountPage.backToDashboard();
+            await dashboardPage.hideLibrariesAndTemplatesCarrousel();
+            await dashboardPage.createFileViaPlaceholder();
+            await mainPage.isMainPageLoaded();
+            await mainPage.createDefaultRectangleByCoordinates(200, 200);
+            await workspacePage.leftSidebar.layers.checkLayerRowIsVisible(
+              'Rectangle',
+            );
+            await mainPage.backToDashboardFromFileEditor('Personal Projects');
+          },
+        );
+
+        await settingsTest.step('Open Your account > Settings', async () => {
+          await yourAccountPage.goto('Settings');
+        });
+
+        await settingsTest.step(
+          "Select 'Penpot Light' in the UI theme dropdown and click on the 'Update settings' button",
           async () => {
             await settings.selectUiTheme(UiTheme.Light);
-            await yourAccountPage.backToDashboard();
           },
         );
 
         await settingsTest.step(
-          'Create a file and go back to the Projects page',
+          "Click on the 'Dashboard' button: the Projects page shows the light theme and the file thumbnail",
           async () => {
-            await dashboardPage.hideLibrariesAndTemplatesCarrousel();
-            await dashboardPage.createFileViaPlaceholder();
-            await mainPage.isMainPageLoaded();
-            await mainPage.backToDashboardFromFileEditor('Personal Projects');
+            await yourAccountPage.backToDashboard();
             await dashboardPage.filesGrid.waitForNewFileThumbnail(
               'New File 1',
               null,
             );
-          },
-        );
-
-        await settingsTest.step(
-          'Verify the Projects page is shown with the Light theme',
-          async () => {
             await expect(dashboardPage.dashboardSection).toHaveScreenshot(
               'dashboard-image.png',
               {
