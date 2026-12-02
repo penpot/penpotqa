@@ -63,7 +63,7 @@ pathTest.describe(() => {
       };
 
       await pathTest.step(
-        'Click and drag one of the nodes so that it is in line (vertically or horizontally) with another node',
+        'Drag a node in line (vertically or horizontally) with another node, with "Snap nodes" on',
         async () => {
           await overlayComp.holdDragBy(nodes.top, {
             x: snapped.x + offAlignment - nodes.top.x,
@@ -89,7 +89,7 @@ pathTest.describe(() => {
       });
 
       await pathTest.step(
-        'Click and drag one of the nodes so that it is in line (vertically or horizontally) with another node',
+        'Drag a node in line (vertically or horizontally) with another node, with "Snap nodes" off',
         async () => {
           await overlayComp.holdDragBy(nodes.bottom, {
             x: unsnapped.x - nodes.bottom.x,

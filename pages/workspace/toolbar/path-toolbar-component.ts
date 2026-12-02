@@ -1,6 +1,22 @@
 import { BaseComponent } from '@pages/base-component';
-import { PathToolbarAction } from '@pages/workspace/toolbar/path-editor/path-editor-page';
 import { type Locator, type Page } from '@playwright/test';
+
+/** Actions of the path toolbar, by their button title, in display order. */
+export const PathToolbarAction = {
+  DrawNodes: 'Draw nodes (P)',
+  MoveNodes: 'Move nodes (M)',
+  MergeNodes: 'Merge nodes (Ctrl+J)',
+  JoinNodes: 'Join nodes (J)',
+  SeparateNodes: 'Separate nodes (K)',
+  ToCorner: 'To corner (X)',
+  ToCurve: 'To curve (C)',
+  // Dropdown holding the Equal/Aligned/Independent modes (collapsed).
+  HandlerBehaviour: 'Handler behaviour',
+  SnapNodes: "Snap nodes (Ctrl+')",
+} as const;
+
+export type PathToolbarActionName =
+  (typeof PathToolbarAction)[keyof typeof PathToolbarAction];
 
 /**
  * Path toolbar shown at the top of the viewport while a path is being edited

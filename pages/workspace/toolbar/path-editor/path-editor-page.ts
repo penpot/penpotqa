@@ -1,25 +1,16 @@
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import type { Point } from '@pages/workspace/toolbar/path-editor/path-geometry';
 import { PathOverlayComponent } from '@pages/workspace/toolbar/path-editor/path-overlay-component';
+import {
+  PathToolbarAction,
+  type PathToolbarActionName,
+} from '@pages/workspace/toolbar/path-toolbar-component';
 import { ToolbarPage } from '@pages/workspace/toolbar/toolbar-page';
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** Actions of the path toolbar, by their button title. */
-export const PathToolbarAction = {
-  DrawNodes: 'Draw nodes (P)',
-  MoveNodes: 'Move nodes (M)',
-  MergeNodes: 'Merge nodes (Ctrl+J)',
-  JoinNodes: 'Join nodes (J)',
-  SeparateNodes: 'Separate nodes (K)',
-  ToCorner: 'To corner (X)',
-  ToCurve: 'To curve (C)',
-  // Dropdown holding the Equal/Aligned/Independent modes (collapsed).
-  HandlerBehaviour: 'Handler behaviour',
-  SnapNodes: "Snap nodes (Ctrl+')",
-} as const;
-
-export type PathToolbarActionName =
-  (typeof PathToolbarAction)[keyof typeof PathToolbarAction];
+// Re-exported so the specs that import them from here keep working until the
+// path toolbar is fully migrated to PathToolbarComponent.
+export { PathToolbarAction, type PathToolbarActionName };
 
 /**
  * Path editor (Penpot 2.19+): the mode a path enters to edit its nodes. While it
