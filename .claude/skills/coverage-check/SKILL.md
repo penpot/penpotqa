@@ -1,5 +1,6 @@
 ---
 name: coverage-check
+scope: workflow
 argument-hint: <case ID(s) | suite | scenario description | spec file>
 description: Check whether a scenario, a Qase case, a suite or a spec is covered in penpotqa — find the matching PENPOT cases in Qase (manual coverage) and the specs in tests/ that run them (automated coverage), cross-check the Qase automation field against the repo, and report the gaps and mismatches. Read-only. Use this skill whenever the user asks "is this covered?", "do we have a case/test for…", "is PENPOT-1234 automated?", "what's missing in suite X", "which cases does this spec cover", or wants a coverage gap report, even if they don't say Qase or coverage explicitly.
 ---
