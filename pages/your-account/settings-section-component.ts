@@ -13,6 +13,38 @@ export const UiTheme = {
 
 export type UiThemeName = (typeof UiTheme)[keyof typeof UiTheme];
 
+/** Theme Penpot applies to the UI, after resolving "System theme". */
+export type AppliedTheme = 'dark' | 'light';
+
+/**
+ * UI languages: their option in the "Language" picker, plus the "Update settings"
+ * button label and the save toast in that language.
+ */
+export const UiLanguage = {
+  English: {
+    option: 'English',
+    updateSettings: 'Update settings',
+    profileSaved: 'Profile saved successfully!',
+  },
+  Spanish: {
+    option: 'Español',
+    updateSettings: 'Actualizar opciones',
+    profileSaved: 'Perfil guardado correctamente!',
+  },
+  German: {
+    option: 'Deutsch (community)',
+    updateSettings: 'Einstellungen aktualisieren',
+    profileSaved: 'Profil erfolgreich gespeichert!',
+  },
+  French: {
+    option: 'Français (community)',
+    updateSettings: 'Mettre à jour les paramètres',
+    profileSaved: 'Profil enregistré !',
+  },
+} as const;
+
+export type UiLanguageName = keyof typeof UiLanguage;
+
 /**
  * Your account > Settings (`?screen=settings-options`): language, UI theme and
  * the "WebGL rendering" section.
@@ -20,6 +52,10 @@ export type UiThemeName = (typeof UiTheme)[keyof typeof UiTheme];
 export class SettingsSectionComponent extends BaseComponent {
   readonly uiThemePicker: Locator;
   readonly updateSettingsButton: Locator;
+  /** Language picker; outside `root`, whose name changes with the language. */
+  readonly languagePicker: Locator;
+  /** "Update settings" button, found in any language. */
+  readonly updateSettingsAnyLanguageButton: Locator;
   /** "Status" switch of the "WebGL rendering" section; saves as soon as it's clicked. */
   readonly webglRenderingSwitch: Locator;
   /** Toast shown after saving; it renders in a portal. */
@@ -35,6 +71,14 @@ export class SettingsSectionComponent extends BaseComponent {
     this.updateSettingsButton = root.getByRole('button', {
       name: 'Update settings',
     });
+    // Its heading gets translated: take the combobox showing a language, e.g. "Español"
+    this.languagePicker = [
+      'Auto (browser)',
+      ...Object.values(UiLanguage).map((l) => l.option),
+    ]
+      .map((option) => page.getByRole('combobox').filter({ hasText: option }))
+      .reduce((picker, next) => picker.or(next));
+    this.updateSettingsAnyLanguageButton = page.getByTestId('submit-lang-change');
     this.webglRenderingSwitch = root.getByRole('switch');
     this.toast = page.locator('div[class*="shared_notification_pill__type-toast"]');
   }
@@ -56,6 +100,55 @@ export class SettingsSectionComponent extends BaseComponent {
     await this.root.getByRole('option', { name: theme, exact: true }).click();
     await this.updateSettingsButton.click();
     await this.checkToast('Profile saved successfully!');
+  }
+
+  /**
+   * Emulates the operating system's color scheme, which "System theme" follows.
+   * @param scheme 'dark' or 'light'.
+   */
+  async emulateSystemColorScheme(scheme: AppliedTheme) {
+    await this.page.emulateMedia({ colorScheme: scheme });
+  }
+
+  /**
+   * Checks the theme applied to the UI, by the class Penpot sets on <body>
+   * ("default" for dark, "light" for light).
+   * @param theme Expected theme, 'dark' or 'light'.
+   */
+  async checkAppliedTheme(theme: AppliedTheme) {
+    // <body> has no role or test id; Penpot puts the theme class on it
+    await expect(
+      this.page.locator('body'),
+      `UI uses the ${theme} theme`,
+    ).toHaveClass(theme === 'dark' ? 'default' : 'light');
+  }
+
+  /**
+   * Picks a UI language, saves it with "Update settings" and checks the save
+   * toast and the UI are shown in the new language.
+   * @param language Language to pick, e.g. 'Spanish'.
+   */
+  async selectLanguage(language: UiLanguageName) {
+    await this.languagePicker.waitFor({ state: 'visible' });
+    await this.languagePicker.click();
+    await this.page
+      .getByRole('option', { name: UiLanguage[language].option, exact: true })
+      .click();
+    await this.updateSettingsAnyLanguageButton.click();
+    // The previous save's toast may still be shown: its text updates in place
+    await this.checkToast(UiLanguage[language].profileSaved);
+    await this.checkUiLanguage(language);
+  }
+
+  /**
+   * Checks the UI is shown in a language, by the "Update settings" button label.
+   * @param language Expected language, e.g. 'French'.
+   */
+  async checkUiLanguage(language: UiLanguageName) {
+    await expect(
+      this.updateSettingsAnyLanguageButton,
+      `UI is shown in ${language}`,
+    ).toHaveText(UiLanguage[language].updateSettings);
   }
 
   /**
