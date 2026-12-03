@@ -115,7 +115,6 @@ demoAccountFileTest.describe('Color Picker', () => {
           await leftSidebar.layers.checkLayerOrder(['Rectangle']);
           // The imported image is placed in the middle of the canvas
           await mainPage.uploadImage('images/images.png');
-          await mainPage.waitForChangeIsSaved();
           // Drawing before the image is in place loses the board tool's click
           await leftSidebar.layers.checkLayerOrder(['images', 'Rectangle']);
           await mainPage.createDefaultBoardByCoordinates(1000, 800);
@@ -136,7 +135,10 @@ demoAccountFileTest.describe('Color Picker', () => {
             await colorPicker.checkEyedropperIsActive();
             // Only the first time: reopened, it sometimes shows the last picked color
             if (index === 0) {
-              await colorPicker.checkColorValues('#000000', [0, 0, 0, 100]);
+              await colorPicker.checkHexAndRgbaInputsHaveValues(
+                '#000000',
+                [0, 0, 0, 100],
+              );
             }
           },
         );
@@ -145,7 +147,7 @@ demoAccountFileTest.describe('Color Picker', () => {
           `Press and hold on the ${name}: its color is picked and applied to the board fill`,
           async () => {
             await canvas.pressMouseAt(point);
-            await colorPicker.checkColorValues(hex, rgba);
+            await colorPicker.checkHexAndRgbaInputsHaveValues(hex, rgba);
             await designPanelPage.isFillHexCodeSet(hex);
           },
         );
@@ -155,7 +157,6 @@ demoAccountFileTest.describe('Color Picker', () => {
           async () => {
             await canvas.releaseMouse();
             await colorPicker.checkColorPickerIsVisible(false);
-            await mainPage.waitForChangeIsSaved();
             await designPanelPage.isFillHexCodeSet(hex);
           },
         );
@@ -311,10 +312,8 @@ demoAccountFileTest.describe('Color Picker', () => {
           await mainPage.createDefaultRectangleByCoordinates(300, 300);
           await designPanelPage.clickFillColorIcon();
           await colorPicker.selectFillType('Gradient');
-          await mainPage.waitForChangeIsSaved();
           // The new stop goes in the middle, at 50% opacity, between 100% and 0%
           await colorPalettePage.colorPaletteAddStop();
-          await mainPage.waitForChangeIsSaved();
           await colorPalettePage.checkGradientStops(3);
         },
       );
@@ -331,7 +330,6 @@ demoAccountFileTest.describe('Color Picker', () => {
         'Press Delete: only the new stop is deleted',
         async () => {
           await mainPage.pressDeleteKeyboardButton();
-          await mainPage.waitForChangeIsSaved();
           await colorPalettePage.checkGradientStops(2);
           await colorPicker.checkGradientStopOpacity(0, '100');
           await colorPicker.checkGradientStopOpacity(1, '0');

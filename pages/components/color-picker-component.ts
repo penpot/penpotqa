@@ -54,7 +54,10 @@ export class ColorPickerComponent extends BaseComponent {
    * @param hex Expected color with '#', lowercase, e.g. '#b1b2b5'.
    * @param rgba Expected Red, Green, Blue and Alpha values, e.g. [177, 178, 181, 100].
    */
-  async checkColorValues(hex: string, rgba: [number, number, number, number]) {
+  async checkHexAndRgbaInputsHaveValues(
+    hex: string,
+    rgba: [number, number, number, number],
+  ) {
     await expect(this.hexInput, `Picker HEX is ${hex}`).toHaveValue(hex);
     for (const [index, name] of ['Red', 'Green', 'Blue', 'Alpha'].entries()) {
       await expect(

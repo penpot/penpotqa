@@ -15,6 +15,7 @@ export class GradientOverlayComponent extends BaseComponent {
    * Returns the handle of a stop on the gradient line. Handles are SVG rects with no
    * role, label or test id; `data-index` is the stop's position in the stops list.
    * @param index Position of the stop, from 0.
+   * @returns The handle of the stop at `index`.
    */
   getStop(index: number): Locator {
     return this.root.locator(`rect[data-index="${index}"]`);
