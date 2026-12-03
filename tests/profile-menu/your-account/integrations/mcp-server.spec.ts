@@ -59,9 +59,9 @@ mcpKeyExpiresTest(
     const { mcpServer } = yourAccountPage.integrations;
 
     await mcpKeyExpiresTest.step(
-      'Setup: the MCP server is enabled with a key that expires in 30 days',
+      "Setup: the MCP server is enabled with a key that hasn't expired",
       async () => {
-        await mcpServer.checkEnabledWithValidKey();
+        await mcpServer.checkServerIsEnabledWithValidKey();
       },
     );
 
@@ -69,7 +69,7 @@ mcpKeyExpiresTest(
       '(2789) Automated disabling when an MCP key has expired',
       async () => {
         await mcpKeyExpiresTest.step(
-          'Move the browser clock 31 days ahead and reload',
+          'Move the browser clock past the key expiry and reload',
           async () => {
             await expireMcpKey();
             await yourAccountPage.reloadPage();
@@ -78,7 +78,7 @@ mcpKeyExpiresTest(
         await mcpKeyExpiresTest.step(
           'The expired key warning is shown and the MCP server is disabled',
           async () => {
-            await mcpServer.checkExpiredKeyWarningIsShown();
+            await mcpServer.checkServerIsDisabledByExpiredKey();
           },
         );
       },
@@ -98,7 +98,7 @@ mcpKeyExpiresTest(
           'Cancel the modal → the MCP server is still disabled',
           async () => {
             await mcpServer.cancelRegenerateKeyModal();
-            await mcpServer.checkExpiredKeyWarningIsShown();
+            await mcpServer.checkServerIsDisabledByExpiredKey();
           },
         );
       },
@@ -116,14 +116,14 @@ mcpKeyExpiresTest(
         await mcpKeyExpiresTest.step(
           'The warning is gone and the MCP server is enabled with the new key',
           async () => {
-            await mcpServer.checkExpiredKeyWarningIsHidden();
+            await mcpServer.checkServerIsEnabledWithNeverExpiringKey();
           },
         );
         await mcpKeyExpiresTest.step(
           'The new key is still valid after reloading',
           async () => {
             await yourAccountPage.reloadPage();
-            await mcpServer.checkExpiredKeyWarningIsHidden();
+            await mcpServer.checkServerIsEnabledWithNeverExpiringKey();
           },
         );
       },

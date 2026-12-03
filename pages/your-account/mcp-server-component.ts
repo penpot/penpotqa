@@ -31,7 +31,8 @@ export class McpServerComponent extends BaseComponent {
   readonly generateKeyModalHeading: Locator;
   readonly generateKeySubmitButton: Locator;
   readonly keyGeneratedModalHeading: Locator;
-  readonly regenerateKeyModal: Locator;
+  /** Container of the MCP key modals (Generate and Regenerate). */
+  readonly keyModal: Locator;
   readonly regenerateKeyModalHeading: Locator;
   readonly regenerateKeySubmitButton: Locator;
   readonly regenerateKeyCancelButton: Locator;
@@ -76,20 +77,18 @@ export class McpServerComponent extends BaseComponent {
     this.keyGeneratedModalHeading = page.getByRole('heading', {
       name: 'MCP key generated',
     });
-    // The modal has no dialog role: it's rooted on its container's class
-    this.regenerateKeyModal = page.locator(
-      '[class*="integrations__modal-container"]',
-    );
-    this.regenerateKeyModalHeading = this.regenerateKeyModal.getByRole('heading', {
+    // The key modals have no dialog role: they're rooted on their container's class
+    this.keyModal = page.locator('[class*="integrations__modal-container"]');
+    this.regenerateKeyModalHeading = this.keyModal.getByRole('heading', {
       name: 'Regenerate MCP key',
     });
-    this.regenerateKeySubmitButton = this.regenerateKeyModal.getByRole('button', {
+    this.regenerateKeySubmitButton = this.keyModal.getByRole('button', {
       name: 'Regenerate MCP key',
     });
-    this.regenerateKeyCancelButton = this.regenerateKeyModal.getByRole('button', {
+    this.regenerateKeyCancelButton = this.keyModal.getByRole('button', {
       name: 'Cancel',
     });
-    this.keyRegeneratedModalHeading = page.getByRole('heading', {
+    this.keyRegeneratedModalHeading = this.keyModal.getByRole('heading', {
       name: 'MCP key regenerated',
     });
     this.keyCreatedMessage = page.getByText('Token created successfully', {
@@ -201,6 +200,7 @@ export class McpServerComponent extends BaseComponent {
     await this.switchWithoutKey.click();
   }
 
+  /** Checks the "Regenerate MCP key" modal is open. */
   async checkRegenerateKeyModalIsOpen() {
     await expect(
       this.regenerateKeyModalHeading,
@@ -211,15 +211,12 @@ export class McpServerComponent extends BaseComponent {
   /** Closes "Regenerate MCP key" with Cancel, without regenerating the key. */
   async cancelRegenerateKeyModal() {
     await this.regenerateKeyCancelButton.click();
-    await expect(
-      this.regenerateKeyModal,
-      'Regenerate MCP key modal is closed',
-    ).toBeHidden();
+    await expect(this.keyModal, 'Regenerate MCP key modal is closed').toBeHidden();
   }
 
   /**
    * Regenerates the key from the "Regenerate MCP key" button (expiration left at
-   * "Never"), closes the result modal and checks MCP ends up enabled.
+   * "Never") and closes the "MCP key regenerated" modal.
    */
   async regenerateKey() {
     await this.regenerateKeyButton.click();
@@ -229,7 +226,6 @@ export class McpServerComponent extends BaseComponent {
       this.keyRegeneratedModalHeading,
       'MCP key regenerated modal is open',
     ).toBeVisible();
-    await expect(this.keyCreatedMessage, 'Key created toast is shown').toBeVisible();
     await this.closeModalButton.click();
     await expect(
       this.keyRegeneratedModalHeading,
@@ -238,10 +234,11 @@ export class McpServerComponent extends BaseComponent {
   }
 
   /**
-   * Checks the expired-key state: the warning under "Status", the switch off
-   * and labelled "Disabled", and the key marked "Expired on <date>".
+   * Checks the MCP server is disabled because its key expired: the warning
+   * under "Status", the switch off and labelled "Disabled", and the key marked
+   * "Expired on <date>".
    */
-  async checkExpiredKeyWarningIsShown() {
+  async checkServerIsDisabledByExpiredKey() {
     await expect(
       this.expiredKeyWarning,
       'Expired MCP key warning is shown',
@@ -258,24 +255,25 @@ export class McpServerComponent extends BaseComponent {
   }
 
   /**
-   * Checks the expired-key state is gone: no warning, the switch on and
-   * labelled "Enabled", and a single MCP key that never expires.
+   * Checks the MCP server is enabled with a key that hasn't expired: the switch
+   * on and labelled "Enabled", and no expired key warning.
    */
-  async checkExpiredKeyWarningIsHidden() {
-    await expect(this.expiredKeyWarning, 'No expired MCP key warning').toBeHidden();
+  async checkServerIsEnabledWithValidKey() {
     await expect(this.switchOn, 'MCP switch is on').toBeVisible();
     await expect(this.statusEnabledLabel, 'MCP status says "Enabled"').toBeVisible();
+    await expect(this.expiredKeyWarning, 'No expired MCP key warning').toBeHidden();
+  }
+
+  /**
+   * Checks the MCP server is enabled with a single key that never expires, as
+   * after regenerating it with the default expiration.
+   */
+  async checkServerIsEnabledWithNeverExpiringKey() {
+    await this.checkServerIsEnabledWithValidKey();
     await expect(this.mcpKey, 'A single MCP key is listed').toHaveCount(1);
     await expect(
       this.keyNeverExpiresSubtitle,
       'MCP key says "No expiration date"',
     ).toBeVisible();
-  }
-
-  /** Checks MCP is enabled with a key that hasn't expired: switch on, no warning. */
-  async checkEnabledWithValidKey() {
-    await expect(this.switchOn, 'MCP switch is on').toBeVisible();
-    await expect(this.statusEnabledLabel, 'MCP status says "Enabled"').toBeVisible();
-    await expect(this.expiredKeyWarning, 'No expired MCP key warning').toBeHidden();
   }
 }

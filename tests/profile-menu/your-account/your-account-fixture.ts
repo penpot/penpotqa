@@ -131,13 +131,13 @@ export const integrationsTest = yourAccountTest.extend({
   },
 });
 
-/** Lifetime of the MCP key `mcpKeyExpiresTest` starts with: 30 days. */
-const MCP_KEY_EXPIRATION = '720h';
+/** Lifetime, in days, of the MCP key `mcpKeyExpiresTest` starts with. */
+const MCP_KEY_LIFETIME_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type McpKeyExpiresFixtures = {
   /**
-   * Moves the browser clock 31 days ahead, past the MCP key's expiry, as when
+   * Moves the browser clock one day past the MCP key's expiry, as when
    * the computer's date changes. Reload the page for the UI to notice.
    */
   expireMcpKey: () => Promise<void>;
@@ -145,14 +145,18 @@ type McpKeyExpiresFixtures = {
 
 export const mcpKeyExpiresTest = integrationsTest.extend<McpKeyExpiresFixtures>({
   demoAccount: async ({ demoAccount, context }, use) => {
-    await enableMcpServer(context.request, { expiration: MCP_KEY_EXPIRATION });
+    await enableMcpServer(context.request, {
+      expiration: `${MCP_KEY_LIFETIME_DAYS * 24}h`,
+    });
     // Installed before any page opens, so every page uses the fake clock
     await context.clock.install();
     await use(demoAccount);
   },
   expireMcpKey: async ({ page }, use) => {
     await use(async () => {
-      await page.clock.setSystemTime(Date.now() + 31 * DAY_MS);
+      await page.clock.setSystemTime(
+        Date.now() + (MCP_KEY_LIFETIME_DAYS + 1) * DAY_MS,
+      );
     });
   },
 });
