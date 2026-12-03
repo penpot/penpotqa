@@ -47,10 +47,13 @@ demoAccountFileTest(
 );
 
 demoAccountFileTest(
-  qase([1268], 'Drag image from file browser and drop to penpot'),
+  qase(
+    [1268],
+    'Import an image by dragging it from the file browser onto the canvas',
+  ),
   async () => {
     await demoAccountFileTest.step(
-      'Drag the image from the file browser and drop it on the canvas',
+      'Drag the image file from the file browser and drop it onto the canvas',
       async () => {
         await workspacePage.canvas.dropImageFile('images/sample.jpeg', {
           x: 300,
@@ -59,8 +62,13 @@ demoAccountFileTest(
       },
     );
 
-    await demoAccountFileTest.step('Check the image is imported', async () => {
-      await workspacePage.checkImageImported('sample', { width: 640, height: 426 });
+    await demoAccountFileTest.step('Check the Layers panel', async () => {
+      await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected('sample');
+    });
+
+    await demoAccountFileTest.step('Check the Design tab', async () => {
+      await workspacePage.rightSidebar.design.measures.checkSizeWidth('640');
+      await workspacePage.rightSidebar.design.measures.checkSizeHeight('426');
     });
   },
 );
