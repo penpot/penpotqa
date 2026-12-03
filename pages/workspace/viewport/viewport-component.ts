@@ -1,5 +1,7 @@
 import { BaseComponent } from '@pages/base-component';
 import { expect, type Locator, type Page } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
 
 /** A point of the canvas, relative to its top-left corner. */
 export type CanvasPoint = { x: number; y: number };
@@ -156,5 +158,39 @@ export class ViewportComponent extends BaseComponent {
     await this.page.mouse.move(point.x - 5, point.y - 5);
     await this.page.mouse.move(point.x, point.y, { steps: 5 });
     return point;
+  }
+
+  /**
+   * Drops an image file on the canvas, as when it's dragged from the system's file
+   * browser. Penpot imports it centered on the drop point.
+   * @param filePath Path of the image, relative to the repo root (e.g. `images/sample.jpeg`).
+   * @param point Drop point, relative to the canvas.
+   */
+  async dropImageFile(filePath: string, point: CanvasPoint) {
+    const mimeTypes: Record<string, string> = {
+      '.gif': 'image/gif',
+      '.jpeg': 'image/jpeg',
+      '.jpg': 'image/jpeg',
+      '.png': 'image/png',
+      '.svg': 'image/svg+xml',
+    };
+    const file = {
+      name: path.basename(filePath),
+      type: mimeTypes[path.extname(filePath).toLowerCase()],
+      base64: fs.readFileSync(filePath).toString('base64'),
+    };
+    const dataTransfer = await this.page.evaluateHandle(({ name, type, base64 }) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([bytes], name, { type }));
+      return transfer;
+    }, file);
+    const { x, y } = await this.toPagePoint(point.x, point.y);
+    const position = { clientX: x, clientY: y };
+    // The drop handlers are on the canvas controls svg, which has no role or test id
+    const dropTarget = this.root.locator('#viewport-controls');
+    await dropTarget.dispatchEvent('dragenter', { dataTransfer, ...position });
+    await dropTarget.dispatchEvent('dragover', { dataTransfer, ...position });
+    await dropTarget.dispatchEvent('drop', { dataTransfer, ...position });
   }
 }

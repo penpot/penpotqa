@@ -128,6 +128,18 @@ export class WorkspacePage extends BasePage {
   }
 
   /**
+   * Checks that an imported image is selected in the layers panel and has the
+   * expected size in the Design tab.
+   * @param name Layer name: the image's file name without its extension.
+   * @param size Expected size in px, e.g. { width: 640, height: 426 }.
+   */
+  async checkImageImported(name: string, size: { width: number; height: number }) {
+    await this.leftSidebar.layers.isLayerWithNameSelected(name);
+    await this.rightSidebar.design.measures.checkSizeWidth(String(size.width));
+    await this.rightSidebar.design.measures.checkSizeHeight(String(size.height));
+  }
+
+  /**
    * Checks whether the "Image copied to the clipboard" toast (after "Copy as image") is shown.
    * @param visible Expected state; default true.
    */
