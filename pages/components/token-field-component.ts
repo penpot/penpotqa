@@ -22,7 +22,7 @@ export class TokenFieldComponent extends BaseComponent {
     this.tokenPill = root
       .getByRole('button')
       .and(page.locator('[class*="token_field__pill"]'));
-    this.input = root.locator('input');
+    this.input = root.getByRole('textbox');
   }
 
   /**
