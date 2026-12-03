@@ -15,6 +15,7 @@ import {
   demoAccountMcpEnabledTest,
   registerTest,
 } from 'fixtures';
+import { enableMcpServer } from 'helpers/accounts/enable-mcp-server';
 import { setDemoUserName } from 'helpers/accounts/set-demo-user-name';
 
 type AccountPageFixtures = {
@@ -127,5 +128,35 @@ export const integrationsTest = yourAccountTest.extend({
     await yourAccountPage.openSection('Integrations');
 
     await use(yourAccountPage);
+  },
+});
+
+/** Lifetime of the MCP key `mcpKeyExpiresTest` starts with: 30 days. */
+const MCP_KEY_EXPIRATION = '720h';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type McpKeyExpiresFixtures = {
+  /**
+   * Moves the browser clock 31 days ahead, past the MCP key's expiry, as when
+   * the computer's date changes. Reload the page for the UI to notice.
+   */
+  expireMcpKey: () => Promise<void>;
+};
+
+// Like integrationsTest, with the MCP server enabled (via the API) with a key
+// that expires in 30 days, and the browser clock faked so the test can move
+// past that date. Penpot decides a key is expired in the browser, from its
+// clock, so this is the same as changing the computer's date.
+export const mcpKeyExpiresTest = integrationsTest.extend<McpKeyExpiresFixtures>({
+  demoAccount: async ({ demoAccount, context }, use) => {
+    await enableMcpServer(context.request, { expiration: MCP_KEY_EXPIRATION });
+    // Installed before any page opens, so every page uses the fake clock
+    await context.clock.install();
+    await use(demoAccount);
+  },
+  expireMcpKey: async ({ page }, use) => {
+    await use(async () => {
+      await page.clock.setSystemTime(Date.now() + 31 * DAY_MS);
+    });
   },
 });

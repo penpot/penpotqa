@@ -1,5 +1,6 @@
 import {
   integrationsTest,
+  mcpKeyExpiresTest,
   yourAccountFileTest,
   yourAccountMcpEnabledTest,
 } from '@tests/profile-menu/your-account/your-account-fixture';
@@ -43,6 +44,88 @@ integrationsTest(
       async () => {
         await yourAccountPage.reloadPage();
         await mcpServer.checkNoKey();
+      },
+    );
+  },
+);
+
+mcpKeyExpiresTest(
+  qase(
+    [2789, 2776, 2777],
+    'Expired MCP key disables the MCP server, the switch opens the regenerate modal and regenerating the key resolves the warning',
+  ),
+  async ({ yourAccountPage, expireMcpKey }) => {
+    mcpKeyExpiresTest.slow();
+    const { mcpServer } = yourAccountPage.integrations;
+
+    await mcpKeyExpiresTest.step(
+      'Setup: the MCP server is enabled with a key that expires in 30 days',
+      async () => {
+        await mcpServer.checkEnabledWithValidKey();
+      },
+    );
+
+    await mcpKeyExpiresTest.step(
+      '(2789) Automated disabling when an MCP key has expired',
+      async () => {
+        await mcpKeyExpiresTest.step(
+          'Move the browser clock 31 days ahead and reload',
+          async () => {
+            await expireMcpKey();
+            await yourAccountPage.reloadPage();
+          },
+        );
+        await mcpKeyExpiresTest.step(
+          'The expired key warning is shown and the MCP server is disabled',
+          async () => {
+            await mcpServer.checkExpiredKeyWarningIsShown();
+          },
+        );
+      },
+    );
+
+    await mcpKeyExpiresTest.step(
+      '(2776) Enable MCP integration with an expired MCP key opens regenerate modal',
+      async () => {
+        await mcpKeyExpiresTest.step(
+          'Click the Status switch → the Regenerate MCP key modal opens',
+          async () => {
+            await mcpServer.clickSwitchWithExpiredKey();
+            await mcpServer.checkRegenerateKeyModalIsOpen();
+          },
+        );
+        await mcpKeyExpiresTest.step(
+          'Cancel the modal → the MCP server is still disabled',
+          async () => {
+            await mcpServer.cancelRegenerateKeyModal();
+            await mcpServer.checkExpiredKeyWarningIsShown();
+          },
+        );
+      },
+    );
+
+    await mcpKeyExpiresTest.step(
+      '(2777) Regenerate key after expired key warning resolves the warning',
+      async () => {
+        await mcpKeyExpiresTest.step(
+          'Regenerate the MCP key from the "Regenerate MCP key" button',
+          async () => {
+            await mcpServer.regenerateKey();
+          },
+        );
+        await mcpKeyExpiresTest.step(
+          'The warning is gone and the MCP server is enabled with the new key',
+          async () => {
+            await mcpServer.checkExpiredKeyWarningIsHidden();
+          },
+        );
+        await mcpKeyExpiresTest.step(
+          'The new key is still valid after reloading',
+          async () => {
+            await yourAccountPage.reloadPage();
+            await mcpServer.checkExpiredKeyWarningIsHidden();
+          },
+        );
       },
     );
   },
