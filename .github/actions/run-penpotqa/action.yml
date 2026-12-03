@@ -68,12 +68,18 @@ runs:
     - name: Locate penpotqa
       id: root
       shell: bash
-      run: echo "dir=$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)" >> "$GITHUB_OUTPUT"
+      # setup-node resolves node-version-file against the caller's workspace,
+      # which penpotqa is outside of when another repo uses the action, so the
+      # version is read from .nvmrc here.
+      run: |
+        DIR=$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)
+        echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+        echo "node=$(tr -d '[:space:]v' < "$DIR/.nvmrc")" >> "$GITHUB_OUTPUT"
 
     - name: Setup Node.js
       uses: actions/setup-node@v6
       with:
-        node-version-file: ${{ steps.root.outputs.dir }}/.nvmrc
+        node-version: ${{ steps.root.outputs.node }}
 
     - name: Install dependencies
       shell: bash
