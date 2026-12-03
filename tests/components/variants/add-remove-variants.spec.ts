@@ -78,7 +78,7 @@ demoAccountFileTest(
     await layersPanelPage.restoreVariantViaRightClick();
 
     await layersPanelPage.checkVariantLayerCount(2);
-    await workspacePage.leftSidebar.layers.isLayerWithNameSelected('Value 1');
+    await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected('Value 1');
   },
 );
 
@@ -111,7 +111,7 @@ demoAccountFileTest(
     await mainPage.waitForChangeIsSaved();
     await mainPage.pressPasteShortcut();
     await layersPanelPage.checkVariantLayerCount(1);
-    await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+    await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
       'Rectangle1 / Value 2',
     );
   },
@@ -131,7 +131,7 @@ demoAccountFileTest(
     );
 
     await layersPanelPage.isVariantLayerVisible(false);
-    await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+    await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
       'Rectangle1 / Value 2',
     );
   },
@@ -142,7 +142,9 @@ demoAccountFileTest(
   async ({ mainPage }) => {
     await mainPage.pressHideShowRulersShortcut();
     await mainPage.clickOnVariantsTitle('Rectangle1');
-    await workspacePage.leftSidebar.layers.isLayerWithNameSelected('Rectangle1');
+    await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
+      'Rectangle1',
+    );
     await designPanelPage.isFlexElementWidth100BtnVisible(false);
     await designPanelPage.clickOnFlexElementFixWidthBtn();
     await designPanelPage.clickOnFlexElementFixHeightBtn();

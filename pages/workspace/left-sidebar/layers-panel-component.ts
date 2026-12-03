@@ -252,7 +252,7 @@ export class LayersPanelComponent extends BaseComponent {
    * @param selected Whether the layer should be selected; default: true. When false,
    *   it also passes if the layer isn't in the tree.
    */
-  async isLayerWithNameSelected(name: string, selected = true) {
+  async checkLayerWithNameIsSelected(name: string, selected = true) {
     const selectedRow = this.root.getByRole('checkbox', {
       name,
       exact: true,

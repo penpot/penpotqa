@@ -18,7 +18,7 @@ exportTest(
 
     await exportTest.step('Export the "Basic" board as SVG', async () => {
       await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Basic);
-      await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+      await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
         ExporterLayer.Basic,
       );
       await exportSection.addExportWithFormat(ExportFormat.SVG);
@@ -100,7 +100,7 @@ exportTest(
       async () => {
         await layersPanelPage.ctrlSelectLayersOnLayersTabByName(layers);
         for (const layer of layers) {
-          await workspacePage.leftSidebar.layers.isLayerWithNameSelected(layer);
+          await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(layer);
         }
       },
     );

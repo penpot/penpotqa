@@ -51,7 +51,7 @@ demoAccountFileTest(
         );
         // The stroke is converted into a separate path visible in the Layers panel
         await layers.checkLayerRowIsVisible('Rectangle (stroke)');
-        await layers.isLayerWithNameSelected('Rectangle (stroke)');
+        await layers.checkLayerWithNameIsSelected('Rectangle (stroke)');
         // The rectangle keeps its fill and loses the stroke
         await layersPanelPage.selectLayerByExactName('Rectangle');
         await designPanelPage.isFillHexCodeSet('#B1B2B5');
@@ -66,8 +66,8 @@ demoAccountFileTest(
           rectangle.x - viewportBox.x + 1,
           rectangle.y - viewportBox.y + rectangle.height / 2,
         );
-        await layers.isLayerWithNameSelected('Rectangle (stroke)');
-        await layers.isLayerWithNameSelected('Rectangle', false);
+        await layers.checkLayerWithNameIsSelected('Rectangle (stroke)');
+        await layers.checkLayerWithNameIsSelected('Rectangle', false);
       },
     );
   },

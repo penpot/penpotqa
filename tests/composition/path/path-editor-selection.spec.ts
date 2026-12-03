@@ -11,9 +11,9 @@ pathEditorTest(
     const overlay = pathEditorPage.overlayComp;
 
     const checkOnlyPathLayerSelected = async () => {
-      await layers.isLayerWithNameSelected('Path');
-      await layers.isLayerWithNameSelected('Rectangle', false);
-      await layers.isLayerWithNameSelected('Ellipse', false);
+      await layers.checkLayerWithNameIsSelected('Path');
+      await layers.checkLayerWithNameIsSelected('Rectangle', false);
+      await layers.checkLayerWithNameIsSelected('Ellipse', false);
     };
 
     await pathEditorTest.step(

@@ -134,7 +134,7 @@ export class WorkspacePage extends BasePage {
    * @param size Expected size in px, e.g. { width: 640, height: 426 }.
    */
   async checkImageImported(name: string, size: { width: number; height: number }) {
-    await this.leftSidebar.layers.isLayerWithNameSelected(name);
+    await this.leftSidebar.layers.checkLayerWithNameIsSelected(name);
     await this.rightSidebar.design.measures.checkSizeWidth(String(size.width));
     await this.rightSidebar.design.measures.checkSizeHeight(String(size.height));
   }

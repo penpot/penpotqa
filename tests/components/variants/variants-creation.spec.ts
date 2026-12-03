@@ -150,7 +150,7 @@ demoAccountFileTest(
         );
         await mainPage.waitForChangeIsSaved();
         await layersPanelPage.checkVariantLayerCount(1);
-        await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+        await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
           'Rectangle / Value 1',
         );
         await layersPanelPage.isMainComponentOnLayersTabVisibleWithName(

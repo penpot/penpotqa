@@ -104,7 +104,7 @@ demoAccountFileTest.describe(() => {
     await designPanelPage.enterVariantPropertyValue('Test', 'TestValue2');
     await assetsPanelPage.waitForChangeIsSaved();
     await designPanelPage.checkVariantPropertyValue('Test', 'TestValue2');
-    await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+    await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
       'Ellipse, Green, Value 1, TestValue2',
     );
   });
@@ -267,7 +267,7 @@ demoAccountFileTest.describe(() => {
             layersPanelPage.getSelectedLayerCheckboxByName('Value 1', true),
             'Both duplicated "Value 1" variants should be selected',
           ).toHaveCount(2);
-          await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+          await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
             'Value 2',
             false,
           );
@@ -277,7 +277,7 @@ demoAccountFileTest.describe(() => {
           await mainPage.clickViewportTwice();
           await mainPage.waitForChangeIsSaved();
           await mainPage.pressPasteShortcut();
-          await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+          await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
             'Rectangle',
           );
           await designPanelPage.checkVariantWarning(
@@ -294,7 +294,7 @@ demoAccountFileTest.describe(() => {
           await mainPage.clickViewportTwice();
           await mainPage.waitForChangeIsSaved();
           await mainPage.pressPasteShortcut();
-          await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+          await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
             'Rectangle',
           );
           await designPanelPage.checkVariantWarning(
@@ -387,14 +387,16 @@ demoAccountFileTest(
       await layersPanelPage.selectFirstLayerByNameJustForVisibleChildren(
         variantName,
       );
-      await workspacePage.leftSidebar.layers.isLayerWithNameSelected(variantName);
+      await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
+        variantName,
+      );
       await designPanelPage.checkVariantPropertyValue('Property 1', variantName);
       await designPanelPage.enterVariantPropertyValue(
         'Property 1',
         newPropertyValue,
       );
       await mainPage.waitForChangeIsSaved();
-      await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+      await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
         newPropertyValue,
       );
     }
