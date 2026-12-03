@@ -143,10 +143,6 @@ type McpKeyExpiresFixtures = {
   expireMcpKey: () => Promise<void>;
 };
 
-// Like integrationsTest, with the MCP server enabled (via the API) with a key
-// that expires in 30 days, and the browser clock faked so the test can move
-// past that date. Penpot decides a key is expired in the browser, from its
-// clock, so this is the same as changing the computer's date.
 export const mcpKeyExpiresTest = integrationsTest.extend<McpKeyExpiresFixtures>({
   demoAccount: async ({ demoAccount, context }, use) => {
     await enableMcpServer(context.request, { expiration: MCP_KEY_EXPIRATION });
