@@ -140,7 +140,10 @@ When the run finishes, you get:
 
 1. **A summary on the run page**: passed, failed, flaky and skipped counts, the
    URL tested and the tests selected.
-2. **An artifact with the full Playwright report** (`penpotqa-report-<run id>`
+2. **An "Open the report" link** at the end of that summary (manual workflow
+   only): the full Playwright report, opened directly in your browser with
+   traces and videos. The link is public, like the daily reports.
+3. **The same report as an artifact**, as a fallback (`penpotqa-report-<run id>`
    from the manual workflow, kept for 7 days). Download it from the run page,
    unzip it and open it with:
 

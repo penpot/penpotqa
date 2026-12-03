@@ -49,3 +49,31 @@ jobs:
           grep: ${{ inputs.grep }}
           repeat-each: ${{ inputs.repeat_each || '1' }}
           artifact-name: penpotqa-report-${{ github.run_id }}
+
+      - name: Configure AWS credentials
+        if: always()
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      # Served over HTTPS, the report opens in the browser with traces and
+      # videos, no download needed. Not added to the shared reports index.
+      - name: Upload report and print its link
+        if: always()
+        run: |
+          if [ ! -f playwright-report/index.html ]; then
+            echo "No report to upload (the tests didn't start)."
+            exit 0
+          fi
+          DIR="any-env/run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          aws s3 sync playwright-report/ "s3://kaleidos-qa-reports/$DIR/" --only-show-errors
+          URL="https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$DIR/index.html"
+          echo "🔗 Report: $URL"
+          {
+            echo ""
+            echo "### 🔗 [Open the report]($URL)"
+            echo ""
+            echo "Opens in the browser, with traces and videos."
+          } >> "$GITHUB_STEP_SUMMARY"
