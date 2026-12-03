@@ -227,7 +227,6 @@ demoAccountApiFixture.describe(
       mainPage = new MainPage(page);
       tokensPage = new TokensPage(page);
       designPanelPage = new DesignPanelPage(page);
-      workspacePage = new WorkspacePage(page);
       layersPanelPage = new LayersPanelPage(page);
 
       await dashboardPage.openSidebarItem('Drafts');
@@ -333,7 +332,6 @@ demoAccountFileTest.describe('Typography token', () => {
   demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
     tokensPage = new TokensPage(page);
     designPanelPage = new DesignPanelPage(page);
-    workspacePage = new WorkspacePage(page);
     layersPanelPage = new LayersPanelPage(page);
     await mainPage.createDefaultTextLayerByCoordinates(500, 500);
     await tokensPage.tokensTab.click();
