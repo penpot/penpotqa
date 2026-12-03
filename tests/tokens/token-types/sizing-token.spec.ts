@@ -1,19 +1,22 @@
-import { expect } from '@playwright/test';
-import { qase } from 'playwright-qase-reporter/playwright';
-import { demoAccountFileTest } from 'fixtures';
-import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
-import { TokensPage } from '@pages/workspace/tokens/tokens-base-page';
+import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { MainToken } from '@pages/workspace/tokens/token-components/main-tokens-component';
 import { TokenClass } from '@pages/workspace/tokens/token-components/tokens-base-component';
+import { TokensPage } from '@pages/workspace/tokens/tokens-base-page';
+import { WorkspacePage } from '@pages/workspace/workspace-page';
+import { expect } from '@playwright/test';
+import { demoAccountFileTest } from 'fixtures';
+import { qase } from 'playwright-qase-reporter/playwright';
 
 let tokensPage: TokensPage;
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
+let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
   tokensPage = new TokensPage(page);
   designPanelPage = new DesignPanelPage(page);
+  workspacePage = new WorkspacePage(page);
   layersPanelPage = new LayersPanelPage(page);
   await mainPage.clickMoveButton();
 });
@@ -288,8 +291,8 @@ demoAccountFileTest(
       `Apply ${thirdSizingToken.name} and assert size`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(thirdSizingToken.name);
-        await designPanelPage.checkSizeWidth('200');
-        await designPanelPage.checkSizeHeight('200');
+        await workspacePage.rightSidebar.design.measures.checkSizeWidth('200');
+        await workspacePage.rightSidebar.design.measures.checkSizeHeight('200');
       },
     );
 
@@ -305,8 +308,8 @@ demoAccountFileTest(
         await tokensPage.tokensComp.editTokenViaRightClickAndSave(
           updatedFirstSizingToken,
         );
-        await designPanelPage.checkSizeWidth('50');
-        await designPanelPage.checkSizeHeight('50');
+        await workspacePage.rightSidebar.design.measures.checkSizeWidth('50');
+        await workspacePage.rightSidebar.design.measures.checkSizeHeight('50');
       },
     );
   },

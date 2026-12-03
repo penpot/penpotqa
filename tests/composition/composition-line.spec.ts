@@ -1,5 +1,6 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
+import { MeasuresSectionComponent } from '@pages/workspace/right-sidebar/design-tab/measures-section-component';
 import {
   StrokeCap,
   type StrokeSectionComponent,
@@ -11,12 +12,14 @@ import { qase } from 'playwright-qase-reporter/playwright';
 
 let designPanelPage: DesignPanelPage;
 let layers: LayersPanelComponent;
+let measures: MeasuresSectionComponent;
 let strokeSection: StrokeSectionComponent;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   designPanelPage = new DesignPanelPage(page);
   const workspacePage = new WorkspacePage(page);
   layers = workspacePage.leftSidebar.layers;
+  measures = workspacePage.rightSidebar.design.measures;
   strokeSection = workspacePage.rightSidebar.design.stroke;
 });
 
@@ -38,8 +41,8 @@ demoAccountFileTest(
         await mainPage.isCreatedLayerVisible();
         await layers.checkLayerRowIsVisible('Path');
         await mainPage.clickOnDesignTab();
-        await designPanelPage.checkSizeWidth('200');
-        await designPanelPage.checkSizeHeight('200');
+        await measures.checkSizeWidth('200');
+        await measures.checkSizeHeight('200');
         await designPanelPage.checkStrokeWidth('1');
         await strokeSection.checkStrokeHexCode('#000000');
         await strokeSection.checkStrokeCaps(StrokeCap.None, StrokeCap.None);

@@ -623,13 +623,6 @@ exports.LayersPanelPage = class LayersPanelPage extends MainPage {
     ).toBeVisible();
   }
 
-  async isLayerWithNameSelected(name, selected = true) {
-    const layerSel = this.getSelectedLayerCheckboxByName(name, true);
-    selected
-      ? await expect(layerSel).toBeVisible()
-      : await expect(layerSel).not.toBeVisible();
-  }
-
   async checkVariantLayerCount(expectedCount) {
     await expect(this.variantLayer).toHaveCount(expectedCount);
   }

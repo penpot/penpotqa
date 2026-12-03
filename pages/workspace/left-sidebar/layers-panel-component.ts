@@ -247,6 +247,23 @@ export class LayersPanelComponent extends BaseComponent {
   }
 
   /**
+   * Checks whether a layer is selected (rows are checkboxes named after the layer).
+   * @param name Layer name exactly as shown in the panel.
+   * @param selected Whether the layer should be selected; default: true. When false,
+   *   it also passes if the layer isn't in the tree.
+   */
+  async checkLayerWithNameIsSelected(name: string, selected = true) {
+    const selectedRow = this.root.getByRole('checkbox', {
+      name,
+      exact: true,
+      checked: true,
+    });
+    selected
+      ? await expect(selectedRow, `Layer "${name}" is selected`).toBeVisible()
+      : await expect(selectedRow, `Layer "${name}" is not selected`).toBeHidden();
+  }
+
+  /**
    * Checks whether a layer is in the tree (its parent must be expanded).
    * @param name Layer name exactly as shown in the panel.
    * @param visible Whether the layer should be in the tree; default: true.

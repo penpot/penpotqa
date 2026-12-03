@@ -1,25 +1,28 @@
-import { demoAccountFileTest, demoAccountApiFixture } from 'fixtures';
-import { qase } from 'playwright-qase-reporter/playwright';
-import { MainPage } from '@pages/workspace/main-page';
 import { DashboardPage } from '@pages/dashboard/dashboard-page';
-import { TokensPage } from '@pages/workspace/tokens/tokens-base-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
+import { MainPage } from '@pages/workspace/main-page';
 import { MainToken } from '@pages/workspace/tokens/token-components/main-tokens-component';
 import { TokenClass } from '@pages/workspace/tokens/token-components/tokens-base-component';
 import { TypographyToken } from '@pages/workspace/tokens/token-components/typography-tokens-component';
+import { TokensPage } from '@pages/workspace/tokens/tokens-base-page';
+import { WorkspacePage } from '@pages/workspace/workspace-page';
+import { demoAccountFileTest, demoAccountApiFixture } from 'fixtures';
+import { qase } from 'playwright-qase-reporter/playwright';
 
 const ariaLabel: string = 'Width';
 
 let tokensPage: TokensPage;
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
+let workspacePage: WorkspacePage;
 
 demoAccountFileTest.describe('Numeric inputs', () => {
   demoAccountFileTest.describe(() => {
     demoAccountFileTest.beforeEach(async ({ page }) => {
       tokensPage = new TokensPage(page);
       designPanelPage = new DesignPanelPage(page);
+      workspacePage = new WorkspacePage(page);
       await tokensPage.clickTokensTab();
       await tokensPage.toolsComp.clickOnTokenToolsButton();
       await tokensPage.toolsComp.importTokens(
@@ -67,7 +70,9 @@ demoAccountFileTest.describe('Numeric inputs', () => {
             );
 
             await demoAccountFileTest.step('Check applied token', async () => {
-              await designPanelPage.checkSizeWidth(tokenValue);
+              await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+                tokenValue,
+              );
             });
 
             await demoAccountFileTest.step(
@@ -94,7 +99,9 @@ demoAccountFileTest.describe('Numeric inputs', () => {
           async () => {
             await demoAccountFileTest.step('Detach token', async () => {
               await designPanelPage.clickOnDetachTokenButton();
-              await designPanelPage.checkSizeWidth(tokenValue);
+              await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+                tokenValue,
+              );
             });
 
             await demoAccountFileTest.step(
@@ -107,7 +114,9 @@ demoAccountFileTest.describe('Numeric inputs', () => {
             await demoAccountFileTest.step('Edit width', async () => {
               const newWidthValue: string = '10';
               await designPanelPage.changeWidthForLayer(newWidthValue);
-              await designPanelPage.checkSizeWidth(newWidthValue);
+              await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+                newWidthValue,
+              );
             });
           },
         );
@@ -120,6 +129,7 @@ demoAccountFileTest.describe('Numeric inputs', () => {
     async ({ page }) => {
       tokensPage = new TokensPage(page);
       designPanelPage = new DesignPanelPage(page);
+      workspacePage = new WorkspacePage(page);
 
       const dimensionTokenA = {
         class: TokenClass.Dimension,
@@ -166,7 +176,9 @@ demoAccountFileTest.describe('Numeric inputs', () => {
       );
 
       await demoAccountFileTest.step('Check applied token', async () => {
-        await designPanelPage.checkSizeWidth(dimensionTokenA.value);
+        await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+          dimensionTokenA.value,
+        );
       });
 
       await demoAccountFileTest.step('Delete the referenced token', async () => {
@@ -180,7 +192,9 @@ demoAccountFileTest.describe('Numeric inputs', () => {
       await demoAccountFileTest.step(
         'Check value and not valid reference in input',
         async () => {
-          await designPanelPage.checkSizeWidth(dimensionTokenA.value);
+          await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+            dimensionTokenA.value,
+          );
           await designPanelPage.isNotTokenValidReferencedButtonVisible(
             dimensionTokenB.name,
           );

@@ -1,6 +1,7 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
+import { MeasuresSectionComponent } from '@pages/workspace/right-sidebar/design-tab/measures-section-component';
 import {
   StrokeCap,
   type StrokeSectionComponent,
@@ -13,6 +14,7 @@ import { qase } from 'playwright-qase-reporter/playwright';
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
 let layers: LayersPanelComponent;
+let measures: MeasuresSectionComponent;
 let strokeSection: StrokeSectionComponent;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
@@ -20,6 +22,7 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
   layersPanelPage = new LayersPanelPage(page);
   const workspacePage = new WorkspacePage(page);
   layers = workspacePage.leftSidebar.layers;
+  measures = workspacePage.rightSidebar.design.measures;
   strokeSection = workspacePage.rightSidebar.design.stroke;
 });
 
@@ -41,8 +44,8 @@ demoAccountFileTest(
         await mainPage.isCreatedLayerVisible();
         await layers.checkLayerRowIsVisible('Path');
         await mainPage.clickOnDesignTab();
-        await designPanelPage.checkSizeWidth('0.01');
-        await designPanelPage.checkSizeHeight('200');
+        await measures.checkSizeWidth('0.01');
+        await measures.checkSizeHeight('200');
         await strokeSection.checkStrokeCaps(StrokeCap.None, StrokeCap.Triangle);
         await expect(mainPage.viewport).toHaveScreenshot('arrow-line.png', {
           mask: mainPage.maskViewport(),
@@ -79,8 +82,8 @@ demoAccountFileTest(
         await layersPanelPage.isVisibleLayersCount(1);
         await layers.checkLayerRowIsVisible('Path');
         await mainPage.clickOnDesignTab();
-        await designPanelPage.checkSizeWidth('100');
-        await designPanelPage.checkSizeHeight('0.01');
+        await measures.checkSizeWidth('100');
+        await measures.checkSizeHeight('0.01');
         await designPanelPage.checkStrokeWidth('1');
         await strokeSection.checkStrokeCaps(StrokeCap.None, StrokeCap.Triangle);
       },

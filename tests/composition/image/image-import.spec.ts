@@ -1,30 +1,13 @@
-import { DesignPanelPage } from '@pages/workspace/design-panel-page';
-import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { WorkspacePage } from '@pages/workspace/workspace-page';
-import type { FileChooser } from '@playwright/test';
+import { expect, type FileChooser } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
-let designPanelPage: DesignPanelPage;
-let layersPanelPage: LayersPanelPage;
 let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
-  designPanelPage = new DesignPanelPage(page);
-  layersPanelPage = new LayersPanelPage(page);
   workspacePage = new WorkspacePage(page);
 });
-
-/**
- * Checks that the image was imported unrotated and selected. The Exif
- * orientations of these images don't swap width and height, so the size is the
- * file's own size (1800x1200).
- */
-async function checkImageImportedUnrotated(name: string) {
-  await layersPanelPage.isLayerWithNameSelected(name);
-  await designPanelPage.checkSizeWidth('1800');
-  await designPanelPage.checkSizeHeight('1200');
-}
 
 demoAccountFileTest(
   qase(
@@ -42,7 +25,12 @@ demoAccountFileTest(
       'Select the 1st attached jpeg image, from the file explorer',
       async () => {
         await fileExplorer.setFiles('images/exif_top_right.jpg');
-        await checkImageImportedUnrotated('exif_top_right');
+        await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
+          'exif_top_right',
+        );
+        // This Exif orientation doesn't swap width and height: the file's own size
+        await workspacePage.rightSidebar.design.measures.checkSizeWidth('1800');
+        await workspacePage.rightSidebar.design.measures.checkSizeHeight('1200');
       },
     );
 
@@ -54,8 +42,45 @@ demoAccountFileTest(
       'Select the 2nd attached jpeg image, from the file explorer',
       async () => {
         await fileExplorer.setFiles('images/exif_top_left.jpg');
-        await checkImageImportedUnrotated('exif_top_left');
+        await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
+          'exif_top_left',
+        );
+        // This Exif orientation doesn't swap width and height: the file's own size
+        await workspacePage.rightSidebar.design.measures.checkSizeWidth('1800');
+        await workspacePage.rightSidebar.design.measures.checkSizeHeight('1200');
       },
     );
+  },
+);
+
+demoAccountFileTest(
+  qase(
+    [1268],
+    'Import an image by dragging it from the file browser onto the canvas',
+  ),
+  async ({ mainPage }) => {
+    await demoAccountFileTest.step(
+      'Drag the image file from the file browser and drop it onto the canvas',
+      async () => {
+        await workspacePage.canvas.dropImageFile('images/sample.jpeg', {
+          x: 300,
+          y: 300,
+        });
+        await mainPage.waitForResizeHandlerVisible();
+        await mainPage.movePointerToViewportBottomRight();
+        await expect(mainPage.viewport).toHaveScreenshot('image-dropped.png', {
+          mask: mainPage.maskViewport(),
+        });
+      },
+    );
+
+    await demoAccountFileTest.step('Check the Layers panel', async () => {
+      await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected('sample');
+    });
+
+    await demoAccountFileTest.step('Check the Design tab', async () => {
+      await workspacePage.rightSidebar.design.measures.checkSizeWidth('640');
+      await workspacePage.rightSidebar.design.measures.checkSizeHeight('426');
+    });
   },
 );

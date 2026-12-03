@@ -315,7 +315,7 @@ layoutTest(
     [1698],
     'Create a board with Grid Layout - upload an image and add it to the table - check the resizing of the image inside the table',
   ),
-  async ({ mainPage, designPanelPage, layersPanelPage }) => {
+  async ({ mainPage, design, designPanelPage, layersPanelPage }) => {
     await layoutTest.step('Create board with grid layout', async () => {
       await mainPage.createDefaultBoardByCoordinates(200, 300);
       await designPanelPage.changeHeightAndWidthForLayer('900', '900');
@@ -339,8 +339,8 @@ layoutTest(
       await mainPage.hoverBoardOnCanvas();
       await mainPage.waitForChangeIsSaved();
       await layersPanelPage.clickLayerOnLayersTab('sample');
-      await designPanelPage.checkSizeWidth('800');
-      await designPanelPage.checkSizeHeight('532.5');
+      await design.measures.checkSizeWidth('800');
+      await design.measures.checkSizeHeight('532.5');
       await expect(mainPage.viewport).toHaveScreenshot(
         'resized-board-with-image.png',
         {
@@ -356,7 +356,7 @@ layoutTest(
     [1697, 1735],
     'Check if the grid layout is resized automatically, Autoscale while resizing',
   ),
-  async ({ mainPage, designPanelPage, layersPanelPage }) => {
+  async ({ mainPage, design, designPanelPage, layersPanelPage }) => {
     await layoutTest.step('Create board with grid layout', async () => {
       await mainPage.createDefaultBoardByCoordinates(200, 200);
       await designPanelPage.changeHeightAndWidthForLayer('300', '400');
@@ -372,8 +372,8 @@ layoutTest(
       async () => {
         await designPanelPage.changeHeightAndWidthForLayer('400', '600');
         await mainPage.waitForChangeIsSaved();
-        await designPanelPage.checkSizeWidth('600');
-        await designPanelPage.checkSizeHeight('400');
+        await design.measures.checkSizeWidth('600');
+        await design.measures.checkSizeHeight('400');
         await mainPage.isCornerHandleVisible();
         await expect(mainPage.viewport).toHaveScreenshot(
           'resized-board-with-grid-layout.png',
@@ -394,11 +394,11 @@ layoutTest(
         await mainPage.clickCreatedBoardTitleOnCanvas();
         await designPanelPage.changeHeightAndWidthForLayer('200', '300');
         await mainPage.waitForChangeIsSaved();
-        await designPanelPage.checkSizeWidth('300');
-        await designPanelPage.checkSizeHeight('200');
+        await design.measures.checkSizeWidth('300');
+        await design.measures.checkSizeHeight('200');
         await layersPanelPage.clickLayerOnLayersTab('Rectangle');
-        await designPanelPage.checkSizeWidth('100');
-        await designPanelPage.checkSizeHeight('100');
+        await design.measures.checkSizeWidth('100');
+        await design.measures.checkSizeHeight('100');
         await mainPage.clickViewportOnce();
         await mainPage.clickCreatedBoardTitleOnCanvas();
         await mainPage.isCornerHandleVisible();

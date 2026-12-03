@@ -1,5 +1,6 @@
 const { expect, test } = require('@playwright/test');
 const { BasePage } = require('../base-page');
+const { TokenFieldComponent } = require('../components/token-field-component');
 
 exports.DesignPanelPage = class DesignPanelPage extends BasePage {
   /**
@@ -2206,35 +2207,18 @@ exports.DesignPanelPage = class DesignPanelPage extends BasePage {
   /**
    * Asserts that a design field shows the expected token or value.
    * Checks the token pill text if a token is applied, or the input value otherwise.
+   * Moved to TokenFieldComponent; delegates to it.
    * @param {string} ariaLabel - Accessible label of the field container (e.g. 'Radius').
    * @param {string} value - Expected token name or numeric value.
    */
   async checkTokenField(ariaLabel, value) {
-    const tokenContainer = this.page.getByLabel(ariaLabel, { exact: true });
-    const tokenPill = tokenContainer
-      .getByRole('button')
-      .and(this.page.locator('[class*="token_field__pill"]'));
-    const input = tokenContainer.locator('input');
-
-    await expect(
-      tokenPill.or(input).first(),
-      `"${ariaLabel}" field (token pill or input) is visible`,
-    ).toBeVisible();
-
-    // Right after a token is applied the input still shows for a moment before the pill
-    await expect(async () => {
-      if (await tokenPill.isVisible()) {
-        await expect(
-          tokenPill,
-          `"${ariaLabel}" token pill shows "${value}"`,
-        ).toHaveText(value, { timeout: 1000 });
-      } else {
-        await expect(input, `"${ariaLabel}" input has value "${value}"`).toHaveValue(
-          value,
-          { timeout: 1000 },
-        );
-      }
-    }).toPass({ timeout: 15000 });
+    // The field is a parameter, so its component can't be built in the constructor
+    const field = new TokenFieldComponent(
+      this.page,
+      this.page.getByLabel(ariaLabel, { exact: true }),
+      ariaLabel,
+    );
+    await field.checkValue(value);
   }
 
   /**
@@ -2299,22 +2283,6 @@ exports.DesignPanelPage = class DesignPanelPage extends BasePage {
 
   async checkYAxis(value) {
     await this.checkTokenField('Y axis', value);
-  }
-
-  /**
-   * Checks the value of the Width field (or its applied token).
-   * @param {string} value Expected width in px.
-   */
-  async checkSizeWidth(value) {
-    await this.checkTokenField('Width', value);
-  }
-
-  /**
-   * Checks the value of the Height field (or its applied token).
-   * @param {string} value Expected height in px.
-   */
-  async checkSizeHeight(value) {
-    await this.checkTokenField('Height', value);
   }
 
   async clickOnFlexElementWidth100Btn() {

@@ -1,4 +1,5 @@
 import { BaseComponent } from '@pages/base-component';
+import { TokenFieldComponent } from '@pages/components/token-field-component';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /** A position in the X axis / Y axis fields (relative to the parent board, if any). */
@@ -11,11 +12,39 @@ export type LayerPosition = { x: number; y: number };
 export class MeasuresSectionComponent extends BaseComponent {
   readonly xAxisInput: Locator;
   readonly yAxisInput: Locator;
+  readonly widthField: TokenFieldComponent;
+  readonly heightField: TokenFieldComponent;
 
   constructor(page: Page, root: Locator) {
     super(page, root);
     this.xAxisInput = root.getByRole('textbox', { name: 'X axis', exact: true });
     this.yAxisInput = root.getByRole('textbox', { name: 'Y axis', exact: true });
+    this.widthField = new TokenFieldComponent(
+      page,
+      root.getByLabel('Width', { exact: true }),
+      'Width',
+    );
+    this.heightField = new TokenFieldComponent(
+      page,
+      root.getByLabel('Height', { exact: true }),
+      'Height',
+    );
+  }
+
+  /**
+   * Checks the value of the Width field (or its applied token).
+   * @param value Expected width in px, or the token name.
+   */
+  async checkSizeWidth(value: string) {
+    await this.widthField.checkValue(value);
+  }
+
+  /**
+   * Checks the value of the Height field (or its applied token).
+   * @param value Expected height in px, or the token name.
+   */
+  async checkSizeHeight(value: string) {
+    await this.heightField.checkValue(value);
   }
 
   /**

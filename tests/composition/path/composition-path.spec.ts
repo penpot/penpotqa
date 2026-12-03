@@ -58,7 +58,7 @@ async function drawThreeNodes(
 
 pathTest(
   qase([487], 'Create Path (Toolbar) - closed'),
-  async ({ mainPage, pathEditorPage, layers, designPanelPage }) => {
+  async ({ mainPage, workspacePage, pathEditorPage, layers }) => {
     const { overlayComp } = pathEditorPage;
     const [first, second, third] = await drawThreeNodes(
       pathEditorPage,
@@ -87,8 +87,8 @@ pathTest(
     await pathTest.step('Check the selection of the new path', async () => {
       await layers.selectLayer('Path');
       await mainPage.waitForResizeHandlerVisible();
-      await designPanelPage.checkSizeWidth('700');
-      await designPanelPage.checkSizeHeight('500');
+      await workspacePage.rightSidebar.design.measures.checkSizeWidth('700');
+      await workspacePage.rightSidebar.design.measures.checkSizeHeight('500');
       await expect(mainPage.viewport).toHaveScreenshot('path-closed.png', {
         mask: mainPage.maskViewport(),
       });

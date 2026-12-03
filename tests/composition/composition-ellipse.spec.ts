@@ -34,8 +34,8 @@ demoAccountFileTest(
       await mainPage.waitForChangeIsSaved();
       await mainPage.isCreatedLayerVisible();
       await layersPanelPage.isLayerNameDisplayed('Ellipse');
-      await designPanelPage.checkSizeWidth('100');
-      await designPanelPage.checkSizeHeight('100');
+      await workspacePage.rightSidebar.design.measures.checkSizeWidth('100');
+      await workspacePage.rightSidebar.design.measures.checkSizeHeight('100');
     });
   },
 );
@@ -53,8 +53,8 @@ demoAccountFileTest(
       await mainPage.waitForChangeIsSaved();
       await mainPage.isCreatedLayerVisible();
       await layersPanelPage.isLayerNameDisplayed('Ellipse');
-      await designPanelPage.checkSizeWidth('100');
-      await designPanelPage.checkSizeHeight('100');
+      await workspacePage.rightSidebar.design.measures.checkSizeWidth('100');
+      await workspacePage.rightSidebar.design.measures.checkSizeHeight('100');
       await expect(mainPage.viewport).toHaveScreenshot('ellipse.png', {
         mask: mainPage.maskViewport(),
       });

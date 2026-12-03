@@ -29,7 +29,7 @@ exportTest(
 
       await exportTest.step(`Export "${layer}" as SVG`, async () => {
         await layersPanelPage.clickLayerOnLayersTab(layer);
-        await layersPanelPage.isLayerWithNameSelected(layer);
+        await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(layer);
         await exportSection.addExportWithFormat(ExportFormat.SVG);
         const { download } = await exportSection.exportElement();
         await exportedSvgPage.open(download);
