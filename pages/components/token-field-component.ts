@@ -31,10 +31,7 @@ export class TokenFieldComponent extends BaseComponent {
    * @param value Expected token name or numeric value.
    */
   async checkValue(value: string) {
-    await expect(
-      this.tokenPill.or(this.input).first(),
-      `"${this.label}" field (token pill or input) is visible`,
-    ).toBeVisible();
+    await expect(this.root, `"${this.label}" field is visible`).toBeVisible();
 
     // Right after a token is applied the input still shows for a moment before the pill
     await expect(async () => {
