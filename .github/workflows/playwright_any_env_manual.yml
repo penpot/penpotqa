@@ -25,10 +25,6 @@ on:
         required: true
         type: string
         default: '1'
-  # TEMPORARY: checks the action from this branch, since manual workflows only
-  # appear in the Actions tab once they're on main. Remove before merging.
-  push:
-    branches: [lugarbos/feature/dev-branch-e2e]
 
 permissions:
   contents: read
@@ -49,7 +45,7 @@ jobs:
         with:
           base-url: ${{ inputs.base_url || secrets.BASE_URL }}
           url-label: ${{ inputs.base_url || 'PRE' }}
-          tests: ${{ github.event_name == 'push' && 'tests/login-signup' || inputs.tests }}
+          tests: ${{ inputs.tests }}
           grep: ${{ inputs.grep }}
           repeat-each: ${{ inputs.repeat_each || '1' }}
           artifact-name: penpotqa-report-${{ github.run_id }}
