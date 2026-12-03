@@ -22,7 +22,9 @@ exportTest(
 
     await exportTest.step('Export "Masked" as SVG', async () => {
       await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Masked);
-      await layersPanelPage.isLayerWithNameSelected(ExporterLayer.Masked);
+      await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+        ExporterLayer.Masked,
+      );
       await exportSection.addExportWithFormat(ExportFormat.SVG);
       const { download } = await exportSection.exportElement();
       await exportedSvgPage.open(download);
@@ -52,7 +54,9 @@ exportTest(
 
     await exportTest.step('Export "Soft mask" as SVG', async () => {
       await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.SoftMask);
-      await layersPanelPage.isLayerWithNameSelected(ExporterLayer.SoftMask);
+      await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+        ExporterLayer.SoftMask,
+      );
       await exportSection.addExportWithFormat(ExportFormat.SVG);
       const { download } = await exportSection.exportElement();
       await exportedSvgPage.open(download);
@@ -77,7 +81,9 @@ exportTest(
 
     await exportTest.step('Export "Masked shadow" as SVG', async () => {
       await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.MaskedShadow);
-      await layersPanelPage.isLayerWithNameSelected(ExporterLayer.MaskedShadow);
+      await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+        ExporterLayer.MaskedShadow,
+      );
       await exportSection.addExportWithFormat(ExportFormat.SVG);
       const { download } = await exportSection.exportElement();
       await exportedSvgPage.open(download);
