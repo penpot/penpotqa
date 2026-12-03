@@ -1,14 +1,17 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
+import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 let layersPanelPage: LayersPanelPage;
 let designPanelPage: DesignPanelPage;
+let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
   designPanelPage = new DesignPanelPage(page);
+  workspacePage = new WorkspacePage(page);
   layersPanelPage = new LayersPanelPage(page);
   await mainPage.createDefaultRectangleByCoordinates(200, 300);
   await layersPanelPage.renameLayerViaRightClick('Rectangle', 'Rectangle1');
@@ -75,7 +78,7 @@ demoAccountFileTest(
     await layersPanelPage.restoreVariantViaRightClick();
 
     await layersPanelPage.checkVariantLayerCount(2);
-    await layersPanelPage.isLayerWithNameSelected('Value 1');
+    await workspacePage.leftSidebar.layers.isLayerWithNameSelected('Value 1');
   },
 );
 
@@ -108,7 +111,9 @@ demoAccountFileTest(
     await mainPage.waitForChangeIsSaved();
     await mainPage.pressPasteShortcut();
     await layersPanelPage.checkVariantLayerCount(1);
-    await layersPanelPage.isLayerWithNameSelected('Rectangle1 / Value 2');
+    await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+      'Rectangle1 / Value 2',
+    );
   },
 );
 
@@ -126,7 +131,9 @@ demoAccountFileTest(
     );
 
     await layersPanelPage.isVariantLayerVisible(false);
-    await layersPanelPage.isLayerWithNameSelected('Rectangle1 / Value 2');
+    await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+      'Rectangle1 / Value 2',
+    );
   },
 );
 
@@ -135,14 +142,14 @@ demoAccountFileTest(
   async ({ mainPage }) => {
     await mainPage.pressHideShowRulersShortcut();
     await mainPage.clickOnVariantsTitle('Rectangle1');
-    await layersPanelPage.isLayerWithNameSelected('Rectangle1');
+    await workspacePage.leftSidebar.layers.isLayerWithNameSelected('Rectangle1');
     await designPanelPage.isFlexElementWidth100BtnVisible(false);
     await designPanelPage.clickOnFlexElementFixWidthBtn();
     await designPanelPage.clickOnFlexElementFixHeightBtn();
     await designPanelPage.changeHeightAndWidthForLayer('500', '500');
     await mainPage.waitForChangeIsSaved();
-    await designPanelPage.checkSizeWidth('500');
-    await designPanelPage.checkSizeHeight('500');
+    await workspacePage.rightSidebar.design.measures.checkSizeWidth('500');
+    await workspacePage.rightSidebar.design.measures.checkSizeHeight('500');
     await mainPage.waitForChangeIsSaved();
     await expect(mainPage.viewport).toHaveScreenshot('variants-500x500.png', {
       mask: mainPage.maskViewport(),

@@ -11,11 +11,13 @@ let assetsPanelPage: AssetsPanelPage;
 let designPanelPage: DesignPanelPage;
 let colorPalettePage: ColorPalettePage;
 let layersPanelPage: LayersPanelPage;
+let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   assetsPanelPage = new AssetsPanelPage(page);
   colorPalettePage = new ColorPalettePage(page);
   designPanelPage = new DesignPanelPage(page);
+  workspacePage = new WorkspacePage(page);
   layersPanelPage = new LayersPanelPage(page);
 });
 
@@ -97,7 +99,6 @@ demoAccountFileTest(
     'Create variants from two components on canvas and remove one by dragging it out',
   ),
   async ({ page, mainPage }) => {
-    const workspacePage = new WorkspacePage(page);
     const first = { x: 200, y: 300 };
     const second = { x: 400, y: 300 };
 
@@ -149,7 +150,9 @@ demoAccountFileTest(
         );
         await mainPage.waitForChangeIsSaved();
         await layersPanelPage.checkVariantLayerCount(1);
-        await layersPanelPage.isLayerWithNameSelected('Rectangle / Value 1');
+        await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+          'Rectangle / Value 1',
+        );
         await layersPanelPage.isMainComponentOnLayersTabVisibleWithName(
           'Rectangle / Value 1',
         );

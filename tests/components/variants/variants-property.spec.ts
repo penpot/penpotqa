@@ -2,6 +2,7 @@ import { AssetsPanelPage } from '@pages/workspace/assets-panel-page';
 import { ColorPalettePage } from '@pages/workspace/color-palette-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
+import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { SampleData } from 'helpers/sample-data';
@@ -17,11 +18,13 @@ let assetsPanelPage: AssetsPanelPage;
 let colorPalettePage: ColorPalettePage;
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
+let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   assetsPanelPage = new AssetsPanelPage(page);
   colorPalettePage = new ColorPalettePage(page);
   designPanelPage = new DesignPanelPage(page);
+  workspacePage = new WorkspacePage(page);
   layersPanelPage = new LayersPanelPage(page);
 });
 
@@ -101,7 +104,7 @@ demoAccountFileTest.describe(() => {
     await designPanelPage.enterVariantPropertyValue('Test', 'TestValue2');
     await assetsPanelPage.waitForChangeIsSaved();
     await designPanelPage.checkVariantPropertyValue('Test', 'TestValue2');
-    await layersPanelPage.isLayerWithNameSelected(
+    await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
       'Ellipse, Green, Value 1, TestValue2',
     );
   });
@@ -264,14 +267,19 @@ demoAccountFileTest.describe(() => {
             layersPanelPage.getSelectedLayerCheckboxByName('Value 1', true),
             'Both duplicated "Value 1" variants should be selected',
           ).toHaveCount(2);
-          await layersPanelPage.isLayerWithNameSelected('Value 2', false);
+          await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+            'Value 2',
+            false,
+          );
 
           await layersPanelPage.selectLayerByName('Value 1');
           await mainPage.pressCopyShortcut();
           await mainPage.clickViewportTwice();
           await mainPage.waitForChangeIsSaved();
           await mainPage.pressPasteShortcut();
-          await layersPanelPage.isLayerWithNameSelected('Rectangle');
+          await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+            'Rectangle',
+          );
           await designPanelPage.checkVariantWarning(
             'This component has conflicting variants. Make sure each variation has a unique set of property values.',
           );
@@ -286,7 +294,9 @@ demoAccountFileTest.describe(() => {
           await mainPage.clickViewportTwice();
           await mainPage.waitForChangeIsSaved();
           await mainPage.pressPasteShortcut();
-          await layersPanelPage.isLayerWithNameSelected('Rectangle');
+          await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+            'Rectangle',
+          );
           await designPanelPage.checkVariantWarning(
             'This component has conflicting variants. Make sure each variation has a unique set of property values.',
           );
@@ -377,14 +387,16 @@ demoAccountFileTest(
       await layersPanelPage.selectFirstLayerByNameJustForVisibleChildren(
         variantName,
       );
-      await layersPanelPage.isLayerWithNameSelected(variantName);
+      await workspacePage.leftSidebar.layers.isLayerWithNameSelected(variantName);
       await designPanelPage.checkVariantPropertyValue('Property 1', variantName);
       await designPanelPage.enterVariantPropertyValue(
         'Property 1',
         newPropertyValue,
       );
       await mainPage.waitForChangeIsSaved();
-      await layersPanelPage.isLayerWithNameSelected(newPropertyValue);
+      await workspacePage.leftSidebar.layers.isLayerWithNameSelected(
+        newPropertyValue,
+      );
     }
 
     async function createVariantInstanceAndToggleSwitch() {
