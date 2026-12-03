@@ -4,6 +4,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** Fill types offered by the color picker's type dropdown. */
 export type ColorPickerFillType = 'Solid' | 'Gradient' | 'Image';
 
+/** Red, Green, Blue (0-255) and Alpha (0-100) values, as the picker's inputs show them. */
+export type RgbaColor = [red: number, green: number, blue: number, alpha: number];
+
 /**
  * Color picker opened from a color bullet; it renders outside the sidebars.
  * Most picker actions still live in ColorPalettePage and move here progressively.
@@ -54,10 +57,7 @@ export class ColorPickerComponent extends BaseComponent {
    * @param hex Expected color with '#', lowercase, e.g. '#b1b2b5'.
    * @param rgba Expected Red, Green, Blue and Alpha values, e.g. [177, 178, 181, 100].
    */
-  async checkHexAndRgbaInputsHaveValues(
-    hex: string,
-    rgba: [number, number, number, number],
-  ) {
+  async checkHexAndRgbaInputsHaveValues(hex: string, rgba: RgbaColor) {
     await expect(this.hexInput, `Picker HEX is ${hex}`).toHaveValue(hex);
     for (const [index, name] of ['Red', 'Green', 'Blue', 'Alpha'].entries()) {
       await expect(

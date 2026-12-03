@@ -54,6 +54,7 @@ pages/
       path-overlay-component.ts    # nodes/segments drawn while editing a path
       prototype-overlay-component.ts # interaction arrows drawn in the Prototype tab
       layout-overlay-component.ts  # padding handles of the selected board with flex layout
+      gradient-overlay-component.ts # stop handles on the gradient line of the selected shape's fill
     palettes/
       color-palette-component.ts
       typography-palette-component.ts

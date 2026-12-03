@@ -1,23 +1,26 @@
-import { demoAccountFileTest } from 'fixtures';
-import { ColorPalettePage } from '@pages/workspace/color-palette-page';
-import { expect } from '@playwright/test';
-import { DesignPanelPage } from '@pages/workspace/design-panel-page';
+import { type RgbaColor } from '@pages/components/color-picker-component';
 import { AssetsPanelPage } from '@pages/workspace/assets-panel-page';
-import { qase } from 'playwright-qase-reporter/playwright';
+import { ColorPalettePage } from '@pages/workspace/color-palette-page';
+import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { type CanvasPoint } from '@pages/workspace/viewport/viewport-component';
 import { WorkspacePage } from '@pages/workspace/workspace-page';
+import { expect } from '@playwright/test';
+import { demoAccountFileTest } from 'fixtures';
+import { qase } from 'playwright-qase-reporter/playwright';
 
 let colorPalettePage: ColorPalettePage;
 let designPanelPage: DesignPanelPage;
 let assetsPanelPage: AssetsPanelPage;
 let layersPanelPage: LayersPanelPage;
+let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   assetsPanelPage = new AssetsPanelPage(page);
   designPanelPage = new DesignPanelPage(page);
   colorPalettePage = new ColorPalettePage(page);
   layersPanelPage = new LayersPanelPage(page);
+  workspacePage = new WorkspacePage(page);
 });
 
 demoAccountFileTest.describe('Color Picker', () => {
@@ -78,14 +81,14 @@ demoAccountFileTest.describe('Color Picker', () => {
 
   demoAccountFileTest(
     qase([1033], 'Pick a color from shape, graphic and canvas'),
-    async ({ page, mainPage }) => {
-      const { canvas, colorPicker, leftSidebar } = new WorkspacePage(page);
+    async ({ mainPage }) => {
+      const { canvas, colorPicker, leftSidebar } = workspacePage;
       // Points of the canvas to pick from, and the color each one gives
       const targets: {
         name: string;
         point: CanvasPoint;
         hex: string;
-        rgba: [number, number, number, number];
+        rgba: RgbaColor;
       }[] = [
         {
           name: 'rectangle',
@@ -128,7 +131,7 @@ demoAccountFileTest.describe('Color Picker', () => {
 
       for (const [index, { name, point, hex, rgba }] of targets.entries()) {
         await demoAccountFileTest.step(
-          'Press I: the color picker opens with the eyedropper active',
+          `Press I to pick the ${name} color: the picker opens with the eyedropper active`,
           async () => {
             await mainPage.pressKeyboardShortcut('I');
             await colorPicker.checkColorPickerIsVisible();
@@ -303,8 +306,8 @@ demoAccountFileTest.describe('Color Picker', () => {
       [1997],
       "Delete linear gradient's stop (from gradient's line on the shape)",
     ),
-    async ({ page, mainPage }) => {
-      const { colorPicker, gradientOverlay, leftSidebar } = new WorkspacePage(page);
+    async ({ mainPage }) => {
+      const { colorPicker, gradientOverlay, leftSidebar } = workspacePage;
 
       await demoAccountFileTest.step(
         'Create a rectangle with a linear gradient fill and add a stop',
@@ -344,8 +347,7 @@ demoAccountFileTest.describe('Color Picker', () => {
       [2025, 2279],
       'Change fill from Gradient to Solid and back, and from Gradient to Image',
     ),
-    async ({ page, mainPage }) => {
-      const workspacePage = new WorkspacePage(page);
+    async ({ mainPage }) => {
       const { colorPicker } = workspacePage;
 
       await demoAccountFileTest.step(
@@ -404,8 +406,8 @@ demoAccountFileTest.describe('Color Picker', () => {
 
   demoAccountFileTest(
     qase([2010], "Reorder radial gradient's stop (from color picker's stops list)"),
-    async ({ page, mainPage }) => {
-      const { colorPicker } = new WorkspacePage(page);
+    async ({ mainPage }) => {
+      const { colorPicker } = workspacePage;
 
       await demoAccountFileTest.step('Create a text and select it', async () => {
         await mainPage.createTextLayerByCoordinates(300, 300, 'Gradient text');
