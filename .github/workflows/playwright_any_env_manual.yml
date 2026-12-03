@@ -1,9 +1,9 @@
 name: Manual Penpot Tests on any environment
 #
-# Runs the suite against any Penpot URL through the same action that dev
-# branches use (.github/actions/run-penpotqa), e.g. the hourly develop
-# environment, or PRE to check the action itself. Tests tagged @external are
-# skipped and nothing is reported to Qase.
+# Runs the suite against any public Penpot URL through the run-penpotqa action
+# (.github/actions/run-penpotqa), e.g. infra's temporary environment for a dev
+# branch, the hourly develop environment, or PRE when the URL is empty. Tests
+# tagged @external are skipped and nothing is reported to Qase.
 
 on:
   workflow_dispatch:
@@ -44,7 +44,8 @@ jobs:
         uses: ./.github/actions/run-penpotqa
         with:
           base-url: ${{ inputs.base_url || secrets.BASE_URL }}
+          url-label: ${{ inputs.base_url || 'PRE' }}
           tests: ${{ inputs.tests }}
           grep: ${{ inputs.grep }}
-          repeat-each: ${{ inputs.repeat_each }}
+          repeat-each: ${{ inputs.repeat_each || '1' }}
           artifact-name: penpotqa-report-${{ github.run_id }}

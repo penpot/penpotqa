@@ -8,7 +8,7 @@ author: 'Penpot QA Team'
 # Usage from another repository (e.g. penpot/penpot), in the same job that
 # starts the Penpot environment, so `localhost` URLs work:
 #
-#   - uses: penpot/penpotqa/.github/actions/run-penpotqa@main
+#   - uses: penpot/penpotqa/.github/actions/run-penpotqa@<tag or commit>
 #     with:
 #       base-url: http://localhost:9001
 #       tests: tests/tokens tests/components/variants   # empty = all
@@ -22,6 +22,12 @@ inputs:
   base-url:
     description: 'Penpot URL to test, e.g. http://localhost:9001'
     required: true
+  url-label:
+    description: >-
+      Shown instead of base-url in the log and the run summary, e.g. "PRE"
+      when the URL comes from a secret (empty = show base-url)
+    required: false
+    default: ''
   # No account inputs: tests create their own demo accounts through the API,
   # so the instance only needs the `enable-demo-users` flag.
   tests:
@@ -72,7 +78,7 @@ runs:
     - name: Install dependencies
       shell: bash
       working-directory: ${{ steps.root.outputs.dir }}
-      run: npm ci
+      run: npm ci --ignore-scripts
 
     - name: Get installed Playwright version
       id: playwright-version
@@ -103,16 +109,17 @@ runs:
       shell: bash
       env:
         BASE_URL: ${{ inputs.base-url }}
+        LABEL: ${{ inputs.url-label || inputs.base-url }}
       run: |
         for i in $(seq 1 30); do
           if curl -fsS -o /dev/null "${BASE_URL%/}/"; then
-            echo "✅ Penpot is up at $BASE_URL"
+            echo "✅ Penpot is up at $LABEL"
             exit 0
           fi
-          echo "⏳ Waiting for $BASE_URL ($i/30)..."
+          echo "⏳ Waiting for $LABEL ($i/30)..."
           sleep 10
         done
-        echo "❌ Penpot did not answer at $BASE_URL"
+        echo "❌ Penpot did not answer at $LABEL"
         exit 1
 
     - name: Run Playwright tests
@@ -122,6 +129,7 @@ runs:
       # so free-text values (paths, grep) can't inject shell commands.
       env:
         BASE_URL: ${{ inputs.base-url }}
+        LABEL: ${{ inputs.url-label || inputs.base-url }}
         # Only typed into forms by a few tests (e.g. sign-up negative cases);
         # the tests that register real accounts with it are @external.
         LOGIN_PWD: 'Penpotqa-temp-1234'
@@ -150,7 +158,7 @@ runs:
           ARGS+=("$p")
         done
 
-        echo "🌐 $BASE_URL"
+        echo "🌐 $LABEL"
         echo "📋 npx playwright test ${ARGS[*]}"
         npx playwright test "${ARGS[@]}"
 
@@ -160,7 +168,7 @@ runs:
       shell: bash
       working-directory: ${{ steps.root.outputs.dir }}
       env:
-        BASE_URL: ${{ inputs.base-url }}
+        LABEL: ${{ inputs.url-label || inputs.base-url }}
         TESTS: ${{ inputs.tests }}
         GREP: ${{ inputs.grep }}
         ARTIFACT: ${{ inputs.artifact-name }}
@@ -183,7 +191,7 @@ runs:
           echo "|---|---|---|---|"
           echo "| $PASSED | $FAILED | $FLAKY | $SKIPPED |"
           echo ""
-          echo "- Penpot: \`$BASE_URL\`"
+          echo "- Penpot: \`$LABEL\`"
           echo "- Tests: \`${TESTS:-all}\`${GREP:+ · grep \`$GREP\`}"
           echo "- Tests tagged \`@external\` (Gmail, SSO) were skipped."
           echo "- Download the **$ARTIFACT** artifact and open \`index.html\` for traces, videos and screenshots."
@@ -195,5 +203,5 @@ runs:
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ steps.root.outputs.dir }}/playwright-report/
-        retention-days: 14
+        retention-days: 7
         if-no-files-found: ignore
