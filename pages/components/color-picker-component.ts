@@ -4,18 +4,29 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** Fill types offered by the color picker's type dropdown. */
 export type ColorPickerFillType = 'Solid' | 'Gradient' | 'Image';
 
+/** Red, Green, Blue (0-255) and Alpha (0-100) values, as the picker's inputs show them. */
+export type RgbaColor = [red: number, green: number, blue: number, alpha: number];
+
 /**
  * Color picker opened from a color bullet; it renders outside the sidebars.
  * Most picker actions still live in ColorPalettePage and move here progressively.
  */
 export class ColorPickerComponent extends BaseComponent {
+  readonly eyedropperButton: Locator;
   readonly fillTypeDropdown: Locator;
+  readonly hexInput: Locator;
   readonly imageUploadInput: Locator;
 
   constructor(page: Page) {
     super(page, page.getByTestId('colorpicker'));
+    this.eyedropperButton = this.root.getByRole('button', {
+      name: 'Pick color from screen',
+    });
     // The type dropdown is the picker's first combobox (the Linear/Radial one comes later)
     this.fillTypeDropdown = this.root.getByRole('combobox').first();
+    this.hexInput = this.root.getByRole('textbox', {
+      name: 'Hexadecimal color value',
+    });
     this.imageUploadInput = this.root.getByLabel('uploader');
   }
 
@@ -28,6 +39,32 @@ export class ColorPickerComponent extends BaseComponent {
       this.root,
       visible ? 'Color picker is open' : 'Color picker is closed',
     ).toBeVisible({ visible });
+  }
+
+  /**
+   * Checks whether the eyedropper ("Pick color from screen") is active.
+   * @param active Expected state; default true.
+   */
+  async checkEyedropperIsActive(active = true) {
+    await expect(
+      this.eyedropperButton,
+      `Eyedropper is ${active ? 'active' : 'inactive'}`,
+    ).toHaveAttribute('aria-pressed', String(active));
+  }
+
+  /**
+   * Checks the color the picker shows in its HEX and RGBA inputs.
+   * @param hex Expected color with '#', lowercase, e.g. '#b1b2b5'.
+   * @param rgba Expected Red, Green, Blue and Alpha values, e.g. [177, 178, 181, 100].
+   */
+  async checkHexAndRgbaInputsHaveValues(hex: string, rgba: RgbaColor) {
+    await expect(this.hexInput, `Picker HEX is ${hex}`).toHaveValue(hex);
+    for (const [index, name] of ['Red', 'Green', 'Blue', 'Alpha'].entries()) {
+      await expect(
+        this.root.getByRole('spinbutton', { name }),
+        `Picker ${name} is ${rgba[index]}`,
+      ).toHaveValue(String(rgba[index]));
+    }
   }
 
   /**
@@ -110,6 +147,19 @@ export class ColorPickerComponent extends BaseComponent {
         `Gradient stop ${index + 1} is #${hex}`,
       ).toHaveValue(hex);
     }
+  }
+
+  /**
+   * Checks that a gradient stop is the selected one in the stops list (selecting it
+   * on the shape's gradient line selects it here too).
+   * @param index Position of the stop in the list, from 0.
+   */
+  async checkGradientStopIsSelected(index: number) {
+    // The selected row has no aria state, only a class
+    await expect(
+      this.getGradientStop(index),
+      `Gradient stop ${index + 1} is selected`,
+    ).toHaveClass(/is-selected/);
   }
 
   /**
