@@ -216,3 +216,9 @@ It is possible to open workflows (both passed and failed) and look through the _
 - Artifacts
 
 In _Artifacts_ section there will be a _'playwright-report.zip'_ file. It is possible to download it, extract and open _index.html_ file with the default playwright report.
+
+**12. Running the suite against a dev branch or another environment.**
+
+Penpot developers can test their branch on a temporary environment from infra without a copy of penpotqa: in _Actions_, run **Manual Penpot Tests on any environment** with the environment's URL as `base_url`, plus the folders, specs or Qase IDs to run. Tests tagged `@external` (Gmail, SSO) are always skipped and nothing is reported to Qase. The workflow uses the [`run-penpotqa`](.github/actions/run-penpotqa) action, which other workflows can call too.
+
+See the [run-penpotqa README](.github/actions/run-penpotqa/README.md) for the steps, the requirements and how to read the results. Tag any new test that needs Gmail, SSO, Stripe or the licenses manager with `@external`.

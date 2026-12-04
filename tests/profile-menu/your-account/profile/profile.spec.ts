@@ -111,6 +111,7 @@ yourAccountTest(
 
 yourAccountRegisterTest(
   qase([190], 'Change email to valid'),
+  { tag: '@external' },
   async ({ page, name, email, yourAccountPage, loginPage, dashboardPage }) => {
     await yourAccountRegisterTest.slow();
     const newEmail = `${process.env.GMAIL_NAME}+${random().concat(

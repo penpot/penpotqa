@@ -1,0 +1,79 @@
+name: Manual Penpot Tests on any environment
+#
+# Runs the suite against any public Penpot URL through the run-penpotqa action
+# (.github/actions/run-penpotqa), e.g. infra's temporary environment for a dev
+# branch or the hourly develop environment. The URL is required. Tests
+# tagged @external are skipped and nothing is reported to Qase.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Penpot URL to test, e.g. the temporary environment of your branch'
+        required: true
+        type: string
+      tests:
+        description: 'Space-separated folders/specs, e.g. "tests/tokens tests/login-signup/login.spec.ts" (empty = all)'
+        required: false
+        type: string
+      grep:
+        description: 'Title regex filter (optional), e.g. "2204|2205"'
+        required: false
+        type: string
+      repeat_each:
+        description: 'Run each test N times'
+        required: true
+        type: string
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  tests_chromium:
+    environment: PRE # the AWS keys that upload the report
+    timeout-minutes: 280
+    runs-on: ubuntu-24.04
+    env:
+      TZ: Europe/Madrid
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Run Penpot QA suite
+        uses: ./.github/actions/run-penpotqa
+        with:
+          base-url: ${{ inputs.base_url }}
+          tests: ${{ inputs.tests }}
+          grep: ${{ inputs.grep }}
+          repeat-each: ${{ inputs.repeat_each || '1' }}
+          artifact-name: penpotqa-report-${{ github.run_id }}
+
+      - name: Configure AWS credentials
+        if: always()
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      # Served over HTTPS, the report opens in the browser with traces and
+      # videos, no download needed. Not added to the shared reports index.
+      # The bucket deletes every object after 10 days.
+      - name: Upload report and print its link
+        if: always()
+        run: |
+          if [ ! -f playwright-report/index.html ]; then
+            echo "No report to upload (the tests didn't start)."
+            exit 0
+          fi
+          DIR="any-env/run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          aws s3 sync playwright-report/ "s3://kaleidos-qa-reports/$DIR/" --only-show-errors
+          URL="https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$DIR/index.html"
+          echo "🔗 Report: $URL"
+          {
+            echo ""
+            echo "### 🔗 [Open the report]($URL)"
+            echo ""
+            echo "Opens in the browser, with traces and videos."
+          } >> "$GITHUB_STEP_SUMMARY"
