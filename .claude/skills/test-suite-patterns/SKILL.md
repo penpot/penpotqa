@@ -88,6 +88,16 @@ featureTest('...', async ({ orgPage, adminConsolePage }) => {
 Playwright fixtures are lazy — a test that destructures only `orgPage` never
 pays for instantiating `adminConsolePage`.
 
+**Workspace handles are shared, not redefined.** `demoAccountFileTest`
+already provides `workspacePage` and its region handles (`layers`, `assets`,
+`toolbar`, `canvas`, `designTab`, `prototypeTab`, `inspectTab`), all from one
+`WorkspacePage`. A feature fixture that extends it (`layoutTest`, `pathTest`,
+`exportTest`, `prototypeTest`…) adds only what is specific to its feature
+(`layoutOverlay`, `pathEditorPage`, `exportedSvgPage`…) and never redefines
+those names; a second `WorkspacePage` would split the state between two
+instances. Fixtures stop at the panel or tab level: no section fixtures
+(`stroke`, `measures`, `layoutContainer`…); specs use `designTab.<section>`.
+
 ## 3. Two-account tests: sibling fixtures, not one extending the other
 
 For a test needing two simultaneously logged-in accounts, model them as two

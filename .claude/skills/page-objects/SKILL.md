@@ -159,21 +159,32 @@ copy the real locators from the legacy page object and only re-root them.
 
 ## Using it from a spec
 
-Tests instantiate the page, never individual panels, and the call reads like
-the UI path:
+Specs on `demoAccountFileTest` (or a fixture that extends it) take the
+workspace regions as fixtures, all from one `workspacePage`: `layers`,
+`assets`, `toolbar`, `canvas`, `designTab`, `prototypeTab` and `inspectTab`.
+Fixtures stop at the panel or tab level; sections are reached through their
+tab, so the call still reads like the UI path:
 
 ```ts
-demoAccountFileTest(qase([1234], 'Add fill to rectangle'), async ({ page }) => {
-  const workspace = new WorkspacePage(page);
-  await workspace.toolbar.drawRectangle();
-  await workspace.leftSidebar.layers.selectByName('Rectangle');
-  await workspace.rightSidebar.design.fill.addFill();
-  await workspace.rightSidebar.design.fill.checkFillCount(1);
-});
+demoAccountFileTest(
+  qase([1234], 'Add fill to rectangle'),
+  async ({ toolbar, layers, designTab }) => {
+    await toolbar.drawRectangle();
+    await layers.selectLayer('Rectangle');
+    await designTab.fill.addFill();
+    await designTab.fill.checkFillCount(1);
+  },
+);
 ```
 
-If a feature area uses fixtures, expose `workspacePage` as a fixture instead
-(the `test-suite-patterns` skill, "Fixture composition").
+Anything else (the context menu, modals, overlays) comes from the
+`workspacePage` fixture: `workspacePage.contextMenu.clickItem('Delete')`.
+Never add a fixture per section (`stroke`, `measures`, `export`…) or build
+another `WorkspacePage` in the spec.
+
+Specs on a fixture without a file open (e.g. `demoAccountApiFixture`, which
+opens one later) build the page themselves: `new WorkspacePage(page)` at file
+scope, set in `beforeEach` (the `spec-conventions` skill, §2).
 
 ## Where things go
 
