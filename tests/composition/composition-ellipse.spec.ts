@@ -17,7 +17,7 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
   layersPanelPage = new LayersPanelPage(page);
   designPanelPage = new DesignPanelPage(page);
   workspacePage = new WorkspacePage(page);
-  blur = workspacePage.rightSidebar.design.blur;
+  blur = workspacePage.rightSidebar.designTab.blur;
   layers = workspacePage.leftSidebar.layers;
 });
 
@@ -34,8 +34,8 @@ demoAccountFileTest(
       await mainPage.waitForChangeIsSaved();
       await mainPage.isCreatedLayerVisible();
       await layersPanelPage.isLayerNameDisplayed('Ellipse');
-      await workspacePage.rightSidebar.design.measures.checkSizeWidth('100');
-      await workspacePage.rightSidebar.design.measures.checkSizeHeight('100');
+      await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('100');
+      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('100');
     });
   },
 );
@@ -53,8 +53,8 @@ demoAccountFileTest(
       await mainPage.waitForChangeIsSaved();
       await mainPage.isCreatedLayerVisible();
       await layersPanelPage.isLayerNameDisplayed('Ellipse');
-      await workspacePage.rightSidebar.design.measures.checkSizeWidth('100');
-      await workspacePage.rightSidebar.design.measures.checkSizeHeight('100');
+      await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('100');
+      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('100');
       await expect(mainPage.viewport).toHaveScreenshot('ellipse.png', {
         mask: mainPage.maskViewport(),
       });
@@ -272,7 +272,7 @@ demoAccountFileTest.describe(() => {
   demoAccountFileTest(
     qase([342], 'Export ellipse with different sizes (PNG), Suffix is provided'),
     async ({ mainPage }) => {
-      const { export: exportSection } = workspacePage.rightSidebar.design;
+      const { export: exportSection } = workspacePage.rightSidebar.designTab;
 
       await demoAccountFileTest.step('Select ellipse', async () => {
         await layers.selectLayer('Ellipse');
@@ -412,7 +412,7 @@ demoAccountFileTest(
 demoAccountFileTest(
   qase([350], 'Export multiple ellipses'),
   async ({ mainPage }) => {
-    const { export: exportSection } = workspacePage.rightSidebar.design;
+    const { export: exportSection } = workspacePage.rightSidebar.designTab;
 
     for (const [index, x] of [200, 400, 600, 800].entries()) {
       await demoAccountFileTest.step('Create an ellipse', async () => {

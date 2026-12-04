@@ -22,12 +22,12 @@ type AccountPageFixtures = {
   yourAccountPage: YourAccountPage;
   loginPage: LoginPage;
   teamPage: TeamPage;
-  workspacePage: WorkspacePage;
 };
 
 type DashboardPageFixtures = {
   dashboardPage: DashboardPage;
   mainPage: MainPage;
+  workspacePage: WorkspacePage;
 };
 
 type PageFixtures<T extends object> = Fixtures<
@@ -42,14 +42,14 @@ const accountPages: PageFixtures<AccountPageFixtures> = {
   yourAccountPage: async ({ page }, use) => use(new YourAccountPage(page)),
   loginPage: async ({ page }, use) => use(new LoginPage(page)),
   teamPage: async ({ page }, use) => use(new TeamPage(page)),
-  workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
 };
 
-// Kept apart from `accountPages`: demoAccountFileTest already defines both, and
-// its `mainPage` is an auto fixture that opens the file.
+// Kept apart from `accountPages`: demoAccountFileTest already defines all three,
+// and its `mainPage` is an auto fixture that opens the file.
 const dashboardPages: PageFixtures<DashboardPageFixtures> = {
   dashboardPage: async ({ page }, use) => use(new DashboardPage(page)),
   mainPage: async ({ page }, use) => use(new MainPage(page)),
+  workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
 };
 
 // Fresh demo account (via the API) on its dashboard, plus the page objects

@@ -34,7 +34,7 @@ demoAccountFileTest.use({ penpotFile: TEST_FILE });
 demoAccountFileTest.beforeEach(async ({ page }) => {
   layersPanelPage = new LayersPanelPage(page);
   designPanelPage = new DesignPanelPage(page);
-  strokeSection = new WorkspacePage(page).rightSidebar.design.stroke;
+  strokeSection = new WorkspacePage(page).rightSidebar.designTab.stroke;
   tokensPage = new TokensPage(page);
 });
 

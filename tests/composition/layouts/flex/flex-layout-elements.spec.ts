@@ -25,20 +25,20 @@ layoutTest.describe('Rectangle selected inside a flex board', () => {
 
   layoutTest(
     qase([627], 'Flex elements change - alignment'),
-    async ({ mainPage, layoutItem }) => {
+    async ({ mainPage, designTab }) => {
       await layoutTest.step('Change flex element alignment to Center', async () => {
-        await layoutItem.changeAlignSelf(AlignSelf.Center);
+        await designTab.layoutItem.changeAlignSelf(AlignSelf.Center);
         await mainPage.waitForChangeIsSaved();
-        await layoutItem.checkAlignSelf(AlignSelf.Center);
+        await designTab.layoutItem.checkAlignSelf(AlignSelf.Center);
         await expect(mainPage.viewport).toHaveScreenshot(
           'flex-element-align-center.png',
           { mask: mainPage.maskViewport() },
         );
       });
       await layoutTest.step('Change flex element alignment to End', async () => {
-        await layoutItem.changeAlignSelf(AlignSelf.End);
+        await designTab.layoutItem.changeAlignSelf(AlignSelf.End);
         await mainPage.waitForChangeIsSaved();
-        await layoutItem.checkAlignSelf(AlignSelf.End);
+        await designTab.layoutItem.checkAlignSelf(AlignSelf.End);
         await expect(mainPage.viewport).toHaveScreenshot(
           'flex-element-align-end.png',
           {
@@ -47,9 +47,9 @@ layoutTest.describe('Rectangle selected inside a flex board', () => {
         );
       });
       await layoutTest.step('Change flex element alignment to Start', async () => {
-        await layoutItem.changeAlignSelf(AlignSelf.Start);
+        await designTab.layoutItem.changeAlignSelf(AlignSelf.Start);
         await mainPage.waitForChangeIsSaved();
-        await layoutItem.checkAlignSelf(AlignSelf.Start);
+        await designTab.layoutItem.checkAlignSelf(AlignSelf.Start);
         await expect(mainPage.viewport).toHaveScreenshot(
           'flex-element-align-start.png',
           { mask: mainPage.maskViewport() },
@@ -60,34 +60,34 @@ layoutTest.describe('Rectangle selected inside a flex board', () => {
 
   layoutTest(
     qase([628], 'Flex elements - change margin (single)'),
-    async ({ mainPage, layoutItem }) => {
+    async ({ mainPage, designTab }) => {
       await layoutTest.step('Set flex element margin Vertical to 10', async () => {
-        await layoutItem.changeMargin(ElementMargin.Vertical, '10');
+        await designTab.layoutItem.changeMargin(ElementMargin.Vertical, '10');
         await mainPage.waitForChangeIsSaved();
-        await layoutItem.checkMargin(ElementMargin.Vertical, '10');
+        await designTab.layoutItem.checkMargin(ElementMargin.Vertical, '10');
       });
       await layoutTest.step('Set flex element margin Horizontal to 25', async () => {
-        await layoutItem.changeMargin(ElementMargin.Horizontal, '25');
+        await designTab.layoutItem.changeMargin(ElementMargin.Horizontal, '25');
         await mainPage.waitForChangeIsSaved();
-        await layoutItem.checkMargin(ElementMargin.Horizontal, '25');
+        await designTab.layoutItem.checkMargin(ElementMargin.Horizontal, '25');
         await expect(mainPage.viewport).toHaveScreenshot(
           'flex-element-margin-10-25.png',
           { mask: mainPage.maskViewport() },
         );
       });
       await layoutTest.step('Set flex element margin Vertical to 0', async () => {
-        await layoutItem.changeMargin(ElementMargin.Vertical, '0');
+        await designTab.layoutItem.changeMargin(ElementMargin.Vertical, '0');
         await mainPage.waitForChangeIsSaved();
-        await layoutItem.checkMargin(ElementMargin.Vertical, '0');
+        await designTab.layoutItem.checkMargin(ElementMargin.Vertical, '0');
         await expect(mainPage.viewport).toHaveScreenshot(
           'flex-element-margin-vert-0.png',
           { mask: mainPage.maskViewport() },
         );
       });
       await layoutTest.step('Set flex element margin Horizontal to 0', async () => {
-        await layoutItem.changeMargin(ElementMargin.Horizontal, '0');
+        await designTab.layoutItem.changeMargin(ElementMargin.Horizontal, '0');
         await mainPage.waitForChangeIsSaved();
-        await layoutItem.checkMargin(ElementMargin.Horizontal, '0');
+        await designTab.layoutItem.checkMargin(ElementMargin.Horizontal, '0');
         await expect(mainPage.viewport).toHaveScreenshot(
           'flex-element-margin-horizontal-0.png',
           { mask: mainPage.maskViewport() },
@@ -223,13 +223,15 @@ layoutTest.describe('Flex board with a rectangle and an ellipse', () => {
 
   layoutTest(
     qase([624], 'Flex elements - change sizing'),
-    async ({ mainPage, workspacePage, designPanelPage, layoutItem }) => {
+    async ({ mainPage, designPanelPage, designTab, canvas }) => {
       layoutTest.slow();
       await layoutTest.step(
         'Click "Fit content (Horizontal)" → the board width fits the shapes',
         async () => {
-          await layoutItem.changeSizing(ItemSizing.FitContentHorizontal);
-          await layoutItem.checkSizingIsSelected(ItemSizing.FitContentHorizontal);
+          await designTab.layoutItem.changeSizing(ItemSizing.FitContentHorizontal);
+          await designTab.layoutItem.checkSizingIsSelected(
+            ItemSizing.FitContentHorizontal,
+          );
           await designPanelPage.isWidthValue(200);
         },
       );
@@ -237,8 +239,10 @@ layoutTest.describe('Flex board with a rectangle and an ellipse', () => {
       await layoutTest.step(
         'Click "Fit content (Vertical)" → the board height fits the shapes',
         async () => {
-          await layoutItem.changeSizing(ItemSizing.FitContentVertical);
-          await layoutItem.checkSizingIsSelected(ItemSizing.FitContentVertical);
+          await designTab.layoutItem.changeSizing(ItemSizing.FitContentVertical);
+          await designTab.layoutItem.checkSizingIsSelected(
+            ItemSizing.FitContentVertical,
+          );
           await designPanelPage.isHeightValue(100);
           await expect(mainPage.viewport).toHaveScreenshot(
             'flex-board-fit-content.png',
@@ -250,9 +254,9 @@ layoutTest.describe('Flex board with a rectangle and an ellipse', () => {
       await layoutTest.step(
         'Drag the right border of the board 100 px right → the board is wider and "Fix width" is selected',
         async () => {
-          await workspacePage.canvas.dragSelectionSide('right', 100);
+          await canvas.dragSelectionSide('right', 100);
           await designPanelPage.isWidthValue(300);
-          await layoutItem.checkSizingIsSelected(
+          await designTab.layoutItem.checkSizingIsSelected(
             ItemSizing.FixWidth,
             ItemSizing.FitContentVertical,
           );
@@ -262,9 +266,9 @@ layoutTest.describe('Flex board with a rectangle and an ellipse', () => {
       await layoutTest.step(
         'Drag the bottom border of the board 100 px down → the board is taller and "Fix height" is selected',
         async () => {
-          await workspacePage.canvas.dragSelectionSide('bottom', 100);
+          await canvas.dragSelectionSide('bottom', 100);
           await designPanelPage.isHeightValue(200);
-          await layoutItem.checkSizingIsSelected(
+          await designTab.layoutItem.checkSizingIsSelected(
             ItemSizing.FixWidth,
             ItemSizing.FixHeight,
           );

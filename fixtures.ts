@@ -1,5 +1,12 @@
 import { DashboardPage } from '@pages/dashboard/dashboard-page';
+import { AssetsPanelComponent } from '@pages/workspace/left-sidebar/assets/assets-panel-component';
+import { LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
 import { MainPage } from '@pages/workspace/main-page';
+import { DesignTabComponent } from '@pages/workspace/right-sidebar/design-tab/design-tab-component';
+import { InspectTabComponent } from '@pages/workspace/right-sidebar/inspect-tab-component';
+import { PrototypeTabComponent } from '@pages/workspace/right-sidebar/prototype-tab/prototype-tab-component';
+import { ToolbarComponent } from '@pages/workspace/toolbar/toolbar-component';
+import { ViewportComponent } from '@pages/workspace/viewport/viewport-component';
 import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { type Page, test } from '@playwright/test';
 import { createDemoUser } from 'helpers/accounts/create-demo-user';
@@ -94,6 +101,20 @@ type DemoWorkspaceFixtures = {
   secondUserPage: Page;
 };
 
+// Handles to the open file's workspace, all from one `workspacePage`. They stop
+// at the panel or tab level: sections are reached through their tab
+// (`designTab.stroke`), never as fixtures of their own.
+type WorkspaceFixtures = {
+  workspacePage: WorkspacePage;
+  layers: LayersPanelComponent;
+  assets: AssetsPanelComponent;
+  toolbar: ToolbarComponent;
+  canvas: ViewportComponent;
+  designTab: DesignTabComponent;
+  prototypeTab: PrototypeTabComponent;
+  inspectTab: InspectTabComponent;
+};
+
 type DemoWorkspaceOptions = DemoRendererOptions & {
   penpotFile: string | undefined;
   inNewTeam: boolean;
@@ -110,8 +131,11 @@ type DemoWorkspaceOptions = DemoRendererOptions & {
 // Set `renderer` to start on the classic renderer (`svg`) or Penpot's default.
 // `secondUserPage` is another demo account in its own browser context, on its
 // dashboard (e.g. to open a share link as another user); only created when used.
+// `workspacePage` and its region handles (`layers`, `assets`, `toolbar`, `canvas`,
+// `designTab`, `prototypeTab`, `inspectTab`) drive the open file; feature
+// fixtures that extend this one must not redefine them.
 export const demoAccountFileTest = test.extend<
-  DemoWorkspaceFixtures & DemoWorkspaceOptions
+  DemoWorkspaceFixtures & WorkspaceFixtures & DemoWorkspaceOptions
 >({
   renderer: ['wasm', { option: true }],
   penpotFile: [undefined, { option: true }],
@@ -139,6 +163,17 @@ export const demoAccountFileTest = test.extend<
     },
     { auto: true },
   ],
+  workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
+  layers: async ({ workspacePage }, use) => use(workspacePage.leftSidebar.layers),
+  assets: async ({ workspacePage }, use) => use(workspacePage.leftSidebar.assets),
+  toolbar: async ({ workspacePage }, use) => use(workspacePage.toolbar),
+  canvas: async ({ workspacePage }, use) => use(workspacePage.canvas),
+  designTab: async ({ workspacePage }, use) =>
+    use(workspacePage.rightSidebar.designTab),
+  prototypeTab: async ({ workspacePage }, use) =>
+    use(workspacePage.rightSidebar.prototypeTab),
+  inspectTab: async ({ workspacePage }, use) =>
+    use(workspacePage.rightSidebar.inspectTab),
 });
 
 type DemoTeamWithInviteeFixtures = {

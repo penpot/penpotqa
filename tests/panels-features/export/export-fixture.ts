@@ -2,7 +2,6 @@ import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { ExportedSvgPage } from '@pages/workspace/exported-svg-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { PagesPanelPage } from '@pages/workspace/panels-features/pages-panel-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import {
   EXPORTER_FILE,
   ExporterPage,
@@ -13,7 +12,6 @@ import { demoAccountFileTest } from 'fixtures';
 type ExportFixtures = {
   /** Option: page of the helper file the test starts on. */
   exporterPage: ExporterPageName;
-  workspacePage: WorkspacePage;
   designPanelPage: DesignPanelPage;
   layersPanelPage: LayersPanelPage;
   pagesPanelPage: PagesPanelPage;
@@ -30,7 +28,6 @@ type ExportFixtures = {
 export const exportTest = demoAccountFileTest.extend<ExportFixtures>({
   penpotFile: EXPORTER_FILE,
   exporterPage: [ExporterPage.Boards, { option: true }],
-  workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
   designPanelPage: async ({ page }, use) => use(new DesignPanelPage(page)),
   layersPanelPage: async ({ page }, use) => use(new LayersPanelPage(page)),
   pagesPanelPage: async ({ page }, use) => use(new PagesPanelPage(page)),

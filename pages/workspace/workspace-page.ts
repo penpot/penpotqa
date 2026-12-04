@@ -197,7 +197,7 @@ export class WorkspacePage extends BasePage {
   async checkLayerPositions(positions: Record<string, LayerPosition>) {
     for (const [name, position] of Object.entries(positions)) {
       await this.leftSidebar.layers.selectLayer(name);
-      await this.rightSidebar.design.measures.checkPosition(position);
+      await this.rightSidebar.designTab.measures.checkPosition(position);
     }
   }
 
@@ -218,7 +218,7 @@ export class WorkspacePage extends BasePage {
    * @param ranges Ranges by character offset with their expected styles.
    */
   async checkTextRangeStyles(ranges: TextRangeStyle[]) {
-    const { text, fill } = this.rightSidebar.design;
+    const { text, fill } = this.rightSidebar.designTab;
     // Opening the decoration options takes the focus, so it's done before editing
     await text.openOptions();
     await this.clickOnEnter();

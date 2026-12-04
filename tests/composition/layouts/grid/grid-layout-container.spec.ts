@@ -130,7 +130,7 @@ layoutTest.describe('Grid board with components and shapes', () => {
       [1693, 1716, 1744],
       'Create a board with Grid Layout - row gap, Check Gap info on inspect tab,  Check inspect section',
     ),
-    async ({ mainPage, inspect, designPanelPage, inspectPanelPage }) => {
+    async ({ mainPage, inspectTab, designPanelPage, inspectPanelPage }) => {
       await layoutTest.step(
         '(1693) Set row gap in grid edit mode and verify canvas',
         async () => {
@@ -153,20 +153,20 @@ layoutTest.describe('Grid board with components and shapes', () => {
         async () => {
           await inspectPanelPage.openInspectTab();
           await inspectPanelPage.openComputedTab();
-          await inspect.checkLayoutProperty('Row gap', '50px');
+          await inspectTab.checkLayoutProperty('Row gap', '50px');
         },
       );
 
       await layoutTest.step(
         '(1744) Verify grid board information on inspect tab',
         async () => {
-          await inspect.checkLayoutProperty('Display', 'grid');
-          await inspect.checkLayoutProperty('Grid template rows', '1fr 1fr');
-          await inspect.checkLayoutProperty('Grid template columns', '1fr 1fr');
-          await inspect.checkLayoutProperty('Align items', 'start');
-          await inspect.checkLayoutProperty('Align content', 'stretch');
-          await inspect.checkLayoutProperty('Justify items', 'start');
-          await inspect.checkLayoutProperty('Justify content', 'stretch');
+          await inspectTab.checkLayoutProperty('Display', 'grid');
+          await inspectTab.checkLayoutProperty('Grid template rows', '1fr 1fr');
+          await inspectTab.checkLayoutProperty('Grid template columns', '1fr 1fr');
+          await inspectTab.checkLayoutProperty('Align items', 'start');
+          await inspectTab.checkLayoutProperty('Align content', 'stretch');
+          await inspectTab.checkLayoutProperty('Justify items', 'start');
+          await inspectTab.checkLayoutProperty('Justify content', 'stretch');
         },
       );
     },
@@ -177,7 +177,7 @@ layoutTest.describe('Grid board with components and shapes', () => {
       [1695],
       'Create a board with Grid Layout - check edit mode, change columns and rows',
     ),
-    async ({ mainPage, design, designPanelPage }) => {
+    async ({ mainPage, designTab, designPanelPage }) => {
       await layoutTest.step(
         'Open grid edit mode and add a row and column',
         async () => {
@@ -186,7 +186,7 @@ layoutTest.describe('Grid board with components and shapes', () => {
           await mainPage.addRowGridLayoutBtnClick();
           await mainPage.addColumnGridLayoutBtnClick();
           await mainPage.waitForChangeIsSaved();
-          await design.checkGridEditModePanel(
+          await designTab.checkGridEditModePanel(
             ['1fr', '1fr', '1fr'],
             ['1fr', '1fr', '1fr'],
           );

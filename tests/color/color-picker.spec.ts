@@ -388,7 +388,7 @@ demoAccountFileTest.describe('Color Picker', () => {
           await colorPicker.selectFillType('Image');
           await colorPicker.uploadImage('images/images.png');
           await mainPage.waitForChangeIsSaved();
-          await workspacePage.rightSidebar.design.fill.checkImageFillIsVisible(
+          await workspacePage.rightSidebar.designTab.fill.checkImageFillIsVisible(
             'images.png',
           );
           // Deselect, so the picker and the handles aren't in the snapshot

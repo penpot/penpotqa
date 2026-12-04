@@ -70,7 +70,7 @@ demoAccountFileTest.describe('Numeric inputs', () => {
             );
 
             await demoAccountFileTest.step('Check applied token', async () => {
-              await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+              await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
                 tokenValue,
               );
             });
@@ -99,7 +99,7 @@ demoAccountFileTest.describe('Numeric inputs', () => {
           async () => {
             await demoAccountFileTest.step('Detach token', async () => {
               await designPanelPage.clickOnDetachTokenButton();
-              await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+              await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
                 tokenValue,
               );
             });
@@ -114,7 +114,7 @@ demoAccountFileTest.describe('Numeric inputs', () => {
             await demoAccountFileTest.step('Edit width', async () => {
               const newWidthValue: string = '10';
               await designPanelPage.changeWidthForLayer(newWidthValue);
-              await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+              await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
                 newWidthValue,
               );
             });
@@ -176,7 +176,7 @@ demoAccountFileTest.describe('Numeric inputs', () => {
       );
 
       await demoAccountFileTest.step('Check applied token', async () => {
-        await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
           dimensionTokenA.value,
         );
       });
@@ -192,7 +192,7 @@ demoAccountFileTest.describe('Numeric inputs', () => {
       await demoAccountFileTest.step(
         'Check value and not valid reference in input',
         async () => {
-          await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+          await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
             dimensionTokenA.value,
           );
           await designPanelPage.isNotTokenValidReferencedButtonVisible(

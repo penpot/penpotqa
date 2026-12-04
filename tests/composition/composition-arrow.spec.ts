@@ -22,8 +22,8 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
   layersPanelPage = new LayersPanelPage(page);
   const workspacePage = new WorkspacePage(page);
   layers = workspacePage.leftSidebar.layers;
-  measures = workspacePage.rightSidebar.design.measures;
-  strokeSection = workspacePage.rightSidebar.design.stroke;
+  measures = workspacePage.rightSidebar.designTab.measures;
+  strokeSection = workspacePage.rightSidebar.designTab.stroke;
 });
 
 demoAccountFileTest(

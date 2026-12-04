@@ -16,16 +16,14 @@ exportTest(
     [3935],
     'SVG export follows the active renderer when WebGL rendering is toggled',
   ),
-  async ({ workspacePage, layersPanelPage, exportedSvgPage }) => {
-    const exportSection = workspacePage.rightSidebar.design.export;
+  async ({ workspacePage, layersPanelPage, exportedSvgPage, designTab, layers }) => {
+    const exportSection = designTab.export;
 
     await exportTest.step(
       `Export "${ExporterLayer.Shadow}" as SVG with WebGL rendering on`,
       async () => {
         await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Shadow);
-        await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
-          ExporterLayer.Shadow,
-        );
+        await layers.checkLayerWithNameIsSelected(ExporterLayer.Shadow);
         await exportSection.addExportWithFormat(ExportFormat.SVG);
         const result = await exportSection.exportElement();
         exportSection.checkExportedInBrowser(result);
@@ -50,9 +48,7 @@ exportTest(
       `Export "${ExporterLayer.Shadow}" again with the classic renderer`,
       async () => {
         await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Shadow);
-        await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
-          ExporterLayer.Shadow,
-        );
+        await layers.checkLayerWithNameIsSelected(ExporterLayer.Shadow);
         const result = await exportSection.exportElement();
         exportSection.checkExportedByBackend(result);
         await exportedSvgPage.open(result.download);
@@ -76,14 +72,12 @@ exportTest.describe('From a blank file', () => {
 
   exportTest(
     qase([348], 'Export ellipse (SVG) with and without suffix'),
-    async ({ mainPage, workspacePage, exportedSvgPage }) => {
-      const exportSection = workspacePage.rightSidebar.design.export;
+    async ({ mainPage, exportedSvgPage, designTab, layers }) => {
+      const exportSection = designTab.export;
 
       await exportTest.step('Create a default ellipse and select it', async () => {
         await mainPage.createDefaultEllipseByCoordinates(200, 300);
-        await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
-          ellipseName,
-        );
+        await layers.checkLayerWithNameIsSelected(ellipseName);
       });
 
       await exportTest.step('Add an SVG export without suffix', async () => {
