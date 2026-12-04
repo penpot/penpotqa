@@ -5,18 +5,7 @@ description: >-
   tagged @external (Gmail, SSO) are always skipped.
 author: 'Penpot QA Team'
 
-# Usage from another repository (e.g. penpot/penpot), in the same job that
-# starts the Penpot environment, so `localhost` URLs work:
-#
-#   - uses: penpot/penpotqa/.github/actions/run-penpotqa@<tag or commit>
-#     with:
-#       base-url: http://localhost:9001
-#       tests: tests/tokens tests/components/variants   # empty = all
-#       grep: '2204|2205'                                # optional
-#
-# GitHub downloads the whole penpotqa repository at the ref used in `uses:`
-# (@main, a branch, a tag or a sha), so the tests always come from that same
-# ref. No separate checkout is needed.
+# Usage from another repository: see README.md in this folder.
 
 inputs:
   base-url:
@@ -71,7 +60,13 @@ runs:
       # setup-node resolves node-version-file against the caller's workspace,
       # which penpotqa is outside of when another repo uses the action, so the
       # version is read from .nvmrc here.
+      env:
+        BASE_URL: ${{ inputs.base-url }}
       run: |
+        if [ -z "$BASE_URL" ]; then
+          echo "❌ base-url is empty: give the URL of the Penpot to test"
+          exit 1
+        fi
         DIR=$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)
         echo "dir=$DIR" >> "$GITHUB_OUTPUT"
         echo "node=$(tr -d '[:space:]v' < "$DIR/.nvmrc")" >> "$GITHUB_OUTPUT"

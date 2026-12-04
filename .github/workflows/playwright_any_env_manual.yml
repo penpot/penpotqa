@@ -2,15 +2,15 @@ name: Manual Penpot Tests on any environment
 #
 # Runs the suite against any public Penpot URL through the run-penpotqa action
 # (.github/actions/run-penpotqa), e.g. infra's temporary environment for a dev
-# branch, the hourly develop environment, or PRE when the URL is empty. Tests
+# branch or the hourly develop environment. The URL is required. Tests
 # tagged @external are skipped and nothing is reported to Qase.
 
 on:
   workflow_dispatch:
     inputs:
       base_url:
-        description: 'Penpot URL (empty = PRE)'
-        required: false
+        description: 'Penpot URL to test, e.g. the temporary environment of your branch'
+        required: true
         type: string
       tests:
         description: 'Space-separated folders/specs, e.g. "tests/tokens tests/login-signup/login.spec.ts" (empty = all)'
@@ -31,7 +31,7 @@ permissions:
 
 jobs:
   tests_chromium:
-    environment: PRE # PRE's BASE_URL, used when no URL is given
+    environment: PRE # the AWS keys that upload the report
     timeout-minutes: 280
     runs-on: ubuntu-24.04
     env:
@@ -43,8 +43,7 @@ jobs:
       - name: Run Penpot QA suite
         uses: ./.github/actions/run-penpotqa
         with:
-          base-url: ${{ inputs.base_url || secrets.BASE_URL }}
-          url-label: ${{ inputs.base_url || 'PRE' }}
+          base-url: ${{ inputs.base_url }}
           tests: ${{ inputs.tests }}
           grep: ${{ inputs.grep }}
           repeat-each: ${{ inputs.repeat_each || '1' }}
@@ -60,6 +59,7 @@ jobs:
 
       # Served over HTTPS, the report opens in the browser with traces and
       # videos, no download needed. Not added to the shared reports index.
+      # The bucket deletes every object after 10 days.
       - name: Upload report and print its link
         if: always()
         run: |

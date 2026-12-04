@@ -22,7 +22,7 @@ Contents:
    URL.
 2. In penpotqa, open **Actions → Manual Penpot Tests on any environment → Run
    workflow**, and fill in:
-   - `base_url`: the temporary environment's URL (empty = PRE)
+   - `base_url` (required): the temporary environment's URL
    - `tests`: the folders or specs your change touches, e.g. `tests/tokens`
      (empty = everything, which takes hours)
    - `grep` (optional): a title or Qase ID filter, e.g. `2204|2205`
@@ -142,7 +142,8 @@ When the run finishes, you get:
    URL tested and the tests selected.
 2. **An "Open the report" link** at the end of that summary (manual workflow
    only): the full Playwright report, opened directly in your browser with
-   traces and videos. The link is public, like the daily reports.
+   traces and videos. The link is public, like the daily reports, and
+   works for 10 days.
 3. **The same report as an artifact**, as a fallback (`penpotqa-report-<run id>`
    from the manual workflow, kept for 7 days). Download it from the run page,
    unzip it and open it with:
@@ -172,9 +173,8 @@ How to read a failure:
   intended, ask the QA team to update the snapshots; don't change them from
   your branch.
 
-If you aren't sure whether a failure comes from your change, run the same tests
-against PRE (empty `base_url`). If they fail there too, it isn't your change.
-Either way, the QA team can help.
+If you aren't sure whether a failure comes from your change, ask the QA team:
+if the same test also fails in the daily regression, it isn't your change.
 
 ## Running the same tests locally
 
