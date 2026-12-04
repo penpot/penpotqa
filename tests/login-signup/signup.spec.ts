@@ -150,7 +150,6 @@ demoCredentialsTest(qase([36], 'Create demo account'), async () => {
     async () => {
       await registerPage.isRegisterPageOpened();
       await registerPage.clickOnCreateDemoAccountButton();
-      await dashboardPage.fillOnboardingQuestions();
     },
   );
 
