@@ -8,9 +8,9 @@ import { InspectTabComponent } from '@pages/workspace/right-sidebar/inspect-tab-
 import { PrototypeTabComponent } from '@pages/workspace/right-sidebar/prototype-tab/prototype-tab-component';
 
 export class RightSidebarComponent extends BaseComponent {
-  readonly design: DesignTabComponent;
-  readonly prototype: PrototypeTabComponent;
-  readonly inspectTabComponent: InspectTabComponent;
+  readonly designTab: DesignTabComponent;
+  readonly prototypeTab: PrototypeTabComponent;
+  readonly inspectTab: InspectTabComponent;
   readonly exportProgress: ExportProgressComponent;
   readonly viewerInspectComponent: InspectTabComponent;
   readonly historyActions: HistoryActionsTabComponent;
@@ -21,16 +21,16 @@ export class RightSidebarComponent extends BaseComponent {
 
   constructor(page: Page, root: Locator) {
     super(page, root);
-    this.design = new DesignTabComponent(
+    this.designTab = new DesignTabComponent(
       page,
       root.getByRole('tabpanel', { name: 'design' }),
     );
-    this.prototype = new PrototypeTabComponent(
+    this.prototypeTab = new PrototypeTabComponent(
       page,
       root.getByRole('tabpanel', { name: 'prototype' }),
     );
     // Editors: the Inspect tab's panel.
-    this.inspectTabComponent = new InspectTabComponent(
+    this.inspectTab = new InspectTabComponent(
       page,
       root.getByRole('tabpanel', { name: 'inspect' }),
     );

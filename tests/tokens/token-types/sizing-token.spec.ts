@@ -291,8 +291,8 @@ demoAccountFileTest(
       `Apply ${thirdSizingToken.name} and assert size`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(thirdSizingToken.name);
-        await workspacePage.rightSidebar.design.measures.checkSizeWidth('200');
-        await workspacePage.rightSidebar.design.measures.checkSizeHeight('200');
+        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('200');
+        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('200');
       },
     );
 
@@ -308,8 +308,8 @@ demoAccountFileTest(
         await tokensPage.tokensComp.editTokenViaRightClickAndSave(
           updatedFirstSizingToken,
         );
-        await workspacePage.rightSidebar.design.measures.checkSizeWidth('50');
-        await workspacePage.rightSidebar.design.measures.checkSizeHeight('50');
+        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('50');
+        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('50');
       },
     );
   },

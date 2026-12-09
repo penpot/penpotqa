@@ -89,8 +89,8 @@ demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
           CUSTOM_WORD.word.length,
         CUSTOM_WORD.word.length,
       );
-      await workspacePage.rightSidebar.design.text.changeFont(CUSTOM_FONT);
-      await workspacePage.rightSidebar.design.text.checkTypography(CUSTOM_WORD);
+      await workspacePage.rightSidebar.designTab.text.changeFont(CUSTOM_FONT);
+      await workspacePage.rightSidebar.designTab.text.checkTypography(CUSTOM_WORD);
       await mainPage.clickOnESC();
       await mainPage.waitForChangeIsSaved();
     },

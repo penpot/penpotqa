@@ -18,7 +18,7 @@ exportTest(
     'SVG export of masked groups uses alpha masks, including soft masks and masks with shadows',
   ),
   async ({ workspacePage, layersPanelPage, exportedSvgPage }) => {
-    const exportSection = workspacePage.rightSidebar.design.export;
+    const exportSection = workspacePage.rightSidebar.designTab.export;
 
     await exportTest.step('Export "Masked" as SVG', async () => {
       await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Masked);

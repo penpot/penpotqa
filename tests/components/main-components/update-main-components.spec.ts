@@ -18,7 +18,7 @@ let blur: BlurSectionComponent;
 demoAccountFileTest.beforeEach(async ({ page }) => {
   layersPanelPage = new LayersPanelPage(page);
   designPanelPage = new DesignPanelPage(page);
-  blur = new WorkspacePage(page).rightSidebar.design.blur;
+  blur = new WorkspacePage(page).rightSidebar.designTab.blur;
   colorPalettePage = new ColorPalettePage(page);
   assetsPanelPage = new AssetsPanelPage(page);
 });

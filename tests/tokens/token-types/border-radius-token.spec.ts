@@ -191,7 +191,7 @@ demoAccountFileTest.describe(() => {
             renamedToken,
           );
           await tokensPage.tokensComp.isTokenAppliedWithName(renamedToken, false);
-          await workspacePage.rightSidebar.design.radius.checkTokenNotExistOrDeleted(
+          await workspacePage.rightSidebar.designTab.radius.checkTokenNotExistOrDeleted(
             radiusToken.name,
           );
         },

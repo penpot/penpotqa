@@ -29,13 +29,14 @@ type LayoutFixtures = {
 // objects the flex and grid layout specs use.
 export const layoutTest = demoAccountFileTest.extend<LayoutFixtures>({
   workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
-  design: async ({ workspacePage }, use) => use(workspacePage.rightSidebar.design),
+  design: async ({ workspacePage }, use) =>
+    use(workspacePage.rightSidebar.designTab),
   layoutContainer: async ({ design }, use) => use(design.layoutContainer),
   layoutItem: async ({ design }, use) => use(design.layoutItem),
   gridCell: async ({ design }, use) => use(design.gridCell),
   layoutOverlay: async ({ workspacePage }, use) => use(workspacePage.layoutOverlay),
   inspect: async ({ workspacePage }, use) =>
-    use(workspacePage.rightSidebar.inspectTabComponent),
+    use(workspacePage.rightSidebar.inspectTab),
   designPanelPage: async ({ page }, use) => use(new DesignPanelPage(page)),
   layersPanelPage: async ({ page }, use) => use(new LayersPanelPage(page)),
   inspectPanelPage: async ({ page }, use) => use(new InspectPanelPage(page)),

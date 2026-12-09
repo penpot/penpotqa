@@ -16,7 +16,7 @@ let layersPanelPage: LayersPanelPage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   workspacePage = new WorkspacePage(page);
-  exportSection = workspacePage.rightSidebar.design.export;
+  exportSection = workspacePage.rightSidebar.designTab.export;
   layersPanelPage = new LayersPanelPage(page);
 });
 
