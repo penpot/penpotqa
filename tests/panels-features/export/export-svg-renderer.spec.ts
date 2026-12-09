@@ -17,7 +17,7 @@ exportTest(
     'SVG export follows the active renderer when WebGL rendering is toggled',
   ),
   async ({ workspacePage, layersPanelPage, exportedSvgPage }) => {
-    const exportSection = workspacePage.rightSidebar.design.export;
+    const exportSection = workspacePage.rightSidebar.designTab.export;
 
     await exportTest.step(
       `Export "${ExporterLayer.Shadow}" as SVG with WebGL rendering on`,
@@ -77,7 +77,7 @@ exportTest.describe('From a blank file', () => {
   exportTest(
     qase([348], 'Export ellipse (SVG) with and without suffix'),
     async ({ mainPage, workspacePage, exportedSvgPage }) => {
-      const exportSection = workspacePage.rightSidebar.design.export;
+      const exportSection = workspacePage.rightSidebar.designTab.export;
 
       await exportTest.step('Create a default ellipse and select it', async () => {
         await mainPage.createDefaultEllipseByCoordinates(200, 300);

@@ -29,8 +29,8 @@ demoAccountFileTest(
           'exif_top_right',
         );
         // This Exif orientation doesn't swap width and height: the file's own size
-        await workspacePage.rightSidebar.design.measures.checkSizeWidth('1800');
-        await workspacePage.rightSidebar.design.measures.checkSizeHeight('1200');
+        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('1800');
+        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('1200');
       },
     );
 
@@ -46,8 +46,8 @@ demoAccountFileTest(
           'exif_top_left',
         );
         // This Exif orientation doesn't swap width and height: the file's own size
-        await workspacePage.rightSidebar.design.measures.checkSizeWidth('1800');
-        await workspacePage.rightSidebar.design.measures.checkSizeHeight('1200');
+        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('1800');
+        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('1200');
       },
     );
   },
@@ -79,8 +79,8 @@ demoAccountFileTest(
     });
 
     await demoAccountFileTest.step('Check the Design tab', async () => {
-      await workspacePage.rightSidebar.design.measures.checkSizeWidth('640');
-      await workspacePage.rightSidebar.design.measures.checkSizeHeight('426');
+      await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('640');
+      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('426');
     });
   },
 );

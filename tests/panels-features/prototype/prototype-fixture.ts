@@ -19,7 +19,7 @@ type PrototypeFixtures = {
 export const prototypeTest = demoAccountFileTest.extend<PrototypeFixtures>({
   workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
   prototypeTab: async ({ workspacePage }, use) =>
-    use(workspacePage.rightSidebar.prototype),
+    use(workspacePage.rightSidebar.prototypeTab),
   prototypeOverlay: async ({ workspacePage }, use) =>
     use(workspacePage.prototypeOverlay),
   layersPanelPage: async ({ page }, use) => use(new LayersPanelPage(page)),

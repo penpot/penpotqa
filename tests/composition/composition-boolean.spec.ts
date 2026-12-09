@@ -22,7 +22,7 @@ demoAccountFileTest(
   ),
   async ({ mainPage }) => {
     const { layers } = workspacePage.leftSidebar;
-    const { boolean } = workspacePage.rightSidebar.design;
+    const { boolean } = workspacePage.rightSidebar.designTab;
     const ellipseColor = '#B1B2B5';
 
     await demoAccountFileTest.step('Create a rectangle and an ellipse', async () => {

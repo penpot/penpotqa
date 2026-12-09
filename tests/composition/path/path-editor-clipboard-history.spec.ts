@@ -34,7 +34,7 @@ pathEditorTest(
       await pathEditorPage.waitForChangeIsSaved();
       // Moving B 60 up raises the top of the path from 282 to 222.
       await designPanelPage.checkYAxis('222');
-      await workspacePage.rightSidebar.design.measures.checkSizeHeight('545.25');
+      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('545.25');
       // The inserted node doesn't change the bounding box: reopen the path to
       // check that every edit was kept, not only B's move.
       await pathEditorPage.enterPathEditing();
@@ -45,7 +45,7 @@ pathEditorTest(
     await pathEditorTest.step('Press Ctrl/Cmd+Z once.', async () => {
       await pathEditorPage.clickShortcutCtrlZ();
       await designPanelPage.checkYAxis('282');
-      await workspacePage.rightSidebar.design.measures.checkSizeHeight('485.25');
+      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('485.25');
       await pathEditorPage.enterPathEditing();
       await overlay.checkNodes(PATH_NODES);
     });

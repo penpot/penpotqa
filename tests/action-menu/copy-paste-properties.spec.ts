@@ -28,7 +28,7 @@ let pagesPanelPage: PagesPanelPage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   designPanelPage = new DesignPanelPage(page);
-  blur = new WorkspacePage(page).rightSidebar.design.blur;
+  blur = new WorkspacePage(page).rightSidebar.designTab.blur;
   layersPanelPage = new LayersPanelPage(page);
   colorPalettePage = new ColorPalettePage(page);
   assetsPanelPage = new AssetsPanelPage(page);

@@ -14,7 +14,7 @@ exportTest(
     'SVG export of a board keeps clipping, group opacity and blend mode, and extends bounds when unclipped',
   ),
   async ({ workspacePage, designPanelPage, layersPanelPage, exportedSvgPage }) => {
-    const exportSection = workspacePage.rightSidebar.design.export;
+    const exportSection = workspacePage.rightSidebar.designTab.export;
 
     await exportTest.step('Export the "Basic" board as SVG', async () => {
       await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Basic);
@@ -91,7 +91,7 @@ exportTest(
     'Export selection of several elements as SVG downloads a ZIP with one SVG per element',
   ),
   async ({ workspacePage, layersPanelPage }) => {
-    const exportSection = workspacePage.rightSidebar.design.export;
+    const exportSection = workspacePage.rightSidebar.designTab.export;
 
     const layers = [ExporterLayer.Rect, ExporterLayer.Basic, ExporterLayer.Fills];
 

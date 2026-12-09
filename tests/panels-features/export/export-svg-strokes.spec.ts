@@ -18,7 +18,7 @@ exportTest(
     'SVG export of inner, center and outer solid strokes keeps stroke alignment',
   ),
   async ({ workspacePage, designPanelPage, layersPanelPage, exportedSvgPage }) => {
-    const exportSection = workspacePage.rightSidebar.design.export;
+    const exportSection = workspacePage.rightSidebar.designTab.export;
 
     for (const layer of [
       ExporterLayer.Inner,

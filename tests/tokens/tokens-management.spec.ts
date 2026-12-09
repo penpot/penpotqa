@@ -47,10 +47,10 @@ demoAccountFileTest(
       `Apply "${sizingToken.name}" token and verify SizeAll menu is selected`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(sizingToken.name);
-        await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
           sizingToken.value,
         );
-        await workspacePage.rightSidebar.design.measures.checkSizeHeight(
+        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight(
           sizingToken.value,
         );
         await tokensPage.tokensComp.isTokenAppliedWithName(sizingToken.name);
@@ -70,10 +70,10 @@ demoAccountFileTest(
       `Apply "${dimensionToken.name}" token and verify all Sizing submenu items are selected`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(dimensionToken.name);
-        await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
           dimensionToken.value,
         );
-        await workspacePage.rightSidebar.design.measures.checkSizeHeight(
+        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight(
           dimensionToken.value,
         );
         await tokensPage.tokensComp.isTokenAppliedWithName(dimensionToken.name);
@@ -93,10 +93,10 @@ demoAccountFileTest(
         await tokensPage.tokensComp.selectMenuItem(sizingToken.name, 'Height');
         await tokensPage.tokensComp.isTokenAppliedWithName(dimensionToken.name);
         await tokensPage.tokensComp.isTokenAppliedWithName(sizingToken.name);
-        await workspacePage.rightSidebar.design.measures.checkSizeWidth(
+        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
           dimensionToken.value,
         );
-        await workspacePage.rightSidebar.design.measures.checkSizeHeight(
+        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight(
           sizingToken.value,
         );
         await tokensPage.tokensComp.isMenuItemWithNameSelected(

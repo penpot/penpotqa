@@ -13,7 +13,7 @@ let layoutContainer: LayoutContainerSectionComponent;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   designPanelPage = new DesignPanelPage(page);
-  layoutContainer = new WorkspacePage(page).rightSidebar.design.layoutContainer;
+  layoutContainer = new WorkspacePage(page).rightSidebar.designTab.layoutContainer;
 });
 
 demoAccountFileTest.describe(() => {
