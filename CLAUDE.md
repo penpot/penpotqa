@@ -43,7 +43,7 @@ All page interactions are abstracted into page objects under `pages/`:
 - **`base-page.js`** — Shared locators and methods (viewport, context menus, save state). All workspace page objects use these.
 - **`base-component.ts`** — Base class for component composition (shared by tokens and other TS page objects).
 - **`pages/workspace/`** — Editor page objects: `main-page.js` (canvas), `design-panel-page.js`, `layers-panel-page.js`, `assets-panel-page.js`, `color-palette-page.js`, `inspect-panel-page.js`, `view-mode-page.js`, `comments-panel-page.js`, `plugins-page.js`, `history-panel-page.js`
-- **`pages/workspace/workspace-page.ts`** — Composes the editor by UI region: `leftSidebar` (`pages/workspace/left-sidebar/`, e.g. `layers`), `rightSidebar.design` (`pages/workspace/right-sidebar/design-tab/`: `stroke`, `blur`, `layoutContainer`, `layoutItem`, `gridCell`, `export`). New locators and methods go in the component of their region, never in the legacy `*-page.js` files, which are migrated progressively (map in `.claude/skills/page-objects/references/workspace-map.md`).
+- **`pages/workspace/workspace-page.ts`** — Composes the editor by UI region: `leftSidebar` (`pages/workspace/left-sidebar/`, e.g. `layers`), `rightSidebar.designTab` (`pages/workspace/right-sidebar/design-tab/`: `stroke`, `blur`, `layoutContainer`, `layoutItem`, `gridCell`, `export`), `rightSidebar.prototypeTab` and `rightSidebar.inspectTab`. New locators and methods go in the component of their region, never in the legacy `*-page.js` files, which are migrated progressively (map in `.claude/skills/page-objects/references/workspace-map.md`).
 - **`pages/workspace/tokens/`** — Design tokens feature (TypeScript). Uses `BaseComponent` as base class with a component composition pattern: `TokensBasePage` composes `SetsComponent`, `ThemesComponent`, `ToolsComponent`, and token-type components.
 - **`pages/dashboard/`** — Dashboard and team management: `dashboard-page.js`, `team-page.js`, `dashboard-deleted-page.ts`
 - **`pages/login-page.js`**, **`register-page.js`**, **`forgot-password-page.js`** — Auth flows
@@ -55,7 +55,7 @@ Every test runs on a disposable account:
 
 - **`demoAccountApiFixture`** — Creates a demo account via the API and lands on the dashboard. Default choice.
 - **`demoAccountMcpEnabledTest`** — Same, with the MCP server already enabled via the API when the dashboard loads.
-- **`demoAccountFileTest`** — Demo account with a blank (or imported, via `penpotFile`) file open in the editor.
+- **`demoAccountFileTest`** — Demo account with a blank (or imported, via `penpotFile`) file open in the editor. Also provides the shared workspace fixtures, all from one `WorkspacePage`: `workspacePage`, `layers`, `assets`, `toolbar`, `canvas`, `designTab`, `prototypeTab`, `inspectTab`. Specs reach sections through their tab (`designTab.stroke`), and feature fixtures that extend it never redefine these names.
 - **`demoTeamWithInviteeTest`** / **`demoTeamWithMembersTest`** — Demo owner plus demo members in a shared team.
 - **`registerTest`** — Creates a fresh account via Gmail API, for flows that need to read email. Provides `name` and `email` fixtures.
 

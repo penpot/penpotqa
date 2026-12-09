@@ -42,6 +42,26 @@ mainTest.beforeEach(async ({ page }) => {
 
 Declare page object instances as `let` variables **outside** of `beforeEach`, and assign them inside `beforeEach`. This applies at every scope level: outer `describe`, inner `describe`, etc.
 
+**Exception — the workspace on `demoAccountFileTest`.** Specs on `demoAccountFileTest` (or a feature fixture that extends it) don't declare workspace page objects: they destructure the shared fixtures `workspacePage`, `layers`, `assets`, `toolbar`, `canvas`, `designTab`, `prototypeTab` and `inspectTab`, and reach sections through their tab (`designTab.stroke`, never a `let stroke`). The right sidebar tabs are always named `designTab`, `prototypeTab` and `inspectTab`, as fixtures and as `rightSidebar` properties. `let` + `beforeEach` stays for specs that don't use `demoAccountFileTest`, and for legacy page objects (`designPanelPage`…) a feature fixture doesn't provide.
+
+```typescript
+// Correct
+demoAccountFileTest(
+  qase([1234], 'Add a stroke'),
+  async ({ mainPage, designTab }) => {
+    await mainPage.createDefaultRectangleByCoordinates(200, 200);
+    await designTab.stroke.addStroke();
+  },
+);
+
+// Incorrect — a second WorkspacePage and a variable per section
+let stroke: StrokeSectionComponent;
+
+demoAccountFileTest.beforeEach(async ({ page }) => {
+  stroke = new WorkspacePage(page).rightSidebar.designTab.stroke;
+});
+```
+
 ```typescript
 // Correct
 let profilePage: ProfilePage;
