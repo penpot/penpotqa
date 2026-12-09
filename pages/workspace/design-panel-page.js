@@ -1356,9 +1356,8 @@ exports.DesignPanelPage = class DesignPanelPage extends BasePage {
 
   async changeTextFontStyle(fontStyleName) {
     await this.textFontStyleSelector.click();
-    await this.textFontStyleSelector
-      .getByRole('list')
-      .getByText(fontStyleName, { exact: true })
+    await this.page
+      .getByRole('option', { name: fontStyleName, exact: true })
       .click();
   }
 

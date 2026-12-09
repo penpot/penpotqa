@@ -57,7 +57,7 @@ export class MainTokensComponent {
       name: 'Add token: Color',
     });
     this.addDimensionsTokenButton = page.getByRole('button', {
-      name: 'Add token: Dimensions',
+      name: 'Add token: Dimension',
     });
     this.addOpacityTokenButton = page.getByRole('button', {
       name: 'Add token: Opacity',

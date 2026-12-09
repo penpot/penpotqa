@@ -17,7 +17,7 @@ import {
 export enum TokenClass {
   Color = 'Color',
   BorderRadius = 'Border Radius',
-  Dimension = 'Dimensions',
+  Dimension = 'Dimension',
   FontFamily = 'Font Family',
   FontSize = 'Font Size',
   FontWeight = 'Font Weight',
@@ -98,7 +98,9 @@ export class TokensComponent {
     this.tokenSideBar = page.getByTestId('tokens-sidebar');
     this.createTokenModal = this.mainTokensComp.createTokenModal;
     this.tokenContextMenu = page.getByTestId('tokens-context-menu-for-token');
-    this.invalidToken = page.getByRole('button', { name: 'Missing reference' });
+    this.invalidToken = page.getByRole('button', {
+      name: /^Missing (token )?references?\b/,
+    });
     this.tokenDescriptionInput = page.getByPlaceholder('Description');
     this.tokenNameInput = this.createTokenModal.getByLabel('Name', { exact: true });
     this.duplicateTokenMenuItem = this.tokenContextMenu
@@ -156,9 +158,11 @@ export class TokensComponent {
   }
 
   getTokenSection(tokenClass: TokenClass): Locator {
-    return this.page.getByTestId(
-      `section-${tokenClass.toLowerCase().replace(/\s+/g, '-')}`,
-    );
+    const id =
+      tokenClass === TokenClass.Dimension
+        ? 'dimensions'
+        : tokenClass.toLowerCase().replace(/\s+/g, '-');
+    return this.page.getByTestId(`section-${id}`);
   }
 
   private getAddTokenButton(tokenClass: TokenClass): Locator {
