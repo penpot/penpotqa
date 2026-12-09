@@ -119,6 +119,7 @@ from the failure impact of what the case checks, and say so in the preview:
 
 | Failure impact | Priority |
 | -------------- | -------- |
-| Critical, High | high     |
+| Critical       | critical |
+| High           | high     |
 | Medium         | medium   |
 | Low            | low      |

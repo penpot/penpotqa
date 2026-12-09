@@ -222,3 +222,20 @@ In _Artifacts_ section there will be a _'playwright-report.zip'_ file. It is pos
 Penpot developers can test their branch on a temporary environment from infra without a copy of penpotqa: in _Actions_, run **Manual Penpot Tests on any environment** with the environment's URL as `base_url`, plus the folders, specs or Qase IDs to run. Tests tagged `@external` (Gmail, SSO) are always skipped and nothing is reported to Qase. The workflow uses the [`run-penpotqa`](.github/actions/run-penpotqa) action, which other workflows can call too.
 
 See the [run-penpotqa README](.github/actions/run-penpotqa/README.md) for the steps, the requirements and how to read the results. Tag any new test that needs Gmail, SSO, Stripe or the licenses manager with `@external`.
+
+**For Penpot devs: which tests should I run?**
+
+If you don't know which tests cover your change, ask Claude Code. Clone penpotqa, open Claude Code in it and run:
+
+```
+/suggest-tests https://github.com/penpot/penpot/pull/<number>
+```
+
+You can also pass a local branch or describe the change ("I changed the flex layout gap inputs"). For a PR URL, Claude reads the PR with the `gh` CLI; without it, paste the list of changed files. The [`suggest-tests`](.claude/skills/suggest-tests/SKILL.md) skill answers with:
+
+- the tests to run, most relevant first, with their Qase priority
+- the inputs for **Manual Penpot Tests on any environment** (`tests` and `grep`), and the same command for a local run
+- the related Qase cases that aren't automated, to check by hand
+- now and then, a short note for QA you can pass on, for example a critical workflow with no test
+
+The skill only reads: it never runs tests or changes anything in penpotqa or Qase. Qase is optional. Without access, the suggestions come from the specs alone. With a Qase account, sign in from Claude Code with `/mcp` → qase to also get the manual cases. Ask the QA team for read-only access to the PENPOT project.

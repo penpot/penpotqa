@@ -2,7 +2,9 @@
 # Every skill in .claude/skills needs `metadata.scope` (`code` or `workflow`) in
 # its frontmatter and a row with the same scope in .claude/skills/README.md: the
 # OpenCode review (.github/opencode/build-prompt.sh) picks its skills by scope.
-# Reads the staged copies (the git index), so it checks what the commit will hold.
+# It also checks that the tests/ paths in suggest-tests/references/area-map.md
+# exist. Reads the staged copies (the git index), so it checks what the commit
+# will hold.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -34,6 +36,19 @@ while IFS= read -r skill; do
     errors=$((errors + 1))
   fi
 done < <(git ls-files '.claude/skills/*/SKILL.md')
+
+# Every tests/ path in the suggest-tests area map must still exist (globs such
+# as composition-*.spec.ts must match something), so a moved or renamed folder
+# doesn't leave the map pointing nowhere. Checked against the index too.
+map=.claude/skills/suggest-tests/references/area-map.md
+if git cat-file -e ":$map" 2>/dev/null; then
+  while IFS= read -r path; do
+    if [[ -z "$(git ls-files -- ":(glob)$path" ":(glob)$path/**")" ]]; then
+      echo "✗ suggest-tests: $path in references/area-map.md no longer exists; update the map"
+      errors=$((errors + 1))
+    fi
+  done < <(git show ":$map" | grep -oE '`tests/[^`]+`' | tr -d '`' | sort -u)
+fi
 
 if ((errors > 0)); then
   echo "Stage the fixes (git add) and commit again. See 'Adding a skill' in .claude/skills/README.md."
