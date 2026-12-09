@@ -1,7 +1,7 @@
 ---
 name: qase-from-issue
 argument-hint: <github.com/penpot/penpot or penpot/penpot-nitrate issue URL>
-description: Turn a Penpot GitHub issue from penpot/penpot or penpot/penpot-nitrate (feature, enhancement or bug) into Qase test cases for the PENPOT project — read the issue and its PR, check the existing PENPOT suites and cases through the Qase MCP for duplicates, the right place and cases the change makes outdated, try the feature on HOURLY or PRE, preview the approach with each case classified (priority, regression, smoke, automation), and only after explicit approval of each write create the new cases in Qase, flagged for review, and update or flag the affected existing cases (or produce a Qase V2 CSV import file as a fallback). Use this skill whenever the user pastes a github.com/penpot/penpot or github.com/penpot/penpot-nitrate (Enterprise) issue and wants test cases, asks to "create the Qase suite/cases for this issue", "generate the Qase CSV", "write test cases from this ticket/bug", or mentions the old Claude.ai "QASE CSV Import files" project — even if they don't say Qase explicitly.
+description: Turn a Penpot GitHub issue from penpot/penpot or penpot/penpot-nitrate (feature, enhancement or bug) into Qase test cases for the PENPOT project — read the issue and its PR, check the existing PENPOT suites and cases through the Qase MCP for duplicates, the right place and cases the change makes outdated, try the feature on HOURLY or PRE, preview the approach with each case classified (priority, regression, smoke, automation), and only after explicit approval of each write create the new cases in Qase as Actual, and update or flag the affected existing cases (or produce a Qase V2 CSV import file as a fallback). Use this skill whenever the user pastes a github.com/penpot/penpot or github.com/penpot/penpot-nitrate (Enterprise) issue and wants test cases, asks to "create the Qase suite/cases for this issue", "generate the Qase CSV", "write test cases from this ticket/bug", or mentions the old Claude.ai "QASE CSV Import files" project — even if they don't say Qase explicitly.
 metadata:
   scope: workflow
 ---
@@ -70,9 +70,10 @@ Three principles shape every step:
   updating it is usually the best way to cover the new behaviour, and every
   existing case the change touches gets updated, even when it still "passes".
   New cases are for scenarios no existing case fits.
-- **Create as drafts, don't silently edit.** New cases are created with
-  status **Draft**, where they belong (see Placement in step 3); the team
-  reads them in Qase and sets them to Actual. Never tick **To be reviewed**
+- **Create where they belong, don't silently edit.** New cases are created
+  with status **Actual**, where they belong (see Placement in step 3): the
+  user's approval of the preview and of each write is the review. Never tick
+  **To be reviewed**
   on a new case: the team uses that flag for outdated automated cases
   (`references/outdated-cases.md`), not for new ones.
   Existing cases the change affects are given an action (update, deprecate,
@@ -92,7 +93,8 @@ Three principles shape every step:
      case's steps when the user asks for them.
   3. **Each write** (step 7): shown as a summary table, then the turn ends;
      the write goes out only after the user's yes in a new message.
-  4. **Qase**: new cases stay Draft until the team has read them there.
+  4. **Qase**: the team reads the new cases there, where they arrive as
+     Actual.
 
   Steps 1–6 only read; nothing is written to Qase before step 7.
 
@@ -249,7 +251,7 @@ new behaviour has to be checked:
   Penpot. A change to a flow they walk through must show up in them, or
   regular runs keep checking the old behaviour.
 - **Automated** cases live in penpotqa and are not run by hand. Changing one
-  means its spec needs the outdated-test handling below.
+  means its spec has to be listed for update or deletion (below).
 - **Non-regression** cases are run by hand only when a change affects their
   area.
 
@@ -343,13 +345,13 @@ find tests -name '*.spec.*' -exec perl -0777 -ne 'while (/qase\(\s*(?:\[[\d\s,]*
 ```
 
 and list it in the preview. Only an **update** or a **deprecate** changes
-what the test should check, so only those need Part 2 of the protocol in a
-separate penpotqa branch and PR (one per release that only marks tests):
-`.skip` with `@outdated` for an update, or `@deprecated` + `@to-delete` for
-a deprecation, plus an annotation saying the release, what changed and what
-happens next. A **move** or **reorganize** only changes the case's suite:
-its test still matches the product, so leave it running and unmarked. This
-skill doesn't edit specs; it tells the user which ones need marking and how.
+what the test should check, so only those go in Part 2's list of affected
+automated tests: an update's test is listed under updates, a deprecated
+case's test under deletions. A **move** or **reorganize** only changes the
+case's suite: its test still matches the product, so it isn't listed.
+Recommend resolving the listed tests when the change reaches PRE (feature
+freeze), since from then on they fail. This skill doesn't edit specs; it
+tells the user which ones are affected.
 
 ### Placement
 
@@ -508,7 +510,8 @@ assertion can't.
 
 Updating or deprecating an automated case always follows
 `references/outdated-cases.md` ("Handling outdated tests after a Penpot
-release"): the Qase flags in Part 1 and the spec marking in Part 2. Moving
+release"): the Qase flags in Part 1 and the list of affected automated tests in
+Part 2. Moving
 or reorganizing one doesn't: it changes only the suite, and its spec keeps
 running.
 
@@ -548,7 +551,7 @@ Issue's steps to test (each one, quoted, with every expected result in it):
 
 Dropped as duplicates: [PENPOT-<id>](https://app.qase.io/case/PENPOT-<id>) <title>, ...
 Existing cases affected (updates first; they replace new cases wherever they fit):
-  [PENPOT-<id>](https://app.qase.io/case/PENPOT-<id>) <title> — <update | deprecate | move | reorganize> — <what changes, and which proposed scenario it absorbs>[ — automated in <spec path>: mark @outdated | @deprecated @to-delete]
+  [PENPOT-<id>](https://app.qase.io/case/PENPOT-<id>) <title> — <update | deprecate | move | reorganize> — <what changes, and which proposed scenario it absorbs>[ — automated in <spec path>: update | delete the test]
 Kept as they are: [PENPOT-<id>](https://app.qase.io/case/PENPOT-<id>), ... — <why the change doesn't touch them>
 Before these cases are useful: <prerequisites, or "nothing">
 Open questions: <what the issue leaves unclear, or "none">
@@ -560,7 +563,7 @@ work inside code blocks.
 "Before these cases are useful" is where to flag groundwork the cases depend
 on: a test file or fixture that doesn't exist yet (after checking what
 related cases already attach), a feature not deployed yet, an open follow-up
-bug, specs that need the outdated-test handling, or acceptance criteria the
+bug, automated tests to update or delete when the change reaches PRE, or acceptance criteria the
 issue doesn't give. Say it plainly when the honest answer is "this issue
 needs more work before writing cases".
 
@@ -582,7 +585,7 @@ What to show in the conversation:
   description that changed since the preview and any step to test now
   covered differently, and offer the steps of any case on request ("show
   me the steps of 4"). The team reads the full text in Qase, where the
-  cases arrive as Draft.
+  cases arrive as Actual.
 - **Changes to existing cases**: always in full, each as now → after next
   to its unchanged steps, agreed one by one. They change cases other people
   rely on.
@@ -653,7 +656,7 @@ case (usually update).
 | layer             | e2e (api only for backend-only behaviour)                  |
 | behavior          | positive for happy paths, negative for errors              |
 | automation status | as agreed in the preview (to be automated / not automated) |
-| status            | draft (the team sets it to actual once reviewed)           |
+| status            | actual (send it explicitly: `0` or `actual`)               |
 | is flaky          | no                                                         |
 
 PENPOT also has case custom fields (formats in `references/qase-notes.md`:
@@ -739,7 +742,7 @@ the user can't tell what they're approving from it:
 - for an existing case, a table of the fields that change (now → after,
   added steps marked _new_), then a line listing what stays unchanged;
 - for new cases or a suite, a summary: the suite, the fields every case
-  shares listed once (Status Draft, Penpot Release, tags…), then each case
+  shares listed once (Status Actual, Penpot Release, tags…), then each case
   as its title, classification line and description. Name every field as
   the Qase UI names them (Automation status: Not automated / To be
   automated / Automated, Is smoke…), with none left implicit. Steps aren't
@@ -812,7 +815,7 @@ through `qase_case_upsert` with its `id`, one case per call, like this:
    anything else changed, stop and tell the user, pointing at the backup.
 
 Never call a delete tool from this skill: a deprecated case is deleted later
-by a person, in the PR that automates its replacement.
+by a person, once its replacement is automated.
 
 ### When something fails
 
@@ -838,12 +841,11 @@ Finish with:
   as a link (`[PENPOT-<id>](https://app.qase.io/case/PENPOT-<id>)`) with its title;
 - each existing case touched, as a link, with what was done and the full
   paths of its backup and restore files;
-- the automated specs that now need marking (Part 2 of
-  `references/outdated-cases.md`), each with its tag (`@outdated`, or
-  `@deprecated` + `@to-delete`) and a suggested annotation description, for
-  the release's `<user>/chore/mark-outdated-tests-<release>` branch;
-- a reminder that the new cases are Draft until the team has read them in
-  Qase, and that the new IDs go into `qase([...], '<title>')` when they are
+- the affected automated tests, as the two lists of Part 2 of
+  `references/outdated-cases.md` (updates and deletions), with the
+  recommendation to resolve them when the change reaches PRE (feature
+  freeze), since from then on they fail;
+- a reminder that the new IDs go into `qase([...], '<title>')` when they are
   automated;
 - **a second look at the result**, from outside the step-by-step flow: the
   decisions worth revisiting (a smoke case that grew longer, a feature left
@@ -862,7 +864,7 @@ Qase test cases for [<repo>#<n>](<issue url>) (<short feature name>), all tagged
 
 **New**
 
-- [PENPOT-<id>](https://app.qase.io/case/PENPOT-<id>) <title> (<suite>, <regression | non-regression>, <manual | to be automated>, Draft)
+- [PENPOT-<id>](https://app.qase.io/case/PENPOT-<id>) <title> (<suite>, <regression | non-regression>, <manual | to be automated>, Actual)
 
 **Updated**
 
