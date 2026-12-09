@@ -71,6 +71,7 @@ demoAccountFileTest(
     await mainPage.clickOnVariantsTitle('Rectangle');
     await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected('Rectangle');
     await mainPage.copyLayerViaRightClick();
+    await workspacePage.checkClipboardHasCopiedLayers();
     await mainPage.pressPasteShortcut();
     await mainPage.waitForChangeIsSaved();
     await mainPage.clickViewportTwice();

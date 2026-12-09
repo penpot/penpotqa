@@ -257,4 +257,18 @@ export class WorkspacePage extends BasePage {
       )
       .toEqual(layerNames);
   }
+
+  /**
+   * Checks that the clipboard holds the layers copied from Penpot. The copy is
+   * written asynchronously, so a paste right after "Copy" can read an empty
+   * clipboard and paste nothing; call this between the copy and the paste.
+   */
+  async checkClipboardHasCopiedLayers() {
+    await expect
+      .poll(() => this.page.evaluate(() => navigator.clipboard.readText()), {
+        // Penpot copies layers as transit JSON, e.g. {"~:features":{"~#set":[…
+        message: 'Clipboard has the layers copied from Penpot',
+      })
+      .toMatch(/^\{"~:features"/);
+  }
 }
