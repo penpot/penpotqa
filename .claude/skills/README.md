@@ -9,6 +9,7 @@ and, for some, reference files or scripts.
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------- |
 | [`automate-case`](automate-case/SKILL.md)                     | Automate Qase cases end to end, from case IDs or a Taiga task: branch, case check, live try, plan, spec, run, Qase and Taiga updates, short PR summary. | case IDs, suite or Taiga task     | `workflow` |
 | [`coverage-check`](coverage-check/SKILL.md)                   | Check whether a scenario, Qase case, suite or spec is covered, manually (Qase) and automatically (specs), and find mismatches between them. Read-only.  | case IDs, suite, scenario or spec | `workflow` |
+| [`suggest-tests`](suggest-tests/SKILL.md)                     | For Penpot devs: suggest which tests to run against their branch from a PR, diff or description, with workflow inputs and the local command. Read-only. | PR URL, branch or description     | `workflow` |
 | [`qase-from-issue`](qase-from-issue/SKILL.md)                 | Turn a `penpot/penpot` or `penpot/penpot-nitrate` issue into PENPOT test cases in Qase, after checking for duplicates and outdated cases.               | issue URL                         | `workflow` |
 | [`bug-report`](bug-report/SKILL.md)                           | Draft and file a `penpot/penpot` bug issue from its template, after a duplicate search, listing the specs and Qase cases it affects.                    | bug description or failing test   | `workflow` |
 | [`taiga-tasks`](taiga-tasks/SKILL.md)                         | Create Taiga epics, stories and tasks (tagged `created-from-claude`) after a preview. Needs `TAIGA_*` in `.env`.                                        | what to track or story ref        | `workflow` |
@@ -40,6 +41,8 @@ the pre-commit hook (`scripts/check-skills.sh`) blocks the commit.
 
 - `coverage-check/scripts/spec-qase-ids.mjs`: lists the Qase IDs linked from
   the specs (`node .claude/skills/coverage-check/scripts/spec-qase-ids.mjs tests 1090`).
+- `suggest-tests/references/area-map.md`: maps Penpot code and features to
+  the folders in `tests/` (keep it in step when folders move).
 - `page-objects/references/workspace-map.md`: the workspace region map and
   where each legacy page object moves.
 - `qase-from-issue/references/`:
@@ -65,5 +68,9 @@ Every new skill needs, in the same commit:
 3. A row in the table above, with the same scope in the Scope column.
 
 The pre-commit hook runs `scripts/check-skills.sh` when a commit touches
-`.claude/skills/` and stops it if any of these is missing. Run it by hand
-with `bash scripts/check-skills.sh`.
+`.claude/skills/` or `tests/` and stops it if any of these is missing. Run it
+by hand with `bash scripts/check-skills.sh`.
+
+The same script checks that every `tests/…` path in
+`suggest-tests/references/area-map.md` still exists. When you move or rename
+a folder or spec in `tests/`, update the map in the same commit.

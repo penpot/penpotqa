@@ -15,7 +15,7 @@ the label, but the labels aren't always obvious, so prefer the number.
 | type       | 3 = Regression, 12 = Non-regression                               |
 | behavior   | 1 = Not set, 2 = Positive, 3 = Negative (many older cases have 1) |
 | automation | 0 = Not automated, 1 = To be automated, 2 = Automated             |
-| priority   | 0 = Not set, 1 = High, 2 = Medium, 3 = Low                        |
+| priority   | 0 = Not set, 1 = High, 2 = Medium, 3 = Low, 4 = Critical          |
 | status     | 0 = Actual, 1 = Draft, 2 = Deprecated                             |
 | layer      | 1 = E2E                                                           |
 | severity   | 0 = Not set                                                       |
@@ -77,6 +77,15 @@ A read returns a multiselect as **one entry per value** (`{"id": 2, "value":
 - Checkbox and select values compare by their stored value, not the label,
   so `cf["To be reviewed"] = "Yes"` finds nothing; use `is not empty` and
   read the values.
+- QQL sometimes misparses a `~` followed by a parenthesised group: in
+  December 2026, `title ~ "color" and (title ~ "alias" or title ~ "edit")`
+  and `((title ~ "a" and title ~ "b") or ...)` returned 0 results, with a
+  misleading hint that the text was matched "as one phrase". Groups that
+  mix `~` with other fields, such as `status != 2 and (title ~ "x" or ...)`,
+  and groups that only use `=`, such as `(priority = "critical" or
+priority = "high")`, worked. If a search with grouped `~` comes back empty
+  or with that hint, split it into simpler queries before concluding
+  nothing matches.
 - Plain case searches return every step of every case; prefer aggregate
   queries (`SELECT (id, FIRST(title), FIRST(type), FIRST(automation)) ...
 GROUP BY id`).
