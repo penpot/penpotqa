@@ -2,51 +2,45 @@ import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import {
   ExportFormat,
   type ExportRowSettings,
-  type ExportSectionComponent,
 } from '@pages/components/export-section-component';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 const defaultNameBoard = 'Board';
-let workspacePage: WorkspacePage;
-let exportSection: ExportSectionComponent;
 let layersPanelPage: LayersPanelPage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
-  workspacePage = new WorkspacePage(page);
-  exportSection = workspacePage.rightSidebar.designTab.export;
   layersPanelPage = new LayersPanelPage(page);
 });
 
 demoAccountFileTest(
   qase([897], 'Add export setting via design panel'),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     await mainPage.clickCreateRectangleButton();
     await mainPage.clickViewportTwice();
     await mainPage.waitForChangeIsSaved();
-    await exportSection.clickAddExportButton();
-    await exportSection.checkExportElementButton('Export 1 element');
+    await designTab.export.clickAddExportButton();
+    await designTab.export.checkExportElementButton('Export 1 element');
   },
 );
 
 demoAccountFileTest(
   qase([899], 'Remove export setting via design panel'),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     await mainPage.clickCreateRectangleButton();
     await mainPage.clickViewportTwice();
     await mainPage.waitForChangeIsSaved();
-    await exportSection.clickAddExportButton();
-    await exportSection.checkExportElementButton('Export 1 element');
-    await exportSection.clickRemoveExportButton();
-    await exportSection.checkExportElementButtonIsHidden();
+    await designTab.export.clickAddExportButton();
+    await designTab.export.checkExportElementButton('Export 1 element');
+    await designTab.export.clickRemoveExportButton();
+    await designTab.export.checkExportElementButtonIsHidden();
   },
 );
 
 demoAccountFileTest(
   qase([905], 'Export boards to PDF (via main menu)'),
-  async ({ mainPage }) => {
+  async ({ mainPage, workspacePage }) => {
     const numBoards: number = 2;
     const { mainMenu } = workspacePage.leftSidebar;
 
@@ -73,7 +67,7 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([3962], 'Export an element with several presets including 3x scale'),
-  async ({ page, mainPage }) => {
+  async ({ page, mainPage, designTab }) => {
     const designPanelPage = new DesignPanelPage(page);
 
     await demoAccountFileTest.step(
@@ -90,8 +84,8 @@ demoAccountFileTest(
           { format: ExportFormat.PNG, scale: '1x' },
         ];
         for (const preset of presets) {
-          await exportSection.clickAddExportButton();
-          await exportSection.setExportRow(0, preset);
+          await designTab.export.clickAddExportButton();
+          await designTab.export.setExportRow(0, preset);
         }
         await mainPage.waitForChangeIsSaved();
       },
@@ -100,8 +94,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Export the rectangle: the four files are downloaded at the right sizes',
       async () => {
-        const { download } = await exportSection.exportElement();
-        await exportSection.checkExportedZip(download, [
+        const { download } = await designTab.export.exportElement();
+        await designTab.export.checkExportedZip(download, [
           { name: 'Rectangle.png', width: 200, height: 200 },
           { name: 'Rectangle-2.png', width: 600, height: 600 },
           { name: 'Rectangle.jpg', width: 200, height: 200 },

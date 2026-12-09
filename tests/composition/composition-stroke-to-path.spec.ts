@@ -1,24 +1,20 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
-import { LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
-let layers: LayersPanelComponent;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   designPanelPage = new DesignPanelPage(page);
   layersPanelPage = new LayersPanelPage(page);
-  layers = new WorkspacePage(page).leftSidebar.layers;
 });
 
 demoAccountFileTest(
   qase([3472], 'Stroke to path on a basic rectangle with a single solid stroke'),
-  async ({ mainPage }) => {
+  async ({ mainPage, layers }) => {
     await demoAccountFileTest.step('Create a rectangle on the canvas.', async () => {
       await mainPage.pressKeyboardShortcut('R');
       await mainPage.clickViewportTwice();

@@ -1,7 +1,7 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import type { MainPage } from '@pages/workspace/main-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
+import type { DesignTabComponent } from '@pages/workspace/right-sidebar/design-tab/design-tab-component';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -9,10 +9,8 @@ import { qase } from 'playwright-qase-reporter/playwright';
 const defaultNameRectangle = 'Rectangle';
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
-let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
-  workspacePage = new WorkspacePage(page);
   designPanelPage = new DesignPanelPage(page);
   layersPanelPage = new LayersPanelPage(page);
 });
@@ -21,32 +19,35 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
  * Clicks the canvas with the rectangle tool already active and checks that a
  * default 100x100 rectangle was created. Shared by the two creation tests (274, 275).
  */
-async function clickCanvasAndCheckRectangle(mainPage: MainPage) {
+async function clickCanvasAndCheckRectangle(
+  mainPage: MainPage,
+  designTab: DesignTabComponent,
+) {
   await mainPage.clickViewportTwice();
   await mainPage.waitForChangeIsSaved();
   await mainPage.isCreatedLayerVisible();
   await layersPanelPage.isLayerNameDisplayed(defaultNameRectangle);
-  await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('100');
-  await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('100');
+  await designTab.measures.checkSizeWidth('100');
+  await designTab.measures.checkSizeHeight('100');
 }
 
 demoAccountFileTest(
   qase([275], 'Create Rectangle (Shortcut R)'),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     await demoAccountFileTest.step('Press "R" keyboard button', async () => {
       await mainPage.pressKeyboardShortcut('R');
       await mainPage.isShapeToolActive('rect');
     });
 
     await demoAccountFileTest.step('Click on the canvas', async () => {
-      await clickCanvasAndCheckRectangle(mainPage);
+      await clickCanvasAndCheckRectangle(mainPage, designTab);
     });
   },
 );
 
 demoAccountFileTest(
   qase([274], 'Create Rectangle (Toolbar)'),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     await demoAccountFileTest.step(
       'Click Rectangle icon in the toolbar',
       async () => {
@@ -56,7 +57,7 @@ demoAccountFileTest(
     );
 
     await demoAccountFileTest.step('Click on the canvas', async () => {
-      await clickCanvasAndCheckRectangle(mainPage);
+      await clickCanvasAndCheckRectangle(mainPage, designTab);
       await expect(mainPage.viewport).toHaveScreenshot('rectangle.png', {
         mask: mainPage.maskViewport(),
       });
@@ -65,22 +66,20 @@ demoAccountFileTest(
 );
 
 demoAccountFileTest.describe(() => {
-  demoAccountFileTest.beforeEach(async ({ mainPage }) => {
+  demoAccountFileTest.beforeEach(async ({ mainPage, layers }) => {
     await demoAccountFileTest.step('Create a rectangle', async () => {
       await mainPage.clickCreateRectangleButton();
       await mainPage.clickViewportTwice();
       await mainPage.waitForChangeIsSaved();
-      await workspacePage.leftSidebar.layers.checkLayerRowIsVisible(
-        defaultNameRectangle,
-      );
+      await layers.checkLayerRowIsVisible(defaultNameRectangle);
     });
   });
 
   demoAccountFileTest(
     qase([278], 'Change border radius multiple values (Design page in the right)'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers }) => {
       await demoAccountFileTest.step('Select rectangle', async () => {
-        await workspacePage.leftSidebar.layers.selectLayer(defaultNameRectangle);
+        await layers.selectLayer(defaultNameRectangle);
         await mainPage.waitForResizeHandlerVisible();
       });
 
@@ -158,7 +157,7 @@ demoAccountFileTest.describe(() => {
       [324],
       'Create component and detach instance (Right click and shortcut Ctrl+Shift+K)',
     ),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers }) => {
       await demoAccountFileTest.step(
         'Create component from rectangle via right click',
         async () => {
@@ -188,11 +187,7 @@ demoAccountFileTest.describe(() => {
           await layersPanelPage.detachInstanceFirstCopyComponentViaRightClick();
           await mainPage.waitForChangeIsSaved();
           await layersPanelPage.checkCopyComponentLayerCount(1);
-          await workspacePage.leftSidebar.layers.checkLayerIsChildOf(
-            'Rectangle',
-            'Rectangle',
-            'board',
-          );
+          await layers.checkLayerIsChildOf('Rectangle', 'Rectangle', 'board');
         },
       );
 
@@ -203,11 +198,7 @@ demoAccountFileTest.describe(() => {
           await mainPage.detachInstanceViaShortcut();
           await mainPage.waitForChangeIsSaved();
           await layersPanelPage.checkCopyComponentLayerCount(0);
-          await workspacePage.leftSidebar.layers.checkLayerIsChildOf(
-            'Rectangle',
-            'Rectangle',
-            'board',
-          );
+          await layers.checkLayerIsChildOf('Rectangle', 'Rectangle', 'board');
         },
       );
     },
@@ -216,7 +207,7 @@ demoAccountFileTest.describe(() => {
 
 demoAccountFileTest(
   qase([2255], 'Select and deselect rectangles'),
-  async ({ mainPage }) => {
+  async ({ mainPage, layers }) => {
     const rectangleCoordinates = [
       { x: 400, y: 800 },
       { x: 400, y: 200 },
@@ -235,7 +226,7 @@ demoAccountFileTest(
       await mainPage.clickViewportTwice();
       await mainPage.waitForChangeIsSaved();
       await mainPage.pressSelectAllShortcut();
-      await workspacePage.leftSidebar.layers.checkSelectedLayersCount(4);
+      await layers.checkSelectedLayersCount(4);
       await expect(mainPage.viewport).toHaveScreenshot(
         'four-rectangles-selected.png',
         {
@@ -248,7 +239,7 @@ demoAccountFileTest(
       'Deselect a rectangle (by holding CTRL+SHIFT keyboard button)',
       async () => {
         await mainPage.deselectElement();
-        await workspacePage.leftSidebar.layers.checkSelectedLayersCount(3);
+        await layers.checkSelectedLayersCount(3);
         await expect(mainPage.viewport).toHaveScreenshot(
           'three-rectangle-selected.png',
           {
@@ -263,7 +254,7 @@ demoAccountFileTest(
       async () => {
         await mainPage.deselectElement();
         await mainPage.deselectElement();
-        await workspacePage.leftSidebar.layers.checkSelectedLayersCount(1);
+        await layers.checkSelectedLayersCount(1);
         await expect(mainPage.viewport).toHaveScreenshot(
           'one-rectangle-selected.png',
           {
@@ -280,8 +271,7 @@ demoAccountFileTest(
     [312, 313],
     'Change the order of rectangles (Bring forward/to front, Send backward/to back) from right-click and shortcuts',
   ),
-  async ({ mainPage }) => {
-    const { layers } = workspacePage.leftSidebar;
+  async ({ mainPage, workspacePage, layers }) => {
     const { contextMenu } = workspacePage;
 
     for (const [index, x] of [200, 400, 600].entries()) {

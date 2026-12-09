@@ -1,5 +1,4 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -7,17 +6,14 @@ import { qase } from 'playwright-qase-reporter/playwright';
 const fileName = 'New File 1';
 
 let designPanelPage: DesignPanelPage;
-let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   designPanelPage = new DesignPanelPage(page);
-  workspacePage = new WorkspacePage(page);
 });
 
 demoAccountFileTest(
   qase([4152], 'Update the file thumbnail on the dashboard after editing the file'),
-  async ({ mainPage, dashboardPage }) => {
-    const { layers } = workspacePage.leftSidebar;
+  async ({ mainPage, dashboardPage, workspacePage, layers }) => {
     const { filesGrid } = dashboardPage;
     let thumbnailSource: string | null = null;
 

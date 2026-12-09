@@ -1,10 +1,6 @@
 import { ColorPalettePage } from '@pages/workspace/color-palette-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
-import { type LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
-import { type LayoutContainerSectionComponent } from '@pages/workspace/right-sidebar/design-tab/layout-container-section-component';
-import { type StrokeSectionComponent } from '@pages/workspace/right-sidebar/design-tab/stroke/stroke-section-component';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -12,10 +8,6 @@ import { qase } from 'playwright-qase-reporter/playwright';
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
 let colorPalettePage: ColorPalettePage;
-let workspacePage: WorkspacePage;
-let layers: LayersPanelComponent;
-let stroke: StrokeSectionComponent;
-let layoutContainer: LayoutContainerSectionComponent;
 
 // The header snapshots need the Share button, hidden in the personal team
 demoAccountFileTest.use({ inNewTeam: true });
@@ -24,39 +16,38 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
   colorPalettePage = new ColorPalettePage(page);
   designPanelPage = new DesignPanelPage(page);
   layersPanelPage = new LayersPanelPage(page);
-  workspacePage = new WorkspacePage(page);
-  layers = workspacePage.leftSidebar.layers;
-  stroke = workspacePage.rightSidebar.designTab.stroke;
-  layoutContainer = workspacePage.rightSidebar.designTab.layoutContainer;
 });
 
-demoAccountFileTest(qase([216], 'Change color background'), async ({ mainPage }) => {
-  await demoAccountFileTest.step(
-    'Click color icon on Design panel - "Canvas background" section',
-    async () => {
-      await designPanelPage.clickCanvasBackgroundColorIcon();
-      await workspacePage.colorPicker.checkColorPickerIsVisible();
-    },
-  );
+demoAccountFileTest(
+  qase([216], 'Change color background'),
+  async ({ mainPage, workspacePage }) => {
+    await demoAccountFileTest.step(
+      'Click color icon on Design panel - "Canvas background" section',
+      async () => {
+        await designPanelPage.clickCanvasBackgroundColorIcon();
+        await workspacePage.colorPicker.checkColorPickerIsVisible();
+      },
+    );
 
-  await demoAccountFileTest.step('Change color using pallete', async () => {
-    await colorPalettePage.setHex('#304d6a');
-  });
+    await demoAccountFileTest.step('Change color using pallete', async () => {
+      await colorPalettePage.setHex('#304d6a');
+    });
 
-  await demoAccountFileTest.step(
-    'Click free space outside the pallete pop-up',
-    async () => {
-      await mainPage.clickViewportTwice();
-      await workspacePage.colorPicker.checkColorPickerIsVisible(false);
-      await expect(mainPage.viewport).toHaveScreenshot('color-background.png', {
-        mask: mainPage.maskViewport(),
-      });
-    },
-  );
-});
+    await demoAccountFileTest.step(
+      'Click free space outside the pallete pop-up',
+      async () => {
+        await mainPage.clickViewportTwice();
+        await workspacePage.colorPicker.checkColorPickerIsVisible(false);
+        await expect(mainPage.viewport).toHaveScreenshot('color-background.png', {
+          mask: mainPage.maskViewport(),
+        });
+      },
+    );
+  },
+);
 
 demoAccountFileTest.describe(() => {
-  demoAccountFileTest.beforeEach(async ({ mainPage }) => {
+  demoAccountFileTest.beforeEach(async ({ mainPage, layers }) => {
     await demoAccountFileTest.step('Create a board', async () => {
       await mainPage.clickCreateBoardButton();
       await mainPage.clickViewportTwice();
@@ -69,7 +60,7 @@ demoAccountFileTest.describe(() => {
       [219],
       'Rename board on the Layers Panel (by double clicking) with valid name',
     ),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers, canvas }) => {
       const newName = 'New test board';
       const renamedName = 'renamed board';
 
@@ -77,7 +68,7 @@ demoAccountFileTest.describe(() => {
         'Double click on the board name (above the board itself)',
         async () => {
           await mainPage.doubleClickCreatedBoardTitleOnCanvas();
-          await workspacePage.canvas.checkShapeNameInputVisible();
+          await canvas.checkShapeNameInputVisible();
         },
       );
 
@@ -91,7 +82,7 @@ demoAccountFileTest.describe(() => {
 
       await demoAccountFileTest.step('Press "Enter" keyboard button', async () => {
         await mainPage.clickOnEnter();
-        await workspacePage.canvas.checkShapeNameInputVisible(false);
+        await canvas.checkShapeNameInputVisible(false);
         await layers.checkLayerRowIsVisible(newName);
       });
 
@@ -141,12 +132,12 @@ demoAccountFileTest.describe(() => {
       [220],
       'Rename board on the Viewport (by double clicking on name) with an empty field',
     ),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers, canvas }) => {
       await demoAccountFileTest.step(
         'Double click on the board name in the viewport (above the board itself)',
         async () => {
           await mainPage.doubleClickCreatedBoardTitleOnCanvas();
-          await workspacePage.canvas.checkShapeNameInputVisible();
+          await canvas.checkShapeNameInputVisible();
         },
       );
 
@@ -159,7 +150,7 @@ demoAccountFileTest.describe(() => {
 
       await demoAccountFileTest.step('Press "Enter" keyboard button', async () => {
         await mainPage.clickOnEnter();
-        await workspacePage.canvas.checkShapeNameInputVisible(false);
+        await canvas.checkShapeNameInputVisible(false);
         await layers.checkLayerRowIsVisible('Board');
       });
     },
@@ -167,7 +158,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([229], 'Add, edit and delete Stroke to board'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers, designTab }) => {
       await demoAccountFileTest.step('Select board', async () => {
         await layers.selectLayer('Board');
         await mainPage.waitForResizeHandlerVisible();
@@ -178,7 +169,7 @@ demoAccountFileTest.describe(() => {
         async () => {
           await designPanelPage.clickAddStrokeButton();
           await mainPage.waitForResizeHandlerVisible();
-          await stroke.checkStrokeRowFieldsAreVisible();
+          await designTab.stroke.checkStrokeRowFieldsAreVisible();
           await expect(mainPage.viewport).toHaveScreenshot(
             'board-stroke-default.png',
             {
@@ -274,7 +265,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([1756], 'Absolute positioned board moving'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers, designTab }) => {
       await demoAccountFileTest.step(
         'Setup (not in the Qase steps): resize the board and name it "Main Board"',
         async () => {
@@ -288,14 +279,14 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step(
         'Click "+" button next to "Layout"',
         async () => {
-          await layoutContainer.clickAddLayoutButton();
-          await layoutContainer.checkAddLayoutOptionsAreVisible();
+          await designTab.layoutContainer.clickAddLayoutButton();
+          await designTab.layoutContainer.checkAddLayoutOptionsAreVisible();
         },
       );
 
       await demoAccountFileTest.step('Select " Flex layout" option', async () => {
-        await layoutContainer.selectAddLayoutOption('flex');
-        await layoutContainer.checkLayoutType('flex');
+        await designTab.layoutContainer.selectAddLayoutOption('flex');
+        await designTab.layoutContainer.checkLayoutType('flex');
         await designPanelPage.checkLayoutPadding('Vertical', '0');
         await designPanelPage.checkLayoutPadding('Horizontal', '0');
         await designPanelPage.checkRowGap('0');
@@ -346,7 +337,7 @@ demoAccountFileTest.describe(() => {
       [241],
       'Change board size, preset and orientation (Design page in the right)',
     ),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers, designTab }) => {
       // 10 presets, each selected and turned: ~50s locally, more in CI
       demoAccountFileTest.slow();
       const sizePresetsOptions = [
@@ -573,12 +564,8 @@ demoAccountFileTest.describe(() => {
           } else {
             await designPanelPage.isHorizontalOrientationButtonChecked();
           }
-          await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
-            preset.width,
-          );
-          await workspacePage.rightSidebar.designTab.measures.checkSizeHeight(
-            preset.height,
-          );
+          await designTab.measures.checkSizeWidth(preset.width);
+          await designTab.measures.checkSizeHeight(preset.height);
         });
 
         await demoAccountFileTest.step(preset.clickStep, async () => {
@@ -589,12 +576,8 @@ demoAccountFileTest.describe(() => {
             await designPanelPage.clickOnVerticalOrientationButton();
             await designPanelPage.isVerticalOrientationButtonChecked();
           }
-          await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
-            preset.height,
-          );
-          await workspacePage.rightSidebar.designTab.measures.checkSizeHeight(
-            preset.width,
-          );
+          await designTab.measures.checkSizeWidth(preset.height);
+          await designTab.measures.checkSizeHeight(preset.width);
         });
       }
     },
@@ -602,7 +585,7 @@ demoAccountFileTest.describe(() => {
 });
 
 demoAccountFileTest.describe(() => {
-  demoAccountFileTest.beforeEach(async ({ mainPage }) => {
+  demoAccountFileTest.beforeEach(async ({ mainPage, layers }) => {
     const board1 = 'Board #1';
     const board2 = 'Board #2';
 
@@ -659,7 +642,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([249], 'Hide and show board (From rightclick and icons)'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers }) => {
       const board1 = 'Board #1';
       const board2 = 'Board #2';
 
@@ -711,7 +694,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([268], 'Click "Focus on" board from right click'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers }) => {
       const board1 = 'Board #1';
       const board2 = 'Board #2';
 
@@ -771,7 +754,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([253], 'Duplicate Board (From rightclick and Shortcut Ctrl+D)'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers }) => {
       const board1 = 'Board #1';
       const board2 = 'Board #2';
       const board3 = 'Board #3';
@@ -815,7 +798,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([266], 'Rename and delete group'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers }) => {
       const groupName = 'Group boards';
 
       await demoAccountFileTest.step('Select 2 boards (on the canvas)', async () => {
@@ -859,7 +842,7 @@ demoAccountFileTest.describe(() => {
 });
 
 demoAccountFileTest.describe(() => {
-  demoAccountFileTest.beforeEach(async ({ mainPage }) => {
+  demoAccountFileTest.beforeEach(async ({ mainPage, layers }) => {
     await demoAccountFileTest.step('Create a board', async () => {
       await mainPage.createDefaultBoardByCoordinates(200, 200);
       await layers.checkLayerRowIsVisible('Board');
@@ -875,7 +858,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([2040], 'Resize board to fit 2 elements'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers }) => {
       await demoAccountFileTest.step(
         'Create ellipse and rectangle inside the Board',
         async () => {
@@ -911,7 +894,7 @@ demoAccountFileTest.describe(() => {
       [2050],
       'Resize board to fit content that goes partially outside of the board',
     ),
-    async ({ mainPage }) => {
+    async ({ mainPage, layers, designTab }) => {
       await demoAccountFileTest.step(
         "Create a rectangle inside the Board in a way that it's partially outside of the board",
         async () => {
@@ -929,8 +912,8 @@ demoAccountFileTest.describe(() => {
         'Click "Resize to fit content" icon',
         async () => {
           await designPanelPage.clickOnResizeBoardToFitButton();
-          await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('100');
-          await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('100');
+          await designTab.measures.checkSizeWidth('100');
+          await designTab.measures.checkSizeHeight('100');
           await expect(mainPage.viewport).toHaveScreenshot(
             'resize-board-to-fit-partially-outside.png',
             {
@@ -945,7 +928,7 @@ demoAccountFileTest.describe(() => {
 
 demoAccountFileTest(
   qase([217], 'Create board without a default size preset (Toolbar)'),
-  async ({ mainPage }) => {
+  async ({ mainPage, layers, designTab }) => {
     await demoAccountFileTest.step(
       'Click on the Board icon from the toolbar',
       async () => {
@@ -958,8 +941,8 @@ demoAccountFileTest(
       await mainPage.clickViewportTwice();
       await mainPage.isCreatedLayerVisible();
       await layers.checkLayerRowIsVisible('Board');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('100');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('100');
+      await designTab.measures.checkSizeWidth('100');
+      await designTab.measures.checkSizeHeight('100');
       await expect(mainPage.viewport).toHaveScreenshot('board.png', {
         mask: mainPage.maskViewport(),
       });
@@ -969,7 +952,7 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([218], 'Create a board without a default size preset (Shortcut B)'),
-  async ({ mainPage }) => {
+  async ({ mainPage, layers, designTab }) => {
     await demoAccountFileTest.step('Press "B" keyboard button', async () => {
       await mainPage.pressKeyboardShortcut('B');
       await designPanelPage.checkSizePresetsDropdownVisible();
@@ -979,8 +962,8 @@ demoAccountFileTest(
       await mainPage.clickViewportTwice();
       await mainPage.isCreatedLayerVisible();
       await layers.checkLayerRowIsVisible('Board');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('100');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('100');
+      await designTab.measures.checkSizeWidth('100');
+      await designTab.measures.checkSizeHeight('100');
     });
   },
 );
@@ -990,7 +973,7 @@ demoAccountFileTest(
     [2389],
     'Create board with a default size preset (Toolbar) allows custom dimension after creation',
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, layers, designTab }) => {
     await demoAccountFileTest.step(
       'Setup (not in the Qase steps): create a board with a default size preset',
       async () => {
@@ -1007,8 +990,8 @@ demoAccountFileTest(
         await layers.selectLayer('Board');
         await mainPage.waitForResizeHandlerVisible();
         await designPanelPage.changeHeightAndWidthForLayer('500', '750');
-        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('750');
-        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('500');
+        await designTab.measures.checkSizeWidth('750');
+        await designTab.measures.checkSizeHeight('500');
       },
     );
   },
@@ -1019,7 +1002,7 @@ demoAccountFileTest(
     [2390],
     'Create board with a default size preset allow to change frame orientation (Toolbar)',
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, layers, designTab }) => {
     await demoAccountFileTest.step(
       'Click on the Board icon from the toolbar',
       async () => {
@@ -1048,8 +1031,8 @@ demoAccountFileTest(
       await mainPage.clickViewportByCoordinates(100, 150);
       await layers.checkLayerRowIsVisible('Board');
       await designPanelPage.isVerticalOrientationButtonChecked();
-      await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('800');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('1280');
+      await designTab.measures.checkSizeWidth('800');
+      await designTab.measures.checkSizeHeight('1280');
     });
 
     await demoAccountFileTest.step(
@@ -1079,8 +1062,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step('Click on the canvas', async () => {
       await mainPage.clickViewportByCoordinates(1000, 150);
       await designPanelPage.isHorizontalOrientationButtonChecked();
-      await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('852');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('393');
+      await designTab.measures.checkSizeWidth('852');
+      await designTab.measures.checkSizeHeight('393');
       await layersPanelPage.isVisibleLayersCount(2);
     });
   },
@@ -1088,7 +1071,7 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([2913], 'Copy board as image to clipboard'),
-  async ({ mainPage }) => {
+  async ({ mainPage, workspacePage, layers }) => {
     await demoAccountFileTest.step(
       'Create a board and add several elements inside it (for example: rectangles, ellipses, and text).',
       async () => {
@@ -1164,10 +1147,10 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([257], 'Set a board as the file thumbnail and remove it'),
-  async ({ mainPage, dashboardPage }) => {
+  async ({ mainPage, dashboardPage, workspacePage, layers, canvas }) => {
     const fileName = 'New File 1';
     const board = 'Board';
-    const { canvas, contextMenu } = workspacePage;
+    const { contextMenu } = workspacePage;
     const { filesGrid } = dashboardPage;
     let thumbnailSource: string | null = null;
 

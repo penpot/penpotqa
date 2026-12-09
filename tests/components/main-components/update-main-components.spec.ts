@@ -2,8 +2,6 @@ import { AssetsPanelPage } from '@pages/workspace/assets-panel-page';
 import { ColorPalettePage } from '@pages/workspace/color-palette-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
-import { BlurSectionComponent } from '@pages/workspace/right-sidebar/design-tab/blur-section-component';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { SampleData } from 'helpers/sample-data';
@@ -13,12 +11,10 @@ let assetsPanelPage: AssetsPanelPage;
 let colorPalettePage: ColorPalettePage;
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
-let blur: BlurSectionComponent;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   layersPanelPage = new LayersPanelPage(page);
   designPanelPage = new DesignPanelPage(page);
-  blur = new WorkspacePage(page).rightSidebar.designTab.blur;
   colorPalettePage = new ColorPalettePage(page);
   assetsPanelPage = new AssetsPanelPage(page);
 });
@@ -172,13 +168,13 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([1446], 'Create a component and 2 copies of it, change blur of main'),
-    async ({ mainPage }) => {
+    async ({ mainPage, designTab }) => {
       await demoAccountFileTest.step(
         'Add blur to main component and verify blur change propagated to copies',
         async () => {
           await layersPanelPage.clickMainComponentOnLayersTab();
           await mainPage.waitForChangeIsSaved();
-          await blur.addBlur();
+          await designTab.blur.addBlur();
           await mainPage.waitForChangeIsSaved();
           await layersPanelPage.clickMainComponentOnLayersTab();
           await mainPage.waitForChangeIsSaved();

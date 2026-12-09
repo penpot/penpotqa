@@ -4,7 +4,6 @@ import { ColorPalettePage } from '@pages/workspace/color-palette-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { type CanvasPoint } from '@pages/workspace/viewport/viewport-component';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -13,14 +12,12 @@ let colorPalettePage: ColorPalettePage;
 let designPanelPage: DesignPanelPage;
 let assetsPanelPage: AssetsPanelPage;
 let layersPanelPage: LayersPanelPage;
-let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   assetsPanelPage = new AssetsPanelPage(page);
   designPanelPage = new DesignPanelPage(page);
   colorPalettePage = new ColorPalettePage(page);
   layersPanelPage = new LayersPanelPage(page);
-  workspacePage = new WorkspacePage(page);
 });
 
 demoAccountFileTest.describe('Color Picker', () => {
@@ -81,8 +78,8 @@ demoAccountFileTest.describe('Color Picker', () => {
 
   demoAccountFileTest(
     qase([1033], 'Pick a color from shape, graphic and canvas'),
-    async ({ mainPage }) => {
-      const { canvas, colorPicker, leftSidebar } = workspacePage;
+    async ({ mainPage, workspacePage, layers, canvas }) => {
+      const { colorPicker } = workspacePage;
       // Points of the canvas to pick from, and the color each one gives
       const targets: {
         name: string;
@@ -115,18 +112,18 @@ demoAccountFileTest.describe('Color Picker', () => {
         'Create a rectangle, import an image and create a board',
         async () => {
           await mainPage.createDefaultRectangleByCoordinates(200, 200);
-          await leftSidebar.layers.checkLayerOrder(['Rectangle']);
+          await layers.checkLayerOrder(['Rectangle']);
           // The imported image is placed in the middle of the canvas
           await mainPage.uploadImage('images/images.png');
           // Drawing before the image is in place loses the board tool's click
-          await leftSidebar.layers.checkLayerOrder(['images', 'Rectangle']);
+          await layers.checkLayerOrder(['images', 'Rectangle']);
           await mainPage.createDefaultBoardByCoordinates(1000, 800);
-          await leftSidebar.layers.checkLayerOrder(['Board', 'images', 'Rectangle']);
+          await layers.checkLayerOrder(['Board', 'images', 'Rectangle']);
         },
       );
 
       await demoAccountFileTest.step('Select the board', async () => {
-        await leftSidebar.layers.selectLayer('Board');
+        await layers.selectLayer('Board');
       });
 
       for (const [index, { name, point, hex, rgba }] of targets.entries()) {
@@ -306,8 +303,8 @@ demoAccountFileTest.describe('Color Picker', () => {
       [1997],
       "Delete linear gradient's stop (from gradient's line on the shape)",
     ),
-    async ({ mainPage }) => {
-      const { colorPicker, gradientOverlay, leftSidebar } = workspacePage;
+    async ({ mainPage, workspacePage, layers }) => {
+      const { colorPicker, gradientOverlay } = workspacePage;
 
       await demoAccountFileTest.step(
         'Create a rectangle with a linear gradient fill and add a stop',
@@ -336,7 +333,7 @@ demoAccountFileTest.describe('Color Picker', () => {
           await colorPalettePage.checkGradientStops(2);
           await colorPicker.checkGradientStopOpacity(0, '100');
           await colorPicker.checkGradientStopOpacity(1, '0');
-          await leftSidebar.layers.checkLayerRowIsVisible('Rectangle');
+          await layers.checkLayerRowIsVisible('Rectangle');
         },
       );
     },
@@ -347,7 +344,7 @@ demoAccountFileTest.describe('Color Picker', () => {
       [2025, 2279],
       'Change fill from Gradient to Solid and back, and from Gradient to Image',
     ),
-    async ({ mainPage }) => {
+    async ({ mainPage, workspacePage, designTab }) => {
       const { colorPicker } = workspacePage;
 
       await demoAccountFileTest.step(
@@ -388,9 +385,7 @@ demoAccountFileTest.describe('Color Picker', () => {
           await colorPicker.selectFillType('Image');
           await colorPicker.uploadImage('images/images.png');
           await mainPage.waitForChangeIsSaved();
-          await workspacePage.rightSidebar.designTab.fill.checkImageFillIsVisible(
-            'images.png',
-          );
+          await designTab.fill.checkImageFillIsVisible('images.png');
           // Deselect, so the picker and the handles aren't in the snapshot
           await mainPage.clickViewportTwice();
           await expect(mainPage.viewport).toHaveScreenshot(
@@ -406,7 +401,7 @@ demoAccountFileTest.describe('Color Picker', () => {
 
   demoAccountFileTest(
     qase([2010], "Reorder radial gradient's stop (from color picker's stops list)"),
-    async ({ mainPage }) => {
+    async ({ mainPage, workspacePage }) => {
       const { colorPicker } = workspacePage;
 
       await demoAccountFileTest.step('Create a text and select it', async () => {

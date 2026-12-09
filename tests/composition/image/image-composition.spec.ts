@@ -1,7 +1,5 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
-import { LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
 import type { MainPage } from '@pages/workspace/main-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -9,11 +7,9 @@ import { qase } from 'playwright-qase-reporter/playwright';
 const imageName = 'sample';
 
 let designPanelPage: DesignPanelPage;
-let layers: LayersPanelComponent;
 
-demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
+demoAccountFileTest.beforeEach(async ({ page, mainPage, layers }) => {
   designPanelPage = new DesignPanelPage(page);
-  layers = new WorkspacePage(page).leftSidebar.layers;
 
   await demoAccountFileTest.step('Import image from desktop', async () => {
     await mainPage.uploadImage(`images/${imageName}.jpeg`);

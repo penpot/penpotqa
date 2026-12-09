@@ -1,21 +1,14 @@
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
-let workspacePage: WorkspacePage;
-
 demoAccountFileTest.use({ renderer: 'svg' });
-
-demoAccountFileTest.beforeEach(async ({ page }) => {
-  workspacePage = new WorkspacePage(page);
-});
 
 demoAccountFileTest(
   qase(
     [2795, 2796],
     'Toggle the renderer to WebGL and back to legacy SVG from the Workspace menu, and verify the immediate switch',
   ),
-  async () => {
+  async ({ workspacePage }) => {
     const { mainMenu } = workspacePage.leftSidebar;
 
     await demoAccountFileTest.step(

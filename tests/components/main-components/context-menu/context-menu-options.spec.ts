@@ -3,8 +3,6 @@ import { AssetsPanelPage } from '@pages/workspace/assets-panel-page';
 import { ColorPalettePage } from '@pages/workspace/color-palette-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
-import { BlurSectionComponent } from '@pages/workspace/right-sidebar/design-tab/blur-section-component';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -14,13 +12,11 @@ let basePage: BasePage;
 let colorPalettePage: ColorPalettePage;
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
-let blur: BlurSectionComponent;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   basePage = new BasePage(page);
   layersPanelPage = new LayersPanelPage(page);
   designPanelPage = new DesignPanelPage(page);
-  blur = new WorkspacePage(page).rightSidebar.designTab.blur;
   colorPalettePage = new ColorPalettePage(page);
   assetsPanelPage = new AssetsPanelPage(page);
 });
@@ -351,7 +347,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([1298], 'Reset overrides via context menu'),
-    async ({ mainPage }) => {
+    async ({ mainPage, designTab }) => {
       await demoAccountFileTest.step(
         'Resize, add fill and blur to copy component',
         async () => {
@@ -366,8 +362,8 @@ demoAccountFileTest.describe(() => {
           await designPanelPage.isFillHexCodeSet('#460EA2');
 
           await layersPanelPage.clickCopyComponentOnLayersTab();
-          await blur.addBlur();
-          await blur.changeBlurValue('2');
+          await designTab.blur.addBlur();
+          await designTab.blur.changeBlurValue('2');
           await mainPage.waitForChangeIsSaved();
         },
       );

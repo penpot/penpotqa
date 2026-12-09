@@ -1,11 +1,9 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import {
-  type StrokeSectionComponent,
   StrokeSide,
   type StrokeSideName,
 } from '@pages/workspace/right-sidebar/design-tab/stroke/stroke-section-component';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -22,17 +20,15 @@ const TEST_FILE_WIDTHS: Record<StrokeSideName, string> = {
 
 let layersPanelPage: LayersPanelPage;
 let designPanelPage: DesignPanelPage;
-let strokeSection: StrokeSectionComponent;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   layersPanelPage = new LayersPanelPage(page);
   designPanelPage = new DesignPanelPage(page);
-  strokeSection = new WorkspacePage(page).rightSidebar.designTab.stroke;
 });
 
 demoAccountFileTest(
   qase([3808], 'Set a different stroke width on each side of a rectangle'),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     await demoAccountFileTest.step(
       'Create a rectangle, add a stroke and check the row and the "Stroke per side" tooltip',
       async () => {
@@ -41,19 +37,19 @@ demoAccountFileTest(
         await designPanelPage.clickAddStrokeButton();
         await mainPage.waitForChangeIsSaved();
         await designPanelPage.checkStrokeWidth('1');
-        await strokeSection.checkStrokeRowFieldsAreVisible();
-        await strokeSection.checkStrokePerSideTooltip();
+        await designTab.stroke.checkStrokeRowFieldsAreVisible();
+        await designTab.stroke.checkStrokePerSideTooltip();
       },
     );
 
     await demoAccountFileTest.step(
       'Click "Stroke per side" → the four inputs equal the stroke width and show their tooltips',
       async () => {
-        await strokeSection.clickStrokePerSideButton();
-        await strokeSection.checkStrokePerSideButtonPressed();
+        await designTab.stroke.clickStrokePerSideButton();
+        await designTab.stroke.checkStrokePerSideButtonPressed();
         for (const side of SIDES) {
-          await strokeSection.checkStrokeSideTooltip(side);
-          await strokeSection.checkStrokeSideWidth(side, '1');
+          await designTab.stroke.checkStrokeSideTooltip(side);
+          await designTab.stroke.checkStrokeSideWidth(side, '1');
         }
       },
     );
@@ -61,13 +57,13 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Type 2 in Top → Top is 2, the other sides keep 1 and the stroke width shows "Mixed"',
       async () => {
-        await strokeSection.setStrokeSideWidth(TOP, '2');
+        await designTab.stroke.setStrokeSideWidth(TOP, '2');
         await mainPage.waitForChangeIsSaved();
-        await strokeSection.checkStrokeSideWidth(TOP, '2');
+        await designTab.stroke.checkStrokeSideWidth(TOP, '2');
         for (const side of [RIGHT, BOTTOM, LEFT]) {
-          await strokeSection.checkStrokeSideWidth(side, '1');
+          await designTab.stroke.checkStrokeSideWidth(side, '1');
         }
-        await strokeSection.checkStrokeWidthIsMixed();
+        await designTab.stroke.checkStrokeWidthIsMixed();
       },
     );
 
@@ -80,10 +76,10 @@ demoAccountFileTest(
           [LEFT, '16'],
         ];
         for (const [side, width] of sideWidths) {
-          await strokeSection.setStrokeSideWidth(side, width);
+          await designTab.stroke.setStrokeSideWidth(side, width);
           await mainPage.waitForChangeIsSaved();
         }
-        await strokeSection.checkStrokeWidthIsMixed();
+        await designTab.stroke.checkStrokeWidthIsMixed();
         await mainPage.zoomToFitSelected();
         await mainPage.clickOnESC();
         await expect(mainPage.viewport).toHaveScreenshot(
@@ -102,34 +98,34 @@ demoAccountFileTest.describe(
 
     demoAccountFileTest(
       qase([3812], 'Keep the side values when switching Stroke per side off and on'),
-      async () => {
+      async ({ designTab }) => {
         await demoAccountFileTest.step(
           'Select "Rectangle" and open "Stroke per side" → sides are 2, 4, 8, 16 and stroke width is "Mixed"',
           async () => {
             await layersPanelPage.selectLayerByExactName('Rectangle');
-            await strokeSection.clickStrokePerSideButton();
-            await strokeSection.checkStrokePerSideButtonPressed();
-            await strokeSection.checkStrokeSideWidths(TEST_FILE_WIDTHS);
-            await strokeSection.checkStrokeWidthIsMixed();
+            await designTab.stroke.clickStrokePerSideButton();
+            await designTab.stroke.checkStrokePerSideButtonPressed();
+            await designTab.stroke.checkStrokeSideWidths(TEST_FILE_WIDTHS);
+            await designTab.stroke.checkStrokeWidthIsMixed();
           },
         );
 
         await demoAccountFileTest.step(
           'Click "Stroke per side" again → side inputs hide, stroke width stays "Mixed" and the rectangle keeps its widths',
           async () => {
-            await strokeSection.clickStrokePerSideButton();
-            await strokeSection.checkStrokePerSideButtonPressed(false);
-            await strokeSection.checkStrokeSideFieldsAreVisible(false);
-            await strokeSection.checkStrokeWidthIsMixed();
+            await designTab.stroke.clickStrokePerSideButton();
+            await designTab.stroke.checkStrokePerSideButtonPressed(false);
+            await designTab.stroke.checkStrokeSideFieldsAreVisible(false);
+            await designTab.stroke.checkStrokeWidthIsMixed();
           },
         );
 
         await demoAccountFileTest.step(
           'Click "Stroke per side" again → sides are 2, 4, 8 and 16 again',
           async () => {
-            await strokeSection.clickStrokePerSideButton();
-            await strokeSection.checkStrokePerSideButtonPressed();
-            await strokeSection.checkStrokeSideWidths(TEST_FILE_WIDTHS);
+            await designTab.stroke.clickStrokePerSideButton();
+            await designTab.stroke.checkStrokePerSideButtonPressed();
+            await designTab.stroke.checkStrokeSideWidths(TEST_FILE_WIDTHS);
           },
         );
 
@@ -137,14 +133,14 @@ demoAccountFileTest.describe(
           'Type 5 in every side → stroke width shows 5 and the side inputs stay visible',
           async () => {
             for (const side of SIDES) {
-              await strokeSection.setStrokeSideWidth(side, '5');
+              await designTab.stroke.setStrokeSideWidth(side, '5');
             }
             await designPanelPage.waitForChangeIsSaved();
             await designPanelPage.checkStrokeWidth('5');
-            await strokeSection.checkStrokePerSideButtonPressed();
-            await strokeSection.checkStrokeSideFieldsAreVisible();
+            await designTab.stroke.checkStrokePerSideButtonPressed();
+            await designTab.stroke.checkStrokeSideFieldsAreVisible();
             for (const side of SIDES) {
-              await strokeSection.checkStrokeSideWidth(side, '5');
+              await designTab.stroke.checkStrokeSideWidth(side, '5');
             }
           },
         );
@@ -153,14 +149,14 @@ demoAccountFileTest.describe(
 
     demoAccountFileTest(
       qase([3815], 'Keep the stroke widths per side after reloading the file'),
-      async ({ mainPage }) => {
+      async ({ mainPage, designTab }) => {
         await demoAccountFileTest.step(
           'Select "Rectangle" and open "Stroke per side" → sides are 2, 4, 8 and 16',
           async () => {
             await layersPanelPage.selectLayerByExactName('Rectangle');
-            await strokeSection.clickStrokePerSideButton();
-            await strokeSection.checkStrokePerSideButtonPressed();
-            await strokeSection.checkStrokeSideWidths(TEST_FILE_WIDTHS);
+            await designTab.stroke.clickStrokePerSideButton();
+            await designTab.stroke.checkStrokePerSideButtonPressed();
+            await designTab.stroke.checkStrokeSideWidths(TEST_FILE_WIDTHS);
           },
         );
 
@@ -176,17 +172,17 @@ demoAccountFileTest.describe(
           'Select "Rectangle" again → button is not pressed, side inputs are hidden and stroke width is "Mixed"',
           async () => {
             await layersPanelPage.selectLayerByExactName('Rectangle');
-            await strokeSection.checkStrokePerSideButtonPressed(false);
-            await strokeSection.checkStrokeSideFieldsAreVisible(false);
-            await strokeSection.checkStrokeWidthIsMixed();
+            await designTab.stroke.checkStrokePerSideButtonPressed(false);
+            await designTab.stroke.checkStrokeSideFieldsAreVisible(false);
+            await designTab.stroke.checkStrokeWidthIsMixed();
           },
         );
 
         await demoAccountFileTest.step(
           'Click "Stroke per side" → sides are 2, 4, 8 and 16 again',
           async () => {
-            await strokeSection.clickStrokePerSideButton();
-            await strokeSection.checkStrokeSideWidths(TEST_FILE_WIDTHS);
+            await designTab.stroke.clickStrokePerSideButton();
+            await designTab.stroke.checkStrokeSideWidths(TEST_FILE_WIDTHS);
           },
         );
       },

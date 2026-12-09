@@ -1,16 +1,13 @@
 import { MainToken } from '@pages/workspace/tokens/token-components/main-tokens-component';
 import { TokenClass } from '@pages/workspace/tokens/token-components/tokens-base-component';
 import { TokensPage } from '@pages/workspace/tokens/tokens-base-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 let tokensPage: TokensPage;
-let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
   tokensPage = new TokensPage(page);
-  workspacePage = new WorkspacePage(page);
   await mainPage.clickMoveButton();
 });
 
@@ -19,7 +16,7 @@ demoAccountFileTest(
     [2224],
     'Apply 2 different kind of tokens overriding the same shape property',
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     const sizingToken = {
       class: TokenClass.Sizing,
       name: 'sizing',
@@ -47,12 +44,8 @@ demoAccountFileTest(
       `Apply "${sizingToken.name}" token and verify SizeAll menu is selected`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(sizingToken.name);
-        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
-          sizingToken.value,
-        );
-        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight(
-          sizingToken.value,
-        );
+        await designTab.measures.checkSizeWidth(sizingToken.value);
+        await designTab.measures.checkSizeHeight(sizingToken.value);
         await tokensPage.tokensComp.isTokenAppliedWithName(sizingToken.name);
         await tokensPage.tokensComp.isTokenAppliedWithName(
           dimensionToken.name,
@@ -70,12 +63,8 @@ demoAccountFileTest(
       `Apply "${dimensionToken.name}" token and verify all Sizing submenu items are selected`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(dimensionToken.name);
-        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
-          dimensionToken.value,
-        );
-        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight(
-          dimensionToken.value,
-        );
+        await designTab.measures.checkSizeWidth(dimensionToken.value);
+        await designTab.measures.checkSizeHeight(dimensionToken.value);
         await tokensPage.tokensComp.isTokenAppliedWithName(dimensionToken.name);
         await tokensPage.tokensComp.isTokenAppliedWithName(sizingToken.name, false);
         await tokensPage.tokensComp.isAllSubMenuItemWithSectionNameSelected(
@@ -93,12 +82,8 @@ demoAccountFileTest(
         await tokensPage.tokensComp.selectMenuItem(sizingToken.name, 'Height');
         await tokensPage.tokensComp.isTokenAppliedWithName(dimensionToken.name);
         await tokensPage.tokensComp.isTokenAppliedWithName(sizingToken.name);
-        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth(
-          dimensionToken.value,
-        );
-        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight(
-          sizingToken.value,
-        );
+        await designTab.measures.checkSizeWidth(dimensionToken.value);
+        await designTab.measures.checkSizeHeight(sizingToken.value);
         await tokensPage.tokensComp.isMenuItemWithNameSelected(
           sizingToken.name,
           'Height',

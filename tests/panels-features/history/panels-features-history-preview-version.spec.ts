@@ -1,23 +1,13 @@
 import { HistoryPanelPage } from '@pages/workspace/history-panel-page';
-import { type LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
-import {
-  type HistoryVersionsTabComponent,
-  VersionMenuOption,
-} from '@pages/workspace/right-sidebar/history-versions-tab-component';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
+import { VersionMenuOption } from '@pages/workspace/right-sidebar/history-versions-tab-component';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 import { expect, test } from 'playwright/test';
 
 let historyPage: HistoryPanelPage;
-let historyVersions: HistoryVersionsTabComponent;
-let layers: LayersPanelComponent;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
-  const workspacePage = new WorkspacePage(page);
   historyPage = new HistoryPanelPage(page);
-  historyVersions = workspacePage.rightSidebar.historyVersions;
-  layers = workspacePage.leftSidebar.layers;
 });
 
 demoAccountFileTest(
@@ -26,7 +16,8 @@ demoAccountFileTest(
     'Preview version: restore history preview version, validate snapshot information and prompt confirmation' +
       ' and validate pinned version preview banner matches History sidebar label',
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, workspacePage, layers }) => {
+    const { historyVersions } = workspacePage.rightSidebar;
     const versionName = ['Version A', 'Version B'];
 
     await test.step(`Create version and Save ${versionName[0]}`, async () => {

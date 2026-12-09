@@ -3,7 +3,6 @@ import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { MainToken } from '@pages/workspace/tokens/token-components/main-tokens-component';
 import { TokenClass } from '@pages/workspace/tokens/token-components/tokens-base-component';
 import { TokensPage } from '@pages/workspace/tokens/tokens-base-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -11,12 +10,10 @@ import { qase } from 'playwright-qase-reporter/playwright';
 let tokensPage: TokensPage;
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
-let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
   tokensPage = new TokensPage(page);
   designPanelPage = new DesignPanelPage(page);
-  workspacePage = new WorkspacePage(page);
   layersPanelPage = new LayersPanelPage(page);
   await mainPage.clickMoveButton();
 });
@@ -252,7 +249,7 @@ demoAccountFileTest(
     [2195],
     "Update the reference of an alias to update the shape where it's applied",
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     const firstSizingToken: MainToken<TokenClass> = {
       class: TokenClass.Sizing,
       name: 'sizing',
@@ -291,8 +288,8 @@ demoAccountFileTest(
       `Apply ${thirdSizingToken.name} and assert size`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(thirdSizingToken.name);
-        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('200');
-        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('200');
+        await designTab.measures.checkSizeWidth('200');
+        await designTab.measures.checkSizeHeight('200');
       },
     );
 
@@ -308,8 +305,8 @@ demoAccountFileTest(
         await tokensPage.tokensComp.editTokenViaRightClickAndSave(
           updatedFirstSizingToken,
         );
-        await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('50');
-        await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('50');
+        await designTab.measures.checkSizeWidth('50');
+        await designTab.measures.checkSizeHeight('50');
       },
     );
   },
