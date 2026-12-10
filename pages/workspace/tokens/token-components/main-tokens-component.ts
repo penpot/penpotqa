@@ -150,6 +150,11 @@ export class MainTokensComponent {
     ).toHaveValue(value);
   }
 
+  /**
+   * Checks the "Resolved value" hint of the open create/edit token modal.
+   * @param value - Expected resolved value, without the "Resolved value: " prefix
+   *   (e.g. `400`). Line breaks and spaces are compared normalized.
+   */
   async checkResolvedValueHintHasValue(value: string) {
     await expect(
       this.resolvedValueHint,
