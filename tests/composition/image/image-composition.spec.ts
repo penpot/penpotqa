@@ -8,16 +8,16 @@ const imageName = 'sample';
 
 let designPanelPage: DesignPanelPage;
 
-demoAccountFileTest.beforeEach(async ({ page, mainPage, layers }) => {
+demoAccountFileTest.beforeEach(async ({ page, mainPage, layersTab }) => {
   designPanelPage = new DesignPanelPage(page);
 
   await demoAccountFileTest.step('Import image from desktop', async () => {
     await mainPage.uploadImage(`images/${imageName}.jpeg`);
-    await layers.checkLayerRowIsVisible(imageName);
+    await layersTab.checkLayerRowIsVisible(imageName);
   });
 
   await demoAccountFileTest.step('Select image', async () => {
-    await layers.selectLayer(imageName);
+    await layersTab.selectLayer(imageName);
     await mainPage.waitForResizeHandlerVisible();
   });
 });

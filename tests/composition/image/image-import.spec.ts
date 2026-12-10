@@ -7,7 +7,7 @@ demoAccountFileTest(
     [2286],
     'Import rotated Exif JPEG images from toolbar and from shortcut (Shift+K)',
   ),
-  async ({ layers, toolbar, designTab }) => {
+  async ({ layersTab, toolbar, designTab }) => {
     let fileExplorer: FileChooser;
 
     await demoAccountFileTest.step('Click Image icon in the toolbar', async () => {
@@ -18,7 +18,7 @@ demoAccountFileTest(
       'Select the 1st attached jpeg image, from the file explorer',
       async () => {
         await fileExplorer.setFiles('images/exif_top_right.jpg');
-        await layers.checkLayerWithNameIsSelected('exif_top_right');
+        await layersTab.checkLayerWithNameIsSelected('exif_top_right');
         // This Exif orientation doesn't swap width and height: the file's own size
         await designTab.measures.checkSizeWidth('1800');
         await designTab.measures.checkSizeHeight('1200');
@@ -33,7 +33,7 @@ demoAccountFileTest(
       'Select the 2nd attached jpeg image, from the file explorer',
       async () => {
         await fileExplorer.setFiles('images/exif_top_left.jpg');
-        await layers.checkLayerWithNameIsSelected('exif_top_left');
+        await layersTab.checkLayerWithNameIsSelected('exif_top_left');
         // This Exif orientation doesn't swap width and height: the file's own size
         await designTab.measures.checkSizeWidth('1800');
         await designTab.measures.checkSizeHeight('1200');
@@ -47,7 +47,7 @@ demoAccountFileTest(
     [1268],
     'Import an image by dragging it from the file browser onto the canvas',
   ),
-  async ({ mainPage, layers, canvas, designTab }) => {
+  async ({ mainPage, layersTab, canvas, designTab }) => {
     await demoAccountFileTest.step(
       'Drag the image file from the file browser and drop it onto the canvas',
       async () => {
@@ -64,7 +64,7 @@ demoAccountFileTest(
     );
 
     await demoAccountFileTest.step('Check the Layers panel', async () => {
-      await layers.checkLayerWithNameIsSelected('sample');
+      await layersTab.checkLayerWithNameIsSelected('sample');
     });
 
     await demoAccountFileTest.step('Check the Design tab', async () => {

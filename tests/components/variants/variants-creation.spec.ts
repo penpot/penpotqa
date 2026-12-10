@@ -59,14 +59,14 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([2425], 'Create variants by copying an existing component'),
-  async ({ mainPage, workspacePage, layers }) => {
+  async ({ mainPage, workspacePage, layersTab }) => {
     await mainPage.createDefaultRectangleByCoordinates(200, 300);
     await mainPage.createComponentViaShortcut();
     await mainPage.waitForChangeIsSaved();
     await mainPage.createVariantViaRightClick();
     await mainPage.waitForChangeIsSaved();
     await mainPage.clickOnVariantsTitle('Rectangle');
-    await layers.checkLayerWithNameIsSelected('Rectangle');
+    await layersTab.checkLayerWithNameIsSelected('Rectangle');
     await mainPage.copyLayerViaRightClick();
     await workspacePage.checkClipboardHasCopiedLayers();
     await mainPage.pressPasteShortcut();
@@ -97,7 +97,7 @@ demoAccountFileTest(
     [2395, 2400],
     'Create variants from two components on canvas and remove one by dragging it out',
   ),
-  async ({ page, mainPage, workspacePage, layers, canvas }) => {
+  async ({ page, mainPage, workspacePage, layersTab, canvas }) => {
     const first = { x: 200, y: 300 };
     const second = { x: 400, y: 300 };
 
@@ -110,7 +110,7 @@ demoAccountFileTest(
           await canvas.openContextMenuAt(x, y);
           await workspacePage.contextMenu.clickItem('Create component');
           await mainPage.waitForChangeIsSaved();
-          await layers.checkMainComponentCount(index + 1);
+          await layersTab.checkMainComponentCount(index + 1);
         }
         await layersPanelPage.isNumLayerNameVisible('Rectangle', 2);
         await layersPanelPage.checkVariantLayerCount(0);
@@ -149,7 +149,7 @@ demoAccountFileTest(
         );
         await mainPage.waitForChangeIsSaved();
         await layersPanelPage.checkVariantLayerCount(1);
-        await layers.checkLayerWithNameIsSelected('Rectangle / Value 1');
+        await layersTab.checkLayerWithNameIsSelected('Rectangle / Value 1');
         await layersPanelPage.isMainComponentOnLayersTabVisibleWithName(
           'Rectangle / Value 1',
         );

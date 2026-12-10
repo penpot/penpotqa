@@ -106,8 +106,8 @@ type DemoWorkspaceFixtures = {
 // (`designTab.stroke`), never as fixtures of their own.
 type WorkspaceFixtures = {
   workspacePage: WorkspacePage;
-  layers: LayersPanelComponent;
-  assets: AssetsPanelComponent;
+  layersTab: LayersPanelComponent;
+  assetsTab: AssetsPanelComponent;
   toolbar: ToolbarComponent;
   canvas: ViewportComponent;
   designTab: DesignTabComponent;
@@ -131,9 +131,9 @@ type DemoWorkspaceOptions = DemoRendererOptions & {
 // Set `renderer` to start on the classic renderer (`svg`) or Penpot's default.
 // `secondUserPage` is another demo account in its own browser context, on its
 // dashboard (e.g. to open a share link as another user); only created when used.
-// `workspacePage` and its region handles (`layers`, `assets`, `toolbar`, `canvas`,
-// `designTab`, `prototypeTab`, `inspectTab`) drive the open file; feature
-// fixtures that extend this one must not redefine them.
+// `workspacePage` and its region handles (`layersTab`, `assetsTab`, `toolbar`,
+// `canvas`, `designTab`, `prototypeTab`, `inspectTab`) drive the open file;
+// feature fixtures that extend this one must not redefine them.
 export const demoAccountFileTest = test.extend<
   DemoWorkspaceFixtures & WorkspaceFixtures & DemoWorkspaceOptions
 >({
@@ -164,8 +164,10 @@ export const demoAccountFileTest = test.extend<
     { auto: true },
   ],
   workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
-  layers: async ({ workspacePage }, use) => use(workspacePage.leftSidebar.layers),
-  assets: async ({ workspacePage }, use) => use(workspacePage.leftSidebar.assets),
+  layersTab: async ({ workspacePage }, use) =>
+    use(workspacePage.leftSidebar.layersTab),
+  assetsTab: async ({ workspacePage }, use) =>
+    use(workspacePage.leftSidebar.assetsTab),
   toolbar: async ({ workspacePage }, use) => use(workspacePage.toolbar),
   canvas: async ({ workspacePage }, use) => use(workspacePage.canvas),
   designTab: async ({ workspacePage }, use) =>

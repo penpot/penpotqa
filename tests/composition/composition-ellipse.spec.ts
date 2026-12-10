@@ -54,20 +54,20 @@ demoAccountFileTest(
 );
 
 demoAccountFileTest.describe(() => {
-  demoAccountFileTest.beforeEach(async ({ mainPage, layers }) => {
+  demoAccountFileTest.beforeEach(async ({ mainPage, layersTab }) => {
     await demoAccountFileTest.step('Create an ellipse', async () => {
       await mainPage.clickCreateEllipseButton();
       await mainPage.clickViewportTwice();
       await mainPage.waitForChangeIsSaved();
-      await layers.checkLayerRowIsVisible('Ellipse');
+      await layersTab.checkLayerRowIsVisible('Ellipse');
     });
   });
 
   demoAccountFileTest(
     qase([334], 'Add, hide, unhide and delete Blur to ellipse'),
-    async ({ mainPage, layers, designTab }) => {
+    async ({ mainPage, layersTab, designTab }) => {
       await demoAccountFileTest.step('Select ellipse', async () => {
-        await layers.selectLayer('Ellipse');
+        await layersTab.selectLayer('Ellipse');
         await mainPage.waitForResizeHandlerVisible();
       });
 
@@ -137,9 +137,9 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([335], 'Add and edit Blur to ellipse'),
-    async ({ mainPage, layers, designTab }) => {
+    async ({ mainPage, layersTab, designTab }) => {
       await demoAccountFileTest.step('Select ellipse', async () => {
-        await layers.selectLayer('Ellipse');
+        await layersTab.selectLayer('Ellipse');
         await mainPage.waitForResizeHandlerVisible();
       });
 
@@ -169,9 +169,9 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([353], 'Change rotation (Design page in the right)'),
-    async ({ mainPage, layers }) => {
+    async ({ mainPage, layersTab }) => {
       await demoAccountFileTest.step('Select ellipse', async () => {
-        await layers.selectLayer('Ellipse');
+        await layersTab.selectLayer('Ellipse');
         await mainPage.waitForResizeHandlerVisible();
       });
 
@@ -262,9 +262,9 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([342], 'Export ellipse with different sizes (PNG), Suffix is provided'),
-    async ({ mainPage, layers, designTab }) => {
+    async ({ mainPage, layersTab, designTab }) => {
       await demoAccountFileTest.step('Select ellipse', async () => {
-        await layers.selectLayer('Ellipse');
+        await layersTab.selectLayer('Ellipse');
         await mainPage.waitForResizeHandlerVisible();
       });
 
@@ -320,7 +320,7 @@ demoAccountFileTest.describe(() => {
 
 demoAccountFileTest(
   qase([358], 'Lock and unlock ellipse (From rightclick and icons)'),
-  async ({ mainPage, workspacePage, layers, canvas }) => {
+  async ({ mainPage, workspacePage, layersTab, canvas }) => {
     const { contextMenu } = workspacePage;
     // Default 100x100 ellipses are centered on the click, so they start at (x - 50, y - 50)
     const ellipse1 = { x: 200, y: 300 };
@@ -335,19 +335,19 @@ demoAccountFileTest(
         await mainPage.createDefaultEllipseByCoordinates(x, y);
         await layersPanelPage.isNumLayerNameVisible('Ellipse', 1);
         // Name it, to tell them apart: ellipse 1 is renamed before ellipse 2 exists
-        await layers.renameLayer('Ellipse', `Ellipse ${index + 1}`);
+        await layersTab.renameLayer('Ellipse', `Ellipse ${index + 1}`);
         await mainPage.clickViewportTwice();
         await mainPage.waitForChangeIsSaved();
-        await layers.checkLayerRowIsVisible(`Ellipse ${index + 1}`);
+        await layersTab.checkLayerRowIsVisible(`Ellipse ${index + 1}`);
       });
     }
 
     await demoAccountFileTest.step(
       'From Layers panel (on the left): 1. Select Ellipse 1 from the list 2. At the Ellipse 1 level, click on Lock icon on the right 3. Try to move the Ellipse 1',
       async () => {
-        await layers.selectLayer('Ellipse 1');
-        await layers.toggleLayerLock('Ellipse 1');
-        await layers.checkLayerLocked('Ellipse 1');
+        await layersTab.selectLayer('Ellipse 1');
+        await layersTab.toggleLayerLock('Ellipse 1');
+        await layersTab.checkLayerLocked('Ellipse 1');
         await mainPage.clickViewportTwice();
         await canvas.dragShape(ellipse1, ellipse1Target);
         await mainPage.waitForChangeIsSaved();
@@ -361,7 +361,7 @@ demoAccountFileTest(
       async () => {
         await canvas.openContextMenuAt(ellipse2.x, ellipse2.y);
         await contextMenu.clickItem('Lock');
-        await layers.checkLayerLocked('Ellipse 2');
+        await layersTab.checkLayerLocked('Ellipse 2');
         await canvas.dragShape(ellipse2, ellipse2Target);
         await mainPage.waitForChangeIsSaved();
         await workspacePage.checkLayerPositions({ 'Ellipse 2': { x: 450, y: 250 } });
@@ -372,10 +372,10 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'From Layers panel (on the left), select Ellipse 1 (a locked shape can\'t be selected on the canvas). Then, in the canvas: 1. Click with the RMB on the ellipse 2. Select "Unlock" menu item 3. Try to move the ellipse',
       async () => {
-        await layers.selectLayer('Ellipse 1');
+        await layersTab.selectLayer('Ellipse 1');
         await canvas.openContextMenuAt(ellipse1.x, ellipse1.y);
         await contextMenu.clickItem('Unlock');
-        await layers.checkLayerLocked('Ellipse 1', false);
+        await layersTab.checkLayerLocked('Ellipse 1', false);
         await canvas.dragShape(ellipse1, ellipse1Target);
         await mainPage.waitForChangeIsSaved();
         await workspacePage.checkLayerPositions({ 'Ellipse 1': { x: 250, y: 350 } });
@@ -386,9 +386,9 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'From Layers panel (on the left): 1. Select Ellipse 2 from the list 2. At the Ellipse 2 level, click on Unlock icon on the right 3. Try to move the Ellipse 2',
       async () => {
-        await layers.selectLayer('Ellipse 2');
-        await layers.toggleLayerLock('Ellipse 2', true);
-        await layers.checkLayerLocked('Ellipse 2', false);
+        await layersTab.selectLayer('Ellipse 2');
+        await layersTab.toggleLayerLock('Ellipse 2', true);
+        await layersTab.checkLayerLocked('Ellipse 2', false);
         await mainPage.clickViewportTwice();
         await canvas.dragShape(ellipse2, ellipse2Target);
         await mainPage.waitForChangeIsSaved();
@@ -400,7 +400,7 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([350], 'Export multiple ellipses'),
-  async ({ mainPage, workspacePage, layers, designTab }) => {
+  async ({ mainPage, workspacePage, layersTab, designTab }) => {
     for (const [index, x] of [200, 400, 600, 800].entries()) {
       await demoAccountFileTest.step('Create an ellipse', async () => {
         // Wait for each ellipse, or on a slow run the next tool click cancels it
@@ -413,8 +413,8 @@ demoAccountFileTest(
       'Select 4 Ellipses (by holding SHIFT keyboard button)',
       async () => {
         await mainPage.waitForChangeIsSaved();
-        await layers.shiftSelectLayersNamed('Ellipse');
-        await layers.checkSelectedLayersCount(4);
+        await layersTab.shiftSelectLayersNamed('Ellipse');
+        await layersTab.checkSelectedLayersCount(4);
       },
     );
 

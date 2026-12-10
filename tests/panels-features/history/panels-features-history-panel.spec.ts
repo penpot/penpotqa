@@ -106,10 +106,11 @@ demoAccountFileTest.describe(() => {
   const versionName = 'test version';
 
   demoAccountFileTest.beforeEach(async ({ workspacePage }) => {
+    const { historyVersions } = workspacePage.rightSidebar;
     await historyPage.createDefaultRectangleByCoordinates(200, 200);
     await historyPage.waitForChangeIsSaved();
     await historyPage.clickHistoryPanelButton();
-    await workspacePage.rightSidebar.historyVersions.saveVersion(versionName);
+    await historyVersions.saveVersion(versionName);
   });
 
   demoAccountFileTest(qase([1929], 'Save version via history panel'), async () => {
@@ -119,27 +120,28 @@ demoAccountFileTest.describe(() => {
 
 demoAccountFileTest.describe(() => {
   demoAccountFileTest.beforeEach(async ({ workspacePage }) => {
+    const { historyVersions } = workspacePage.rightSidebar;
     await historyPage.createDefaultRectangleByCoordinates(200, 200);
     await historyPage.waitForChangeIsSaved();
     await historyPage.clickHistoryPanelButton();
-    await workspacePage.rightSidebar.historyVersions.clickSaveVersionButton();
+    await historyVersions.clickSaveVersionButton();
     await historyPage.clickViewportTwice();
   });
 
   demoAccountFileTest.describe(() => {
     demoAccountFileTest.beforeEach(async ({ workspacePage }) => {
+      const { historyVersions } = workspacePage.rightSidebar;
       await layersPanelPage.selectLayerByName('Rectangle');
       await historyPage.pressDeleteKeyboardButton();
       await layersPanelPage.isLayerPresentOnLayersTab('Rectangle', false);
       await historyPage.clickHistoryPanelButton();
-      await workspacePage.rightSidebar.historyVersions.selectVersionOption(
-        VersionMenuOption.Restore,
-      );
+      await historyVersions.selectVersionOption(VersionMenuOption.Restore);
     });
 
     demoAccountFileTest.describe(() => {
       demoAccountFileTest.beforeEach(async ({ workspacePage }) => {
-        await workspacePage.rightSidebar.historyVersions.clickRestoreDialogRestoreButton();
+        const { historyVersions } = workspacePage.rightSidebar;
+        await historyVersions.clickRestoreDialogRestoreButton();
         await layersPanelPage.isLayerPresentOnLayersTab('Rectangle', true);
         await historyPage.isHistoryPanelVisible(false);
         await historyPage.clickHistoryPanelButton();
@@ -159,12 +161,11 @@ demoAccountFileTest.describe(() => {
       demoAccountFileTest(
         qase([1943], 'Pin the autosaved version via history panel'),
         async ({ workspacePage }) => {
+          const { historyVersions } = workspacePage.rightSidebar;
           const versionName = 'pin version';
           await historyPage.clickOnAutosaveVersionsButton();
           await historyPage.selectSnapshotOption('Pin version');
-          await workspacePage.rightSidebar.historyVersions.renameVersion(
-            versionName,
-          );
+          await historyVersions.renameVersion(versionName);
           await historyPage.checkLastVersionName(versionName);
           await historyPage.checkAutosaveVersionsCount('1');
         },

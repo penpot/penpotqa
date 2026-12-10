@@ -8,7 +8,7 @@ import { demoAccountFileTest } from 'fixtures';
 type PathFixtures = {
   workspacePage: WorkspacePage;
   pathEditorPage: PathEditorPage;
-  layers: LayersPanelComponent;
+  layersTab: LayersPanelComponent;
   layersPanelPage: LayersPanelPage;
   designPanelPage: DesignPanelPage;
 };
@@ -18,7 +18,8 @@ type PathFixtures = {
 export const pathTest = demoAccountFileTest.extend<PathFixtures>({
   workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
   pathEditorPage: async ({ page }, use) => use(new PathEditorPage(page)),
-  layers: async ({ workspacePage }, use) => use(workspacePage.leftSidebar.layers),
+  layersTab: async ({ workspacePage }, use) =>
+    use(workspacePage.leftSidebar.layersTab),
   layersPanelPage: async ({ page }, use) => use(new LayersPanelPage(page)),
   designPanelPage: async ({ page }, use) => use(new DesignPanelPage(page)),
 });

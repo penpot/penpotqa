@@ -12,7 +12,7 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
 
 demoAccountFileTest(
   qase([3400], 'Draw a line using the toolbar Line tool with press-and-drag'),
-  async ({ mainPage, layers, designTab }) => {
+  async ({ mainPage, layersTab, designTab }) => {
     await demoAccountFileTest.step(
       'Click the Line tool icon in the toolbar.',
       async () => {
@@ -26,7 +26,7 @@ demoAccountFileTest(
       async () => {
         await mainPage.dragOnViewport(400, 400, 600, 600);
         await mainPage.isCreatedLayerVisible();
-        await layers.checkLayerRowIsVisible('Path');
+        await layersTab.checkLayerRowIsVisible('Path');
         await mainPage.clickOnDesignTab();
         await designTab.measures.checkSizeWidth('200');
         await designTab.measures.checkSizeHeight('200');

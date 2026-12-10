@@ -17,21 +17,21 @@ demoAccountFileTest(
     [879],
     'Union of 2 shapes (enable/disable) - via design panel and shortcut CTRL ALT U',
   ),
-  async ({ mainPage, workspacePage, layers, canvas, designTab }) => {
+  async ({ mainPage, workspacePage, layersTab, canvas, designTab }) => {
     const ellipseColor = '#B1B2B5';
 
     await demoAccountFileTest.step('Create a rectangle and an ellipse', async () => {
       await mainPage.createDefaultRectangleByCoordinates(300, 300);
       await mainPage.createDefaultEllipseByCoordinates(500, 300);
-      await layers.checkLayerRowIsVisible('Rectangle');
-      await layers.checkLayerRowIsVisible('Ellipse');
+      await layersTab.checkLayerRowIsVisible('Rectangle');
+      await layersTab.checkLayerRowIsVisible('Ellipse');
       await designPanelPage.isFillHexCodeSet(ellipseColor);
     });
 
     await demoAccountFileTest.step(
       'Fill the rectangle to another color',
       async () => {
-        await layers.selectLayer('Rectangle');
+        await layersTab.selectLayer('Rectangle');
         await designPanelPage.typeFillHexCode('FF0000');
         await designPanelPage.isFillHexCodeSet('#ff0000');
       },
@@ -43,21 +43,21 @@ demoAccountFileTest(
         await canvas.dragShape({ x: 300, y: 300 }, { x: 440, y: 300 });
         // Shapes are 100x100 centered on the click: rectangle 390-490, ellipse 450-550
         await workspacePage.checkLayerPositions({ Rectangle: { x: 390, y: 250 } });
-        await layers.checkLayerOrder(['Ellipse', 'Rectangle']);
+        await layersTab.checkLayerOrder(['Ellipse', 'Rectangle']);
         await mainPage.clickViewportTwice();
       },
     );
 
     await demoAccountFileTest.step('Select created shapes', async () => {
       await mainPage.pressSelectAllShortcut();
-      await layers.checkSelectedLayersCount(2);
+      await layersTab.checkSelectedLayersCount(2);
     });
 
     await demoAccountFileTest.step('Click CTRL+ALT+U combination', async () => {
       await mainPage.pressKeyboardShortcut('Control+Alt+U');
       await layersPanelPage.isNumLayerNameVisible('Union', 1);
-      await layers.checkLayerIsChildOf('Ellipse', 'Union');
-      await layers.checkLayerIsChildOf('Rectangle', 'Union');
+      await layersTab.checkLayerIsChildOf('Ellipse', 'Union');
+      await layersTab.checkLayerIsChildOf('Rectangle', 'Union');
       await designPanelPage.isFillHexCodeSet(ellipseColor);
       // Deselect, so the handles aren't in the snapshot
       await mainPage.clickViewportTwice();
@@ -72,10 +72,10 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Select the Union and press SHIFT+G (Ungroup)',
       async () => {
-        await layers.selectLayer('Union');
+        await layersTab.selectLayer('Union');
         await mainPage.pressKeyboardShortcut('Shift+G');
         await layersPanelPage.isNumLayerNameVisible('Union', 0);
-        await layers.checkLayerOrder(['Ellipse', 'Rectangle']);
+        await layersTab.checkLayerOrder(['Ellipse', 'Rectangle']);
       },
     );
 
@@ -83,12 +83,12 @@ demoAccountFileTest(
       'Select both shapes and click the Union button at the top of the Design tab',
       async () => {
         await mainPage.pressSelectAllShortcut();
-        await layers.checkSelectedLayersCount(2);
+        await layersTab.checkSelectedLayersCount(2);
         await designTab.boolean.applyOperation('Union');
         await designTab.boolean.checkOperationSelected('Union');
         await layersPanelPage.isNumLayerNameVisible('Union', 1);
-        await layers.checkLayerIsChildOf('Ellipse', 'Union');
-        await layers.checkLayerIsChildOf('Rectangle', 'Union');
+        await layersTab.checkLayerIsChildOf('Ellipse', 'Union');
+        await layersTab.checkLayerIsChildOf('Rectangle', 'Union');
         await designPanelPage.isFillHexCodeSet(ellipseColor);
       },
     );

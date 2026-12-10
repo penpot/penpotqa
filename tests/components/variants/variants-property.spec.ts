@@ -82,27 +82,32 @@ demoAccountFileTest.describe(() => {
     },
   );
 
-  demoAccountFileTest(qase([2450], 'Adding New Properties'), async ({ layers }) => {
-    await layersPanelPage.selectLayerByName('Ellipse, Green');
-    await designPanelPage.clickOnComponentMenuButton();
-    await designPanelPage.clickOnAddNewPropertyOption();
-    await assetsPanelPage.waitForChangeIsSaved();
-    await layersPanelPage.selectLayerByName('Arrow, Blue, Value 1');
-    await designPanelPage.checkVariantPropertyValue('Property 3', 'Value 1');
+  demoAccountFileTest(
+    qase([2450], 'Adding New Properties'),
+    async ({ layersTab }) => {
+      await layersPanelPage.selectLayerByName('Ellipse, Green');
+      await designPanelPage.clickOnComponentMenuButton();
+      await designPanelPage.clickOnAddNewPropertyOption();
+      await assetsPanelPage.waitForChangeIsSaved();
+      await layersPanelPage.selectLayerByName('Arrow, Blue, Value 1');
+      await designPanelPage.checkVariantPropertyValue('Property 3', 'Value 1');
 
-    await layersPanelPage.doubleClickLayerOnLayersTab('Arrow, Blue, Value 1');
-    await layersPanelPage.typeNameCreatedLayerAndEnter(
-      'Property 1=Rectangle, Property 2=Blue, Property 3=Value 1, Test=TestValue',
-    );
-    await assetsPanelPage.waitForChangeIsSaved();
-    await designPanelPage.checkVariantPropertyValue('Test', 'TestValue');
+      await layersPanelPage.doubleClickLayerOnLayersTab('Arrow, Blue, Value 1');
+      await layersPanelPage.typeNameCreatedLayerAndEnter(
+        'Property 1=Rectangle, Property 2=Blue, Property 3=Value 1, Test=TestValue',
+      );
+      await assetsPanelPage.waitForChangeIsSaved();
+      await designPanelPage.checkVariantPropertyValue('Test', 'TestValue');
 
-    await layersPanelPage.selectLayerByName('Ellipse, Green');
-    await designPanelPage.enterVariantPropertyValue('Test', 'TestValue2');
-    await assetsPanelPage.waitForChangeIsSaved();
-    await designPanelPage.checkVariantPropertyValue('Test', 'TestValue2');
-    await layers.checkLayerWithNameIsSelected('Ellipse, Green, Value 1, TestValue2');
-  });
+      await layersPanelPage.selectLayerByName('Ellipse, Green');
+      await designPanelPage.enterVariantPropertyValue('Test', 'TestValue2');
+      await assetsPanelPage.waitForChangeIsSaved();
+      await designPanelPage.checkVariantPropertyValue('Test', 'TestValue2');
+      await layersTab.checkLayerWithNameIsSelected(
+        'Ellipse, Green, Value 1, TestValue2',
+      );
+    },
+  );
 
   demoAccountFileTest(qase([2452], 'Editing a Property Value'), async () => {
     await layersPanelPage.selectLayerByName('Ellipse, Yellow');
@@ -254,7 +259,7 @@ demoAccountFileTest.describe(() => {
       [2568, 2569],
       'Conflicting variants with identical properties and values / Changing several conflicting variant copies at once',
     ),
-    async ({ mainPage, layers }) => {
+    async ({ mainPage, layersTab }) => {
       await demoAccountFileTest.step(
         '(2568) Conflicting variants with identical properties and values',
         async () => {
@@ -262,14 +267,14 @@ demoAccountFileTest.describe(() => {
             layersPanelPage.getSelectedLayerCheckboxByName('Value 1', true),
             'Both duplicated "Value 1" variants should be selected',
           ).toHaveCount(2);
-          await layers.checkLayerWithNameIsSelected('Value 2', false);
+          await layersTab.checkLayerWithNameIsSelected('Value 2', false);
 
           await layersPanelPage.selectLayerByName('Value 1');
           await mainPage.pressCopyShortcut();
           await mainPage.clickViewportTwice();
           await mainPage.waitForChangeIsSaved();
           await mainPage.pressPasteShortcut();
-          await layers.checkLayerWithNameIsSelected('Rectangle');
+          await layersTab.checkLayerWithNameIsSelected('Rectangle');
           await designPanelPage.checkVariantWarning(
             'This component has conflicting variants. Make sure each variation has a unique set of property values.',
           );
@@ -284,7 +289,7 @@ demoAccountFileTest.describe(() => {
           await mainPage.clickViewportTwice();
           await mainPage.waitForChangeIsSaved();
           await mainPage.pressPasteShortcut();
-          await layers.checkLayerWithNameIsSelected('Rectangle');
+          await layersTab.checkLayerWithNameIsSelected('Rectangle');
           await designPanelPage.checkVariantWarning(
             'This component has conflicting variants. Make sure each variation has a unique set of property values.',
           );
@@ -322,7 +327,7 @@ demoAccountFileTest.describe(() => {
 
 demoAccountFileTest(
   qase([2615, 2616, 2617], 'Toggle boolean properties from variants'),
-  async ({ mainPage, layers }) => {
+  async ({ mainPage, layersTab }) => {
     await demoAccountFileTest.step(
       'Create two component variants, changing fill color to one of them',
       async () => {
@@ -375,14 +380,14 @@ demoAccountFileTest(
       await layersPanelPage.selectFirstLayerByNameJustForVisibleChildren(
         variantName,
       );
-      await layers.checkLayerWithNameIsSelected(variantName);
+      await layersTab.checkLayerWithNameIsSelected(variantName);
       await designPanelPage.checkVariantPropertyValue('Property 1', variantName);
       await designPanelPage.enterVariantPropertyValue(
         'Property 1',
         newPropertyValue,
       );
       await mainPage.waitForChangeIsSaved();
-      await layers.checkLayerWithNameIsSelected(newPropertyValue);
+      await layersTab.checkLayerWithNameIsSelected(newPropertyValue);
     }
 
     async function createVariantInstanceAndToggleSwitch() {

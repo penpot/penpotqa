@@ -22,12 +22,12 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
 /** Imports an image from the images/ folder and checks its layer is in the Layers panel. */
 async function importImage(
   mainPage: MainPage,
-  layers: LayersPanelComponent,
+  layersTab: LayersPanelComponent,
   file: string,
 ) {
   await mainPage.uploadImage(`images/${file}`);
   // The layer is named after the file without its extension: 'images.png' → 'images'
-  await layers.checkLayerRowIsVisible(file.replace(/\.\w+$/, ''));
+  await layersTab.checkLayerRowIsVisible(file.replace(/\.\w+$/, ''));
 }
 
 /** Right-clicks a free point of the canvas and pastes from the context menu. */
@@ -41,17 +41,17 @@ async function pasteFromCanvasContextMenu(
 
 demoAccountFileTest(
   qase([466], 'Copy and Paste image'),
-  async ({ mainPage, workspacePage, layers, canvas }) => {
+  async ({ mainPage, workspacePage, layersTab, canvas }) => {
     const image = 'images';
 
     await demoAccountFileTest.step('Import image from desktop', async () => {
-      await importImage(mainPage, layers, `${image}.png`);
+      await importImage(mainPage, layersTab, `${image}.png`);
     });
 
     await demoAccountFileTest.step(
       'Click RMB on the image in the list (Layers panel on the left) - click "Copy" menu item',
       async () => {
-        await layers.openLayerContextMenu(image);
+        await layersTab.openLayerContextMenu(image);
         // The copy itself can't be read; the paste in the next step proves it
         await workspacePage.contextMenu.clickItem('Copy');
       },
@@ -68,7 +68,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Select 1st image and press CTRL+C on keyboard',
       async () => {
-        await layers.selectLayer(image);
+        await layersTab.selectLayer(image);
         await mainPage.pressCopyShortcut();
       },
     );
@@ -86,21 +86,21 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([481], 'Cut image (From rightclick and Shortcut Ctrl+X)'),
-  async ({ mainPage, workspacePage, layers, canvas }) => {
+  async ({ mainPage, workspacePage, layersTab, canvas }) => {
     const [first, second, third] = ['images', 'mini_sample', 'mini_sample2'];
 
     // Imported images land on top of each other in the canvas' center, so the 1st
     // image is imported last: it stays on top and selected, ready to right-click.
     await demoAccountFileTest.step('Import image from desktop', async () => {
-      await importImage(mainPage, layers, `${third}.jpg`);
+      await importImage(mainPage, layersTab, `${third}.jpg`);
     });
 
     await demoAccountFileTest.step('Import image from desktop', async () => {
-      await importImage(mainPage, layers, `${second}.jpg`);
+      await importImage(mainPage, layersTab, `${second}.jpg`);
     });
 
     await demoAccountFileTest.step('Import image from desktop', async () => {
-      await importImage(mainPage, layers, `${first}.png`);
+      await importImage(mainPage, layersTab, `${first}.png`);
       await layersPanelPage.isVisibleLayersCount(3);
     });
 
@@ -109,7 +109,7 @@ demoAccountFileTest(
       async () => {
         await mainPage.rightClickOnElement();
         await workspacePage.contextMenu.clickItem('Cut');
-        await layers.checkLayerRowIsVisible(first, false);
+        await layersTab.checkLayerRowIsVisible(first, false);
       },
     );
 
@@ -117,16 +117,16 @@ demoAccountFileTest(
       'Click RMB on the free canvas - click "Paste" menu item',
       async () => {
         await pasteFromCanvasContextMenu(workspacePage, freeCanvasPoints[0]);
-        await layers.checkLayerRowIsVisible(first);
+        await layersTab.checkLayerRowIsVisible(first);
       },
     );
 
     await demoAccountFileTest.step(
       'Click RMB on the 2nd image in the list (Layers panel on the left) - click "Cut" menu item',
       async () => {
-        await layers.openLayerContextMenu(second);
+        await layersTab.openLayerContextMenu(second);
         await workspacePage.contextMenu.clickItem('Cut');
-        await layers.checkLayerRowIsVisible(second, false);
+        await layersTab.checkLayerRowIsVisible(second, false);
       },
     );
 
@@ -134,16 +134,16 @@ demoAccountFileTest(
       'Click RMB on the free canvas - click "Paste" menu item',
       async () => {
         await pasteFromCanvasContextMenu(workspacePage, freeCanvasPoints[1]);
-        await layers.checkLayerRowIsVisible(second);
+        await layersTab.checkLayerRowIsVisible(second);
       },
     );
 
     await demoAccountFileTest.step(
       'Select 3rd image and press CTRL+X on keyboard',
       async () => {
-        await layers.selectLayer(third);
+        await layersTab.selectLayer(third);
         await mainPage.pressCutShortcut();
-        await layers.checkLayerRowIsVisible(third, false);
+        await layersTab.checkLayerRowIsVisible(third, false);
       },
     );
 
@@ -152,7 +152,7 @@ demoAccountFileTest(
       async () => {
         await canvas.hover(freeCanvasPoints[2]);
         await mainPage.pressPasteShortcut();
-        await layers.checkLayerRowIsVisible(third);
+        await layersTab.checkLayerRowIsVisible(third);
         await layersPanelPage.isVisibleLayersCount(3);
       },
     );
@@ -161,22 +161,22 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([468], 'Click "Focus on" image from shortcut (F)'),
-  async ({ mainPage, layers }) => {
+  async ({ mainPage, layersTab }) => {
     const [first, second] = ['images', 'sample'];
 
     await demoAccountFileTest.step('Import 2 images from desktop', async () => {
-      await importImage(mainPage, layers, `${first}.png`);
-      await importImage(mainPage, layers, `${second}.jpeg`);
+      await importImage(mainPage, layersTab, `${first}.png`);
+      await importImage(mainPage, layersTab, `${second}.jpeg`);
     });
 
     await demoAccountFileTest.step('Select the first image', async () => {
-      await layers.selectLayer(first);
+      await layersTab.selectLayer(first);
     });
 
     await demoAccountFileTest.step('Press F keyboard button', async () => {
       await mainPage.focusLayerViaShortcut();
       await layersPanelPage.isFocusModeOn();
-      await layers.checkLayerRowIsVisible(second, false);
+      await layersTab.checkLayerRowIsVisible(second, false);
     });
 
     await demoAccountFileTest.step(
@@ -184,8 +184,8 @@ demoAccountFileTest(
       async () => {
         await layersPanelPage.clickOnFocusModeLabel();
         await layersPanelPage.isFocusModeOff();
-        await layers.checkLayerRowIsVisible(first);
-        await layers.checkLayerRowIsVisible(second);
+        await layersTab.checkLayerRowIsVisible(first);
+        await layersTab.checkLayerRowIsVisible(second);
       },
     );
   },

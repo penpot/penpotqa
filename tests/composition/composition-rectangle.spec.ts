@@ -66,20 +66,20 @@ demoAccountFileTest(
 );
 
 demoAccountFileTest.describe(() => {
-  demoAccountFileTest.beforeEach(async ({ mainPage, layers }) => {
+  demoAccountFileTest.beforeEach(async ({ mainPage, layersTab }) => {
     await demoAccountFileTest.step('Create a rectangle', async () => {
       await mainPage.clickCreateRectangleButton();
       await mainPage.clickViewportTwice();
       await mainPage.waitForChangeIsSaved();
-      await layers.checkLayerRowIsVisible(defaultNameRectangle);
+      await layersTab.checkLayerRowIsVisible(defaultNameRectangle);
     });
   });
 
   demoAccountFileTest(
     qase([278], 'Change border radius multiple values (Design page in the right)'),
-    async ({ mainPage, layers }) => {
+    async ({ mainPage, layersTab }) => {
       await demoAccountFileTest.step('Select rectangle', async () => {
-        await layers.selectLayer(defaultNameRectangle);
+        await layersTab.selectLayer(defaultNameRectangle);
         await mainPage.waitForResizeHandlerVisible();
       });
 
@@ -157,7 +157,7 @@ demoAccountFileTest.describe(() => {
       [324],
       'Create component and detach instance (Right click and shortcut Ctrl+Shift+K)',
     ),
-    async ({ mainPage, layers }) => {
+    async ({ mainPage, layersTab }) => {
       await demoAccountFileTest.step(
         'Create component from rectangle via right click',
         async () => {
@@ -187,7 +187,7 @@ demoAccountFileTest.describe(() => {
           await layersPanelPage.detachInstanceFirstCopyComponentViaRightClick();
           await mainPage.waitForChangeIsSaved();
           await layersPanelPage.checkCopyComponentLayerCount(1);
-          await layers.checkLayerIsChildOf('Rectangle', 'Rectangle', 'board');
+          await layersTab.checkLayerIsChildOf('Rectangle', 'Rectangle', 'board');
         },
       );
 
@@ -198,7 +198,7 @@ demoAccountFileTest.describe(() => {
           await mainPage.detachInstanceViaShortcut();
           await mainPage.waitForChangeIsSaved();
           await layersPanelPage.checkCopyComponentLayerCount(0);
-          await layers.checkLayerIsChildOf('Rectangle', 'Rectangle', 'board');
+          await layersTab.checkLayerIsChildOf('Rectangle', 'Rectangle', 'board');
         },
       );
     },
@@ -207,7 +207,7 @@ demoAccountFileTest.describe(() => {
 
 demoAccountFileTest(
   qase([2255], 'Select and deselect rectangles'),
-  async ({ mainPage, layers }) => {
+  async ({ mainPage, layersTab }) => {
     const rectangleCoordinates = [
       { x: 400, y: 800 },
       { x: 400, y: 200 },
@@ -226,7 +226,7 @@ demoAccountFileTest(
       await mainPage.clickViewportTwice();
       await mainPage.waitForChangeIsSaved();
       await mainPage.pressSelectAllShortcut();
-      await layers.checkSelectedLayersCount(4);
+      await layersTab.checkSelectedLayersCount(4);
       await expect(mainPage.viewport).toHaveScreenshot(
         'four-rectangles-selected.png',
         {
@@ -239,7 +239,7 @@ demoAccountFileTest(
       'Deselect a rectangle (by holding CTRL+SHIFT keyboard button)',
       async () => {
         await mainPage.deselectElement();
-        await layers.checkSelectedLayersCount(3);
+        await layersTab.checkSelectedLayersCount(3);
         await expect(mainPage.viewport).toHaveScreenshot(
           'three-rectangle-selected.png',
           {
@@ -254,7 +254,7 @@ demoAccountFileTest(
       async () => {
         await mainPage.deselectElement();
         await mainPage.deselectElement();
-        await layers.checkSelectedLayersCount(1);
+        await layersTab.checkSelectedLayersCount(1);
         await expect(mainPage.viewport).toHaveScreenshot(
           'one-rectangle-selected.png',
           {
@@ -271,7 +271,7 @@ demoAccountFileTest(
     [312, 313],
     'Change the order of rectangles (Bring forward/to front, Send backward/to back) from right-click and shortcuts',
   ),
-  async ({ mainPage, workspacePage, layers }) => {
+  async ({ mainPage, workspacePage, layersTab }) => {
     const { contextMenu } = workspacePage;
 
     for (const [index, x] of [200, 400, 600].entries()) {
@@ -280,16 +280,16 @@ demoAccountFileTest(
         await mainPage.createDefaultRectangleByCoordinates(x, 200);
         await layersPanelPage.isNumLayerNameVisible(defaultNameRectangle, 1);
         // Name it by creation order, to tell them apart
-        await layers.renameLayer(defaultNameRectangle, `Rect ${index + 1}`);
+        await layersTab.renameLayer(defaultNameRectangle, `Rect ${index + 1}`);
         await mainPage.waitForChangeIsSaved();
-        await layers.checkLayerOrder(
+        await layersTab.checkLayerOrder(
           [3, 2, 1].filter((n) => n <= index + 1).map((n) => `Rect ${n}`),
         );
       });
     }
 
     // Each step either right-clicks the layer and picks a menu item, or selects it and
-    // presses a shortcut; then checks the layers order, top first
+    // presses a shortcut; then checks the layersTab order, top first
     const steps = [
       {
         layer: 'Rect 2',
@@ -344,14 +344,14 @@ demoAccountFileTest(
     for (const { layer, menuItem, shortcut, order, name } of steps) {
       await demoAccountFileTest.step(name, async () => {
         if (menuItem) {
-          await layers.openLayerContextMenu(layer);
+          await layersTab.openLayerContextMenu(layer);
           await contextMenu.clickItem(menuItem);
         } else {
           await layersPanelPage.selectLayerByExactName(layer);
           await mainPage.pressKeyboardShortcut(shortcut!);
         }
         await mainPage.waitForChangeIsSaved();
-        await layers.checkLayerOrder(order);
+        await layersTab.checkLayerOrder(order);
       });
     }
   },

@@ -160,17 +160,18 @@ copy the real locators from the legacy page object and only re-root them.
 ## Using it from a spec
 
 Specs on `demoAccountFileTest` (or a fixture that extends it) take the
-workspace regions as fixtures, all from one `workspacePage`: `layers`,
-`assets`, `toolbar`, `canvas`, `designTab`, `prototypeTab` and `inspectTab`.
-Fixtures stop at the panel or tab level; sections are reached through their
+workspace regions as fixtures, all from one `workspacePage`: `layersTab`,
+`assetsTab`, `toolbar`, `canvas`, `designTab`, `prototypeTab` and `inspectTab`.
+Sidebar tabs are named after the UI tab, as fixtures and as `leftSidebar` /
+`rightSidebar` properties (`layersTab`, `designTab`…). Fixtures stop at the panel or tab level; sections are reached through their
 tab, so the call still reads like the UI path:
 
 ```ts
 demoAccountFileTest(
   qase([1234], 'Add fill to rectangle'),
-  async ({ toolbar, layers, designTab }) => {
+  async ({ toolbar, layersTab, designTab }) => {
     await toolbar.drawRectangle();
-    await layers.selectLayer('Rectangle');
+    await layersTab.selectLayer('Rectangle');
     await designTab.fill.addFill();
     await designTab.fill.checkFillCount(1);
   },

@@ -23,7 +23,7 @@ exportTest(
       `Export "${ExporterLayer.Shadow}" as SVG with WebGL rendering on`,
       async () => {
         await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Shadow);
-        await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
+        await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
           ExporterLayer.Shadow,
         );
         await exportSection.addExportWithFormat(ExportFormat.SVG);
@@ -50,7 +50,7 @@ exportTest(
       `Export "${ExporterLayer.Shadow}" again with the classic renderer`,
       async () => {
         await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Shadow);
-        await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
+        await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
           ExporterLayer.Shadow,
         );
         const result = await exportSection.exportElement();
@@ -81,7 +81,7 @@ exportTest.describe('From a blank file', () => {
 
       await exportTest.step('Create a default ellipse and select it', async () => {
         await mainPage.createDefaultEllipseByCoordinates(200, 300);
-        await workspacePage.leftSidebar.layers.checkLayerWithNameIsSelected(
+        await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
           ellipseName,
         );
       });

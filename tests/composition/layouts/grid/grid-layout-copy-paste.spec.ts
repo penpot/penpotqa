@@ -20,7 +20,7 @@ layoutTest.describe('Copy and paste grid rows and columns', () => {
     qase([2921, 2922], 'Copy and paste entire rows and columns in existing table'),
     async ({ mainPage, workspacePage }) => {
       const { gridEditor, contextMenu } = workspacePage;
-      const { layers } = workspacePage.leftSidebar;
+      const { layersTab } = workspacePage.leftSidebar;
 
       await layoutTest.step(
         '(2921) Add a board to each cell of the first row',
@@ -28,11 +28,11 @@ layoutTest.describe('Copy and paste grid rows and columns', () => {
           await gridEditor.openCellContextMenu(1);
           await contextMenu.clickItem('Create board');
           await mainPage.waitForChangeIsSaved();
-          await layers.checkChildLayerCount('Board', 1);
+          await layersTab.checkChildLayerCount('Board', 1);
           await gridEditor.openCellContextMenu(2);
           await contextMenu.clickItem('Create board');
           await mainPage.waitForChangeIsSaved();
-          await layers.checkChildLayerCount('Board', 2);
+          await layersTab.checkChildLayerCount('Board', 2);
         },
       );
 
@@ -53,7 +53,7 @@ layoutTest.describe('Copy and paste grid rows and columns', () => {
           await contextMenu.clickItem('Paste');
           await mainPage.waitForChangeIsSaved();
           await gridEditor.checkGridSize(2, 3);
-          await layers.checkChildLayerCount('Board', 4);
+          await layersTab.checkChildLayerCount('Board', 4);
         },
       );
 
@@ -63,7 +63,7 @@ layoutTest.describe('Copy and paste grid rows and columns', () => {
           await mainPage.clickShortcutCtrlZ();
           await mainPage.waitForChangeIsSaved();
           await gridEditor.checkGridSize(2, 2);
-          await layers.checkChildLayerCount('Board', 2);
+          await layersTab.checkChildLayerCount('Board', 2);
         },
       );
 
@@ -73,7 +73,7 @@ layoutTest.describe('Copy and paste grid rows and columns', () => {
           await gridEditor.openCellContextMenu(3);
           await contextMenu.clickItem('Create board');
           await mainPage.waitForChangeIsSaved();
-          await layers.checkChildLayerCount('Board', 3);
+          await layersTab.checkChildLayerCount('Board', 3);
         },
       );
 
@@ -94,7 +94,7 @@ layoutTest.describe('Copy and paste grid rows and columns', () => {
           await contextMenu.clickItem('Paste');
           await mainPage.waitForChangeIsSaved();
           await gridEditor.checkGridSize(3, 2);
-          await layers.checkChildLayerCount('Board', 5);
+          await layersTab.checkChildLayerCount('Board', 5);
         },
       );
 
@@ -104,7 +104,7 @@ layoutTest.describe('Copy and paste grid rows and columns', () => {
           await mainPage.clickShortcutCtrlZ();
           await mainPage.waitForChangeIsSaved();
           await gridEditor.checkGridSize(2, 2);
-          await layers.checkChildLayerCount('Board', 3);
+          await layersTab.checkChildLayerCount('Board', 3);
         },
       );
     },

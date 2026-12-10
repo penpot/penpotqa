@@ -13,13 +13,13 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
 
 demoAccountFileTest(
   qase([4152], 'Update the file thumbnail on the dashboard after editing the file'),
-  async ({ mainPage, dashboardPage, workspacePage, layers }) => {
+  async ({ mainPage, dashboardPage, workspacePage, layersTab }) => {
     const { filesGrid } = dashboardPage;
     let thumbnailSource: string | null = null;
 
     await demoAccountFileTest.step('Create a rectangle', async () => {
       await mainPage.createDefaultRectangleByCoordinates(200, 200);
-      await layers.checkLayerRowIsVisible('Rectangle');
+      await layersTab.checkLayerRowIsVisible('Rectangle');
     });
 
     await demoAccountFileTest.step(
@@ -32,7 +32,7 @@ demoAccountFileTest(
 
     await demoAccountFileTest.step('Create an ellipse', async () => {
       await mainPage.createDefaultEllipseByCoordinates(400, 200);
-      await layers.checkLayerRowIsVisible('Ellipse');
+      await layersTab.checkLayerRowIsVisible('Ellipse');
       await mainPage.waitForChangeIsSaved(); // needed: the next step leaves the file
     });
 
@@ -57,7 +57,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       "Select the 'Rectangle' layer in the Layers panel",
       async () => {
-        await layers.selectLayer('Rectangle');
+        await layersTab.selectLayer('Rectangle');
       },
     );
 

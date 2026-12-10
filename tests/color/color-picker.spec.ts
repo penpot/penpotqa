@@ -78,7 +78,7 @@ demoAccountFileTest.describe('Color Picker', () => {
 
   demoAccountFileTest(
     qase([1033], 'Pick a color from shape, graphic and canvas'),
-    async ({ mainPage, workspacePage, layers, canvas }) => {
+    async ({ mainPage, workspacePage, layersTab, canvas }) => {
       const { colorPicker } = workspacePage;
       // Points of the canvas to pick from, and the color each one gives
       const targets: {
@@ -112,18 +112,18 @@ demoAccountFileTest.describe('Color Picker', () => {
         'Create a rectangle, import an image and create a board',
         async () => {
           await mainPage.createDefaultRectangleByCoordinates(200, 200);
-          await layers.checkLayerOrder(['Rectangle']);
+          await layersTab.checkLayerOrder(['Rectangle']);
           // The imported image is placed in the middle of the canvas
           await mainPage.uploadImage('images/images.png');
           // Drawing before the image is in place loses the board tool's click
-          await layers.checkLayerOrder(['images', 'Rectangle']);
+          await layersTab.checkLayerOrder(['images', 'Rectangle']);
           await mainPage.createDefaultBoardByCoordinates(1000, 800);
-          await layers.checkLayerOrder(['Board', 'images', 'Rectangle']);
+          await layersTab.checkLayerOrder(['Board', 'images', 'Rectangle']);
         },
       );
 
       await demoAccountFileTest.step('Select the board', async () => {
-        await layers.selectLayer('Board');
+        await layersTab.selectLayer('Board');
       });
 
       for (const [index, { name, point, hex, rgba }] of targets.entries()) {
@@ -303,7 +303,7 @@ demoAccountFileTest.describe('Color Picker', () => {
       [1997],
       "Delete linear gradient's stop (from gradient's line on the shape)",
     ),
-    async ({ mainPage, workspacePage, layers }) => {
+    async ({ mainPage, workspacePage, layersTab }) => {
       const { colorPicker, gradientOverlay } = workspacePage;
 
       await demoAccountFileTest.step(
@@ -333,7 +333,7 @@ demoAccountFileTest.describe('Color Picker', () => {
           await colorPalettePage.checkGradientStops(2);
           await colorPicker.checkGradientStopOpacity(0, '100');
           await colorPicker.checkGradientStopOpacity(1, '0');
-          await layers.checkLayerRowIsVisible('Rectangle');
+          await layersTab.checkLayerRowIsVisible('Rectangle');
         },
       );
     },

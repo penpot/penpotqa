@@ -11,14 +11,14 @@ import { qase } from 'playwright-qase-reporter/playwright';
 pathTest.describe(() => {
   let nodes: NodesBySide;
 
-  pathTest.beforeEach(async ({ pathEditorPage, layers }) => {
+  pathTest.beforeEach(async ({ pathEditorPage, layersTab }) => {
     const { overlayComp } = pathEditorPage;
 
     await pathTest.step(
       'Click on the "Ellipse (E)" tool in the toolbar and click on an empty area of the viewport',
       async () => {
         await pathEditorPage.createEllipse();
-        await layers.checkLayerRowIsVisible('Ellipse');
+        await layersTab.checkLayerRowIsVisible('Ellipse');
       },
     );
 
@@ -27,8 +27,8 @@ pathTest.describe(() => {
       async () => {
         await pathEditorPage.transformToPathViaRightClick();
         await pathEditorPage.waitForChangeIsSaved();
-        await layers.checkLayerRowIsVisible('Ellipse');
-        await layers.checkLayerIconIsVisible('Ellipse', 'path');
+        await layersTab.checkLayerRowIsVisible('Ellipse');
+        await layersTab.checkLayerIconIsVisible('Ellipse', 'path');
       },
     );
 
@@ -414,7 +414,7 @@ pathTest.describe(() => {
 
   pathTest(
     qase([546], 'Delete multiple nodes (Del/Backspace shortcut)'),
-    async ({ pathEditorPage, layers }) => {
+    async ({ pathEditorPage, layersTab }) => {
       const { overlayComp } = pathEditorPage;
 
       await pathTest.step('Select 2 nodes (SHIFT + click)', async () => {
@@ -443,7 +443,7 @@ pathTest.describe(() => {
       await pathTest.step('Press Backspace on keyboard', async () => {
         await pathEditorPage.pressBackspaceKeyboardButton();
         await pathEditorPage.waitForChangeIsSaved();
-        await layers.checkLayerRowIsVisible('Ellipse', false);
+        await layersTab.checkLayerRowIsVisible('Ellipse', false);
       });
     },
   );
@@ -510,7 +510,7 @@ pathTest.describe(() => {
 
 pathTest(
   qase([538], 'Edit Rectangle - move nodes'),
-  async ({ workspacePage, pathEditorPage, layers }) => {
+  async ({ workspacePage, pathEditorPage, layersTab }) => {
     const { overlayComp } = pathEditorPage;
     const { contextMenu } = workspacePage;
     let topLeft: Point;
@@ -519,11 +519,11 @@ pathTest(
       await pathEditorPage.clickCreateRectangleButton();
       await pathEditorPage.clickViewportTwice();
       await pathEditorPage.waitForChangeIsSaved();
-      await layers.checkLayerRowIsVisible('Rectangle');
+      await layersTab.checkLayerRowIsVisible('Rectangle');
     });
 
     await pathTest.step('Right-click', async () => {
-      await layers.openLayerContextMenu('Rectangle');
+      await layersTab.openLayerContextMenu('Rectangle');
       await contextMenu.checkItemsAreVisible(['Edit']);
     });
 
@@ -541,14 +541,14 @@ pathTest(
       await overlayComp.moveNode(topLeft, { x: -40, y: -40 });
       await pathEditorPage.waitForChangeIsSaved();
       await pathEditorPage.clickOnESC();
-      await layers.checkLayerIconIsVisible('Rectangle', 'path');
+      await layersTab.checkLayerIconIsVisible('Rectangle', 'path');
     });
   },
 );
 
 pathTest(
   qase([543], 'Draw/Move nodes (via M and P shorcuts)'),
-  async ({ workspacePage, pathEditorPage, layers }) => {
+  async ({ workspacePage, pathEditorPage, layersTab }) => {
     const { overlayComp } = pathEditorPage;
     const { contextMenu } = workspacePage;
     let nodes: NodesBySide;
@@ -557,22 +557,22 @@ pathTest(
 
     await pathTest.step('Create an ellipse', async () => {
       await pathEditorPage.createEllipse();
-      await layers.checkLayerRowIsVisible('Ellipse');
+      await layersTab.checkLayerRowIsVisible('Ellipse');
     });
 
     await pathTest.step('Right-click created ellipse', async () => {
-      await layers.openLayerContextMenu('Ellipse');
+      await layersTab.openLayerContextMenu('Ellipse');
       await contextMenu.checkItemsAreVisible(['Flatten']);
     });
 
     await pathTest.step('Select "Flatten"', async () => {
       await contextMenu.clickItem('Flatten');
       await pathEditorPage.waitForChangeIsSaved();
-      await layers.checkLayerIconIsVisible('Ellipse', 'path');
+      await layersTab.checkLayerIconIsVisible('Ellipse', 'path');
     });
 
     await pathTest.step('Right-click', async () => {
-      await layers.openLayerContextMenu('Ellipse');
+      await layersTab.openLayerContextMenu('Ellipse');
       await contextMenu.checkItemsAreVisible(['Edit']);
     });
 

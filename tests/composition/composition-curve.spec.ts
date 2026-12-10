@@ -5,7 +5,7 @@ import { qase } from 'playwright-qase-reporter/playwright';
 demoAccountFileTest.describe(() => {
   demoAccountFileTest(
     qase([483], 'Create curve line (Toolbar)'),
-    async ({ mainPage, layers }) => {
+    async ({ mainPage, layersTab }) => {
       await demoAccountFileTest.step(
         'Click Curve icon in the toolbar (on the left)',
         async () => {
@@ -22,7 +22,7 @@ demoAccountFileTest.describe(() => {
         async () => {
           await mainPage.drawCurve(900, 300, 600, 200);
           await mainPage.isCreatedLayerVisible();
-          await layers.checkLayerRowIsVisible('Path');
+          await layersTab.checkLayerRowIsVisible('Path');
           await expect(mainPage.viewport).toHaveScreenshot('curve.png', {
             mask: mainPage.maskViewport(),
           });

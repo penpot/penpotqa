@@ -14,12 +14,12 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
 
 demoAccountFileTest(
   qase([3472], 'Stroke to path on a basic rectangle with a single solid stroke'),
-  async ({ mainPage, layers }) => {
+  async ({ mainPage, layersTab }) => {
     await demoAccountFileTest.step('Create a rectangle on the canvas.', async () => {
       await mainPage.pressKeyboardShortcut('R');
       await mainPage.clickViewportTwice();
       await mainPage.isCreatedLayerVisible();
-      await layers.checkLayerRowIsVisible('Rectangle');
+      await layersTab.checkLayerRowIsVisible('Rectangle');
     });
 
     await demoAccountFileTest.step(
@@ -46,8 +46,8 @@ demoAccountFileTest(
           },
         );
         // The stroke is converted into a separate path visible in the Layers panel
-        await layers.checkLayerRowIsVisible('Rectangle (stroke)');
-        await layers.checkLayerWithNameIsSelected('Rectangle (stroke)');
+        await layersTab.checkLayerRowIsVisible('Rectangle (stroke)');
+        await layersTab.checkLayerWithNameIsSelected('Rectangle (stroke)');
         // The rectangle keeps its fill and loses the stroke
         await layersPanelPage.selectLayerByExactName('Rectangle');
         await designPanelPage.isFillHexCodeSet('#B1B2B5');
@@ -62,8 +62,8 @@ demoAccountFileTest(
           rectangle.x - viewportBox.x + 1,
           rectangle.y - viewportBox.y + rectangle.height / 2,
         );
-        await layers.checkLayerWithNameIsSelected('Rectangle (stroke)');
-        await layers.checkLayerWithNameIsSelected('Rectangle', false);
+        await layersTab.checkLayerWithNameIsSelected('Rectangle (stroke)');
+        await layersTab.checkLayerWithNameIsSelected('Rectangle', false);
       },
     );
   },

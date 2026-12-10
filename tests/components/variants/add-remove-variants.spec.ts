@@ -63,7 +63,7 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([2407], 'Restoring a deleted variant from the child component'),
-  async ({ mainPage, layers }) => {
+  async ({ mainPage, layersTab }) => {
     await layersPanelPage.selectLayerByName('Value 1');
     await mainPage.copyElementViaAltDragAndDrop(200, 500);
 
@@ -75,7 +75,7 @@ demoAccountFileTest(
     await layersPanelPage.restoreVariantViaRightClick();
 
     await layersPanelPage.checkVariantLayerCount(2);
-    await layers.checkLayerWithNameIsSelected('Value 1');
+    await layersTab.checkLayerWithNameIsSelected('Value 1');
   },
 );
 
@@ -101,20 +101,20 @@ demoAccountFileTest(
     [2410],
     'Remove variant from a group cutting and pasting it outside variant component',
   ),
-  async ({ mainPage, layers }) => {
+  async ({ mainPage, layersTab }) => {
     await layersPanelPage.selectLayerByName('Value 2');
     await mainPage.pressCutShortcut();
     await mainPage.clickViewportTwice();
     await mainPage.waitForChangeIsSaved();
     await mainPage.pressPasteShortcut();
     await layersPanelPage.checkVariantLayerCount(1);
-    await layers.checkLayerWithNameIsSelected('Rectangle1 / Value 2');
+    await layersTab.checkLayerWithNameIsSelected('Rectangle1 / Value 2');
   },
 );
 
 demoAccountFileTest(
   qase([2413], 'Remove the last component from the variants component'),
-  async ({ mainPage, layers }) => {
+  async ({ mainPage, layersTab }) => {
     await layersPanelPage.selectLayerByName('Value 1');
     await mainPage.deleteLayerViaRightClickByName('Value 1');
     await mainPage.waitForChangeIsSaved();
@@ -126,16 +126,16 @@ demoAccountFileTest(
     );
 
     await layersPanelPage.isVariantLayerVisible(false);
-    await layers.checkLayerWithNameIsSelected('Rectangle1 / Value 2');
+    await layersTab.checkLayerWithNameIsSelected('Rectangle1 / Value 2');
   },
 );
 
 demoAccountFileTest(
   qase([2419], 'Changing the component frame in the design panel'),
-  async ({ mainPage, layers, designTab }) => {
+  async ({ mainPage, layersTab, designTab }) => {
     await mainPage.pressHideShowRulersShortcut();
     await mainPage.clickOnVariantsTitle('Rectangle1');
-    await layers.checkLayerWithNameIsSelected('Rectangle1');
+    await layersTab.checkLayerWithNameIsSelected('Rectangle1');
     await designPanelPage.isFlexElementWidth100BtnVisible(false);
     await designPanelPage.clickOnFlexElementFixWidthBtn();
     await designPanelPage.clickOnFlexElementFixHeightBtn();

@@ -240,7 +240,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([1971], 'Copypaste CSS as nested layers'),
-    async ({ mainPage, workspacePage, layers }) => {
+    async ({ mainPage, workspacePage, layersTab }) => {
       await demoAccountFileTest.step(
         'Create a board with a rectangle and an ellipse inside',
         async () => {
@@ -249,15 +249,15 @@ demoAccountFileTest.describe(() => {
           await mainPage.createDefaultEllipseByCoordinates(200, 300, true);
           await mainPage.createDefaultRectangleByCoordinates(200, 300, true);
           await mainPage.waitForChangeIsSaved();
-          await layers.checkLayerIsChildOf('Ellipse', 'Board');
-          await layers.checkLayerIsChildOf('Rectangle', 'Board');
+          await layersTab.checkLayerIsChildOf('Ellipse', 'Board');
+          await layersTab.checkLayerIsChildOf('Rectangle', 'Board');
         },
       );
 
       await demoAccountFileTest.step(
         'Right-click the board > Copy/Paste as ... > Copy as CSS (nested layers): the CSS has the board, ellipse and rectangle',
         async () => {
-          await layers.openLayerContextMenu('Board');
+          await layersTab.openLayerContextMenu('Board');
           await workspacePage.contextMenu.copyAs('Copy as CSS (nested layers)');
           await workspacePage.checkCopiedCssLayers([
             'Board',
@@ -271,7 +271,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([1979], 'Copypaste CSS properties of 3 different layers'),
-    async ({ mainPage, workspacePage, layers }) => {
+    async ({ mainPage, workspacePage, layersTab }) => {
       await demoAccountFileTest.step(
         'Create a text, a path and a board',
         async () => {
@@ -289,8 +289,8 @@ demoAccountFileTest.describe(() => {
         'Select the 3 layers, right-click > Copy/Paste as ... > Copy as CSS: the CSS has the 3 layers',
         async () => {
           await mainPage.pressSelectAllShortcut();
-          await layers.checkSelectedLayersCount(3);
-          await layers.openLayerContextMenu('Board');
+          await layersTab.checkSelectedLayersCount(3);
+          await layersTab.openLayerContextMenu('Board');
           await workspacePage.contextMenu.copyAs('Copy as CSS');
           await workspacePage.checkCopiedCssLayers([
             'Hello world!',
