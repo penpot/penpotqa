@@ -273,6 +273,7 @@ demoAccountFileTest(
         await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 2);
         await workspacePage.rightSidebar.clickTab('prototype');
         await workspacePage.prototypeOverlay.dragNewConnectorTo(300, 300);
+        await mainPage.waitForChangeIsSaved();
         const newPage = await viewModePage.clickViewModeShortcut();
         viewModePage = new ViewModePage(newPage);
         await viewModePage.waitForViewerSection(45000);
