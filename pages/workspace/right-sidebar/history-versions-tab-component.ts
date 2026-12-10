@@ -139,6 +139,16 @@ export class HistoryVersionsTabComponent extends BaseComponent {
     await this.clickVersionMenuOption(option);
   }
 
+  /**
+   * Checks whether the "Previewing version" banner is shown.
+   * @param visible Whether the banner should be shown (default true).
+   */
+  async checkPreviewBannerIsVisible(visible = true) {
+    visible
+      ? await expect(this.previewBanner, 'Preview banner is visible').toBeVisible()
+      : await expect(this.previewBanner, 'Preview banner is hidden').toHaveCount(0);
+  }
+
   /** Checks that the "Do you want to restore this version?" message shows with its Dismiss and Restore buttons. */
   async checkRestoreDialogIsVisible() {
     await expect(

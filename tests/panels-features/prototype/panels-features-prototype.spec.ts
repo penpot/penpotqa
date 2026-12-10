@@ -29,6 +29,7 @@ prototypeTest.describe(() => {
         async () => {
           await prototypeTab.flow.checkFlowName('Flow 1');
           await prototypeOverlay.checkSelectedConnectorCount(1);
+          await prototypeTab.interactions.checkInteractionHasDestination(0, 'Board');
           await mainPage.moveMouseOutOfViewport();
           await expect(page).toHaveScreenshot(
             'connector-between-board2-and-board1.png',
@@ -82,6 +83,7 @@ prototypeTest.describe(() => {
           await mainPage.waitForChangeIsSaved();
           await prototypeTab.interactions.checkInteractionCount(1);
           await prototypeOverlay.checkSelectedConnectorCount(1);
+          await prototypeTab.interactions.checkInteractionHasDestination(0, 'Board');
           await mainPage.moveMouseOutOfViewport();
           await expect(page).toHaveScreenshot(
             'connector-between-board2-and-board1.png',
