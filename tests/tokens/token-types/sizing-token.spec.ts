@@ -283,6 +283,18 @@ demoAccountFileTest(
       },
     );
 
+    await demoAccountFileTest.step(
+      `Edit ${secondSizingToken.name} and check the resolved value shows without typing`,
+      async () => {
+        await tokensPage.tokensComp.clickEditToken(secondSizingToken);
+        await tokensPage.mainTokensComp.checkTokenValueInputText(
+          secondSizingToken.value ?? '',
+        );
+        await tokensPage.mainTokensComp.checkResolvedValueHintHasValue('400');
+        await tokensPage.tokensComp.baseComp.clickOnCancelButton();
+      },
+    );
+
     await demoAccountFileTest.step('Create an ellipse', async () => {
       await mainPage.createDefaultEllipseByCoordinates(200, 200);
     });

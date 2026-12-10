@@ -51,7 +51,7 @@ demoAccountFileTest(
         await tokensPage.mainTokensComp.checkTokenValueInputText(
           `{${referencedTokenName}}`,
         );
-        await tokensPage.mainTokensComp.checkResolvedValueText('Resolved value: 10');
+        await tokensPage.mainTokensComp.checkResolvedValueHintHasValue('10');
       },
     );
   },
