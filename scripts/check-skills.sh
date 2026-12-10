@@ -14,11 +14,11 @@ errors=0
 while IFS= read -r skill; do
   name=$(basename "$(dirname "$skill")")
   # Same frontmatter parsing as .github/opencode/build-prompt.sh: change both.
-  scope=$(git show ":$skill" | awk 'NR == 1 && /^---/ { in_fm = 1; next }
+  scope=$(awk 'NR == 1 && /^---/ { in_fm = 1; next }
     in_fm && /^---/ { exit }
     in_fm && /^metadata:/ { in_md = 1; next }
     in_md && /^[^ ]/ { in_md = 0 }
-    in_md && /^ +scope:/ { sub(/^ +scope: */, ""); sub(/[ \r]+$/, ""); print; exit }')
+    in_md && /^ +scope:/ { sub(/^ +scope: */, ""); sub(/[ \r]+$/, ""); print; exit }' <<<"$(git show ":$skill")")
 
   if [[ "$scope" != code && "$scope" != workflow ]]; then
     echo "✗ $name: add 'scope: code' or 'scope: workflow' under 'metadata:' in the frontmatter of SKILL.md"

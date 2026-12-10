@@ -49,14 +49,14 @@ A read returns a multiselect as **one entry per value** (`{"id": 2, "value":
 
 ## Writing cases
 
-- `qase_case_upsert` with `id` **replaces the whole step list**. Send every
+- `qase_case_update` with `steps` **replaces the whole step list**. Send every
   step, unchanged ones included, with all its writable properties
   (`action`, `expected_result`, `data`, `attachments` hashes,
   `shared_step_hash`, nested `steps`): a step sent as a bare action /
   expected pair loses its test data and attachments. Each step gets a new
   internal hash, which only matters for results recorded against old steps.
-- Fields you leave out of an update kept their value (seen with description
-  and preconditions). Whether leaving out a custom field keeps it hasn't been
+- `qase_case_update` changes only the fields you pass: the rest keep their
+  value, and `null` never wipes a field (send `""` to empty a text one). Whether leaving out a custom field keeps it hasn't been
   tested, so always send the case's other custom fields unchanged.
 - After every write, read the case back and compare it with the backup.
 - Right after a create, QQL doesn't find the new cases yet (its index lags
