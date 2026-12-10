@@ -177,9 +177,18 @@ demoAccountFileTest.describe(() => {
     async ({ workspacePage }) => {
       const { historyVersions } = workspacePage.rightSidebar;
       const versionName = 'renamed version';
-      await historyVersions.selectVersionOption(VersionMenuOption.Rename);
-      await historyVersions.renameVersion(versionName);
-      await historyPage.checkVersionName(versionName);
+
+      await demoAccountFileTest.step(
+        'Rename the version from its options menu',
+        async () => {
+          await historyVersions.selectVersionOption(VersionMenuOption.Rename);
+          await historyVersions.renameVersion(versionName);
+        },
+      );
+
+      await demoAccountFileTest.step('Verify the renamed version', async () => {
+        await historyPage.checkVersionName(versionName);
+      });
     },
   );
 });
@@ -188,11 +197,26 @@ demoAccountFileTest(
   qase([1935], 'Delete version via history panel'),
   async ({ workspacePage }) => {
     const { historyVersions } = workspacePage.rightSidebar;
-    await historyPage.clickHistoryPanelButton();
-    await historyVersions.clickSaveVersionButton();
-    await historyPage.clickViewportTwice();
-    await historyVersions.selectVersionOption(VersionMenuOption.Delete);
-    await historyPage.isVersionListEmpty();
+
+    await demoAccountFileTest.step(
+      'Save a version from the History panel',
+      async () => {
+        await historyPage.clickHistoryPanelButton();
+        await historyVersions.clickSaveVersionButton();
+        await historyPage.clickViewportTwice();
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Delete the version from its options menu',
+      async () => {
+        await historyVersions.selectVersionOption(VersionMenuOption.Delete);
+      },
+    );
+
+    await demoAccountFileTest.step('Verify the version list is empty', async () => {
+      await historyPage.isVersionListEmpty();
+    });
   },
 );
 
