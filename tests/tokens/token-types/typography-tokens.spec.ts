@@ -360,6 +360,17 @@ demoAccountFileTest.describe(() => {
         async () => {
           await tokensPage.tokensComp.clickEditToken(ALIAS_TOKEN);
           await referenceField.checkReferenceInputHasValue(`{${BASE_TOKEN.name}}`);
+          await tokensPage.mainTokensComp.checkResolvedValueHintHasValue(
+            [
+              `- Font Size: ${BASE_TOKEN.fontSize}`,
+              `- Font Weight: ${BASE_TOKEN.fontWeight}`,
+              `- Text Case: ${BASE_TOKEN.textCase}`,
+              `- Text Decoration: ${BASE_TOKEN.textDecoration}`,
+              `- Letter Spacing: ${BASE_TOKEN.letterSpacing}`,
+              `- Font Family: ${BASE_TOKEN.fontFamily}`,
+              `- Line Height: ${BASE_TOKEN.lineHeight}`,
+            ].join('\n'),
+          );
           await referenceField.checkDetachReferenceButtonIsVisible(false);
           await referenceField.hoverReferenceInput();
           await referenceField.checkDetachReferenceButtonIsVisible();
