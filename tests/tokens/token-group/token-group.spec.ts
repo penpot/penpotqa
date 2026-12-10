@@ -161,11 +161,19 @@ demoAccountFileTest.describe(() => {
       );
 
       await demoAccountFileTest.step(
-        'Snapshot of the Border Radius section showing the nested group structure',
+        'Verify the Border Radius section shows both tokens in order',
         async () => {
-          await expect(
-            tokensPage.tokensComp.getTokenSection(TokenClass.BorderRadius),
-          ).toHaveScreenshot('token-group-primary-nested.png');
+          await tokensPage.tokensComp.checkTokenSectionHasCount(
+            TokenClass.BorderRadius,
+            2,
+          );
+          await tokensPage.tokensComp.isTokenGroupExpanded(
+            primarySmallToken.parent!,
+          );
+          await tokensPage.tokensComp.checkTokenOrderInGroup(
+            primarySmallToken.parent!,
+            [primaryBigToken.name, primarySmallToken.name],
+          );
         },
       );
     },

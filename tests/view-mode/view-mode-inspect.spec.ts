@@ -200,9 +200,14 @@ demoAccountFileTest(qase([1787], 'Copy layout and paste'), async ({ mainPage }) 
     'Copy width and verify it is copied to clipboard',
     async () => {
       await viewModePage.copyWidth();
-      await expect(viewModePage.rightSidebar).toHaveScreenshot(
-        'view-mode-copy-width-image.png',
+      await viewModePage.inspectTab.checkComputedGeometryIsCopied('Width');
+      await viewModePage.inspectTab.checkComputedGeometryHasValue('Width', '200px');
+      await viewModePage.inspectTab.checkComputedGeometryHasValue('Height', '200px');
+      await viewModePage.inspectTab.checkComputedGeometryHasValue(
+        'Border radius',
+        '0px 0px 0px 0px',
       );
+      await viewModePage.inspectTab.checkComputedFillHasColor('#FFFFFF', '100%');
       await viewModePage.checkBuffer('width: 200px;', viewModePage.page);
     },
   );

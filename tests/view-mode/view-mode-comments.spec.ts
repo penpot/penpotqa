@@ -10,15 +10,13 @@ const defaultNameBoard = 'Board';
 let viewModePage: ViewModePage;
 let layersPanelPage: LayersPanelPage;
 
-demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
+demoAccountFileTest.beforeEach(async ({ page }) => {
   viewModePage = new ViewModePage(page);
   layersPanelPage = new LayersPanelPage(page);
   await demoAccountFileTest.slow();
   // A fixed, short name keeps the comment author inside its box (the default
   // demo name is long and changes width every run).
   await setDemoUserName(page.context().request, 'QA Tester');
-  await page.reload();
-  await mainPage.isMainPageLoaded();
 });
 
 demoAccountFileTest(qase([701], 'Create comment'), async ({ mainPage }) => {
@@ -42,6 +40,9 @@ demoAccountFileTest(qase([701], 'Create comment'), async ({ mainPage }) => {
       await viewModePage.addComment();
       await commentsPanelPage.postComment(comment);
       await commentsPanelPage.isCommentDisplayedInPopUp(comment);
+      await commentsPanelPage.checkPopUpHeaderHasThreadNumber(1);
+      await commentsPanelPage.checkReplyInputIsVisible();
+      await commentsPanelPage.checkCommentCount(1);
       await expect(newPage).toHaveScreenshot('comment-opened-pop-up.png', {
         mask: [
           commentsPanelPage.commentsAuthorSection,
@@ -135,6 +136,8 @@ demoAccountFileTest(qase([710], 'Edit comment'), async ({ mainPage }) => {
       await commentsPanelPage.reloadPage();
       await commentsPanelPage.openCommentThread('1');
       await commentsPanelPage.isCommentDisplayedInPopUp(editedComment);
+      await commentsPanelPage.checkPopUpHeaderHasThreadNumber(1);
+      await commentsPanelPage.checkCommentCount(1);
       await expect(newPage).toHaveScreenshot('comment-edited.png', {
         mask: [
           commentsPanelPage.commentsAuthorSection,
@@ -171,6 +174,8 @@ demoAccountFileTest(qase([711], 'Delete thread'), async ({ mainPage }) => {
       await commentsPanelPage.clickDeleteCommentOption();
       await commentsPanelPage.clickDeleteThreadButton();
       await commentsPanelPage.isCommentThreadIconVisible(false);
+      await commentsPanelPage.checkCommentCount(0);
+      await viewModePage.checkBoardCounter('1 / 1');
       await expect(newPage).toHaveScreenshot('comment-removed.png', {
         mask: [
           commentsPanelPage.commentsAuthorSection,
