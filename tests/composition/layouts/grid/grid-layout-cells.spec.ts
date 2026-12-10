@@ -26,7 +26,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
       [1715],
       'Create a board with Grid Layout - add grid lines, check edit mode, add the text and check its Grid element controls',
     ),
-    async ({ mainPage, designPanelPage, layersPanelPage, layoutItem }) => {
+    async ({ mainPage, designPanelPage, layersPanelPage, designTab }) => {
       await layoutTest.step('Create text layer and add it to board', async () => {
         await mainPage.createDefaultTextLayerByCoordinates(500, 500);
         await layersPanelPage.dragAndDropComponentToBoard('Hello world!');
@@ -49,8 +49,8 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
         async () => {
           await layersPanelPage.selectBoardChildLayer('Hello world!');
           await designPanelPage.isFlexElementSectionOpened();
-          await layoutItem.checkMargin(ElementMargin.Vertical, '');
-          await layoutItem.checkMargin(ElementMargin.Horizontal, '');
+          await designTab.layoutItem.checkMargin(ElementMargin.Vertical, '');
+          await designTab.layoutItem.checkMargin(ElementMargin.Horizontal, '');
         },
       );
     },
@@ -61,7 +61,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
       [1702],
       'Check fraction units, three dots and check duplicate, add row, delete row',
     ),
-    async ({ mainPage, design, designPanelPage }) => {
+    async ({ mainPage, designTab, designPanelPage }) => {
       await layoutTest.step('Resize board and open grid edit mode', async () => {
         await designPanelPage.changeHeightAndWidthForLayer('600', '400');
         await mainPage.clickBoardOnCanvas();
@@ -72,7 +72,10 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
       await layoutTest.step('Duplicate row and verify', async () => {
         await mainPage.duplicateGridRow();
         await mainPage.waitForChangeIsSaved();
-        await design.checkGridEditModePanel(['1fr', '1fr'], ['1fr', '1fr', '1fr']);
+        await designTab.checkGridEditModePanel(
+          ['1fr', '1fr'],
+          ['1fr', '1fr', '1fr'],
+        );
         await expect(mainPage.viewport).toHaveScreenshot(
           'board-with-duplicated-row.png',
           {
@@ -84,7 +87,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
       await layoutTest.step('Delete row and verify', async () => {
         await mainPage.deleteGridRow();
         await mainPage.waitForChangeIsSaved();
-        await design.checkGridEditModePanel(['1fr', '1fr'], ['1fr', '1fr']);
+        await designTab.checkGridEditModePanel(['1fr', '1fr'], ['1fr', '1fr']);
         await expect(mainPage.viewport).toHaveScreenshot(
           'board-with-delete-row.png',
           {
@@ -96,7 +99,10 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
       await layoutTest.step('Add row below and verify', async () => {
         await mainPage.addGridRowBelow();
         await mainPage.waitForChangeIsSaved();
-        await design.checkGridEditModePanel(['1fr', '1fr'], ['1fr', '1fr', '1fr']);
+        await designTab.checkGridEditModePanel(
+          ['1fr', '1fr'],
+          ['1fr', '1fr', '1fr'],
+        );
         await expect(mainPage.viewport).toHaveScreenshot(
           'board-with-add-row-below.png',
           {
@@ -109,7 +115,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
 
   layoutTest(
     qase([1703], 'Check fraction units, change px row manual'),
-    async ({ mainPage, design }) => {
+    async ({ mainPage, designTab }) => {
       await layoutTest.step(
         'Enter board and change row label to 100 PX',
         async () => {
@@ -117,7 +123,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
           await mainPage.doubleClickBoardOnCanvas();
           await mainPage.changeGridRowLabel('100 PX');
           await mainPage.waitForChangeIsSaved();
-          await design.checkGridEditModePanel(['1fr', '1fr'], ['1fr', '100px']);
+          await designTab.checkGridEditModePanel(['1fr', '1fr'], ['1fr', '100px']);
         },
       );
 
@@ -131,7 +137,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
 
   layoutTest(
     qase([1708], 'Check occupy two cells (button Area) - vertical and horizontal'),
-    async ({ mainPage, workspacePage, gridCell }) => {
+    async ({ mainPage, workspacePage, designTab }) => {
       await layoutTest.step('Enter board and add row and column', async () => {
         await mainPage.clickBoardOnCanvas();
         await mainPage.doubleClickBoardOnCanvas();
@@ -145,8 +151,8 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
         'Select cells and create vertical area, verify',
         async () => {
           await workspacePage.gridEditor.selectCells(6, 9);
-          await gridCell.clickOnAreaButton();
-          await gridCell.checkCellPosition({
+          await designTab.gridCell.clickOnAreaButton();
+          await designTab.gridCell.checkCellPosition({
             columnStart: '3',
             columnEnd: '4',
             rowStart: '2',
@@ -165,8 +171,8 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
         'Select cells and create horizontal area, verify',
         async () => {
           await workspacePage.gridEditor.selectCells(1, 2);
-          await gridCell.clickOnAreaButton();
-          await gridCell.checkCellPosition({
+          await designTab.gridCell.clickOnAreaButton();
+          await designTab.gridCell.checkCellPosition({
             columnStart: '1',
             columnEnd: '3',
             rowStart: '1',
@@ -185,7 +191,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
 
   layoutTest(
     qase([1709], 'Check occupy four cells (button Area) - Create Area name'),
-    async ({ mainPage, workspacePage, gridCell }) => {
+    async ({ mainPage, workspacePage, designTab }) => {
       await layoutTest.step(
         'Enter board, select four cells and create area',
         async () => {
@@ -193,9 +199,9 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
           await mainPage.doubleClickBoardOnCanvas();
           await mainPage.waitForChangeIsSaved();
           await workspacePage.gridEditor.selectCells(1, 4);
-          await gridCell.clickOnAreaButton();
-          await gridCell.enterAreaName('Test Area  Name');
-          await gridCell.checkAreaName('Test Area  Name');
+          await designTab.gridCell.clickOnAreaButton();
+          await designTab.gridCell.enterAreaName('Test Area  Name');
+          await designTab.gridCell.checkAreaName('Test Area  Name');
         },
       );
 
@@ -212,7 +218,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
 
   layoutTest(
     qase([1737], 'Locate button'),
-    async ({ mainPage, design, designPanelPage }) => {
+    async ({ mainPage, designTab, designPanelPage }) => {
       await layoutTest.step(
         'Move board off-screen and open grid edit mode',
         async () => {
@@ -261,7 +267,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
               mask: mainPage.maskViewport({ gridEditorToolbar: true }),
             },
           );
-          await design.clickGridLocate();
+          await designTab.clickGridLocate();
           await expect(mainPage.viewport).toHaveScreenshot(
             'board-visible-right-menu.png',
             {
@@ -278,7 +284,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
       [1739, 1742],
       'Duplicate vertical and horizontal direction, Undo element duplication',
     ),
-    async ({ mainPage, layoutContainer, layersPanelPage }) => {
+    async ({ mainPage, designTab, layersPanelPage }) => {
       await layoutTest.step('Add rectangle to board', async () => {
         await mainPage.createDefaultRectangleByCoordinates(410, 410, true);
         await mainPage.waitForChangeIsSaved();
@@ -290,9 +296,9 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
       await layoutTest.step(
         '(1739) Duplicate rectangle in column direction and verify',
         async () => {
-          await layoutContainer.changeDirection(LayoutDirection.Column);
+          await designTab.layoutContainer.changeDirection(LayoutDirection.Column);
           await mainPage.waitForChangeIsSaved();
-          await layoutContainer.checkDirection(LayoutDirection.Column);
+          await designTab.layoutContainer.checkDirection(LayoutDirection.Column);
           await layersPanelPage.clickLayerOnLayersTab('Rectangle');
           await mainPage.duplicateLayerViaLayersTab('Rectangle');
           await layersPanelPage.isNumLayerNameVisible('Rectangle', 2);
@@ -317,9 +323,9 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
           await mainPage.clickViewportOnce();
           await mainPage.clickCreatedBoardTitleOnCanvas();
           await mainPage.waitForChangeIsSaved();
-          await layoutContainer.changeDirection(LayoutDirection.Row);
+          await designTab.layoutContainer.changeDirection(LayoutDirection.Row);
           await mainPage.waitForChangeIsSaved();
-          await layoutContainer.checkDirection(LayoutDirection.Row);
+          await designTab.layoutContainer.checkDirection(LayoutDirection.Row);
           await layersPanelPage.clickLayerOnLayersTab('Rectangle');
           await mainPage.duplicateLayerViaLayersTab('Rectangle');
           await layersPanelPage.isNumLayerNameVisible('Rectangle', 2);
@@ -377,7 +383,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
 
   layoutTest(
     qase([1746], 'Check to add area - manually'),
-    async ({ mainPage, workspacePage, gridCell }) => {
+    async ({ mainPage, workspacePage, designTab }) => {
       await layoutTest.step('Enter board and click on grid cell', async () => {
         await mainPage.clickBoardOnCanvas();
         await mainPage.doubleClickBoardOnCanvas();
@@ -388,9 +394,12 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
       await layoutTest.step(
         'Set area manually via design panel and verify',
         async () => {
-          await gridCell.clickOnManualButton();
-          await gridCell.enterGridCellCoordinate(GridCellCoordinate.RowEnd, '3');
-          await gridCell.checkCellPosition({
+          await designTab.gridCell.clickOnManualButton();
+          await designTab.gridCell.enterGridCellCoordinate(
+            GridCellCoordinate.RowEnd,
+            '3',
+          );
+          await designTab.gridCell.checkCellPosition({
             columnStart: '1',
             columnEnd: '2',
             rowStart: '1',
@@ -412,7 +421,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
       [1748],
       'Check to add area - When you select cells and then "right click" merge cells',
     ),
-    async ({ mainPage, workspacePage, gridCell }) => {
+    async ({ mainPage, workspacePage, designTab }) => {
       await layoutTest.step('Enter board and add row and column', async () => {
         await mainPage.clickBoardOnCanvas();
         await mainPage.doubleClickBoardOnCanvas();
@@ -428,7 +437,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
           await workspacePage.gridEditor.selectCells(1, 3);
           await workspacePage.gridEditor.openCellContextMenu(3);
           await workspacePage.contextMenu.clickItem('Merge cells');
-          await gridCell.checkCellPosition({
+          await designTab.gridCell.checkCellPosition({
             columnStart: '1',
             columnEnd: '4',
             rowStart: '1',
@@ -448,7 +457,7 @@ layoutTest.describe('Empty 300x400 grid board for cells and areas', () => {
 
 layoutTest(
   qase([1712], 'Add grid lines, change px for all columns and rows'),
-  async ({ mainPage, design, designPanelPage }) => {
+  async ({ mainPage, designTab, designPanelPage }) => {
     await layoutTest.step('Create board with grid layout', async () => {
       await mainPage.createDefaultBoardByCoordinates(400, 300);
       await designPanelPage.changeHeightAndWidthForLayer('500', '600');
@@ -477,7 +486,10 @@ layoutTest(
         await designPanelPage.enterGridCellValue(1, '200');
         await designPanelPage.enterGridCellValue(2, '200');
         await mainPage.waitForChangeIsSaved();
-        await design.checkGridEditModePanel(['200px', '200px'], ['200px', '200px']);
+        await designTab.checkGridEditModePanel(
+          ['200px', '200px'],
+          ['200px', '200px'],
+        );
       },
     );
 
