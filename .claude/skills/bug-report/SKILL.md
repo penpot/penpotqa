@@ -191,7 +191,9 @@ Guidelines:
   form itself writes), so the body still matches the form.
 
 Then list what's still missing (version, OS, screenshot…) and ask the user
-to confirm or correct the draft.
+to confirm or correct the draft. Mention that the issue will be created as
+type **Bug**, and that milestone, priority, severity and discovered on will
+have to be set on the issue afterwards (section 5).
 
 ## 5. File it
 
@@ -204,24 +206,31 @@ issue type change:
 | Bug             | **Bug**                    | `needs triage`, `team qa`, plus `team qa autotests` when tests are affected | **Bug**     |
 | Feature request | **Feature request**        | `needs triage`, `team qa` (never `team qa autotests`: no test is broken)    | **Feature** |
 
+Create it through the REST API, which sets the issue type and the labels in
+the same call (`gh issue create` has no type flag, and a body skips the issue
+forms, so it would leave the issue untyped):
+
 ```bash
-gh issue create --repo penpot/penpot --title "<title>" \
-  --body-file <scratchpad>/issue.md \
-  --label "needs triage" --label "team qa"
+gh api -X POST repos/penpot/penpot/issues \
+  -f title="<title>" \
+  -F body=@<scratchpad>/issue.md \
+  -f type=Bug \
+  -f 'labels[]=needs triage' -f 'labels[]=team qa' \
+  --jq '{url: .html_url, type: .type.name, labels: [.labels[].name]}'
 ```
 
 Write the body to a file in the scratchpad first; quoting a multi-line body
-inline breaks the code fences. `needs triage` is the label both forms add,
-and `team qa` marks the issue as reported by QA. For a bug that breaks at
-least one automated test (the affected tests table from section 3 isn't
-empty), also add `--label "team qa autotests"`. If `gh` refuses the labels
-(no triage permission), retry without them and tell the user to ask for
-them on the issue.
+inline breaks the code fences. The issue is always created with `type=Bug`
+for a bug (`type=Feature` for a feature request), never untyped.
+`needs triage` is the label both forms add, and `team qa` marks the issue as
+reported by QA. For a bug that breaks at least one automated test (the
+affected tests table from section 3 isn't empty), also add
+`-f 'labels[]=team qa autotests'`.
 
-`gh issue create` with a body skips the issue forms, so it doesn't set the
-issue type either. Tell the user to set the type from the table (**Bug** or
-**Feature**) on the issue if they have permission; otherwise a feature
-request can end up looking like a bug, or untyped.
+Check the response: without triage permission GitHub silently drops the
+type and the labels instead of failing. If `type` comes back empty or a
+label is missing, tell the user to set them on the issue (or to ask someone
+with permission), naming exactly which ones are missing.
 
 Screenshots can't be uploaded with `gh`: tell the user to drag them into the
 issue after it's created.
@@ -229,7 +238,20 @@ issue after it's created.
 If `gh` isn't logged in, or the user prefers to file it by hand, give them
 the text and the link https://github.com/penpot/penpot/issues/new/choose,
 with the form to select and the labels to add from the table. Picking the
-form there sets the type on its own.
+form there sets the type on its own; check it shows **Bug** (or **Feature**)
+before submitting.
+
+**Mandatory fields reminder.** Neither path sets them, so after filing (or
+when handing over the text) always remind the user to fill in on the issue:
+
+- **Milestone**
+- **Priority**
+- **Severity**
+- **Discovered on**
+
+Suggest a value for each when the conversation gives one (e.g. the instance
+where it was seen for Discovered on, the release being tested for the
+milestone), but don't set them yourself.
 
 After filing a bug, give the issue URL and offer, without doing it:
 
