@@ -1,9 +1,6 @@
 import { HistoryPanelPage } from '@pages/workspace/history-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
-import {
-  type HistoryVersionsTabComponent,
-  VersionMenuOption,
-} from '@pages/workspace/right-sidebar/history-versions-tab-component';
+import { VersionMenuOption } from '@pages/workspace/right-sidebar/history-versions-tab-component';
 import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { demoAccountFileTest, demoTeamWithInviteeTest } from 'fixtures';
 import { InvitationRole } from 'helpers/teams/invitation-role';
@@ -12,14 +9,10 @@ import { qase } from 'playwright-qase-reporter/playwright';
 
 let historyPage: HistoryPanelPage;
 let layersPanelPage: LayersPanelPage;
-let workspacePage: WorkspacePage;
-let historyVersions: HistoryVersionsTabComponent;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   historyPage = new HistoryPanelPage(page);
   layersPanelPage = new LayersPanelPage(page);
-  workspacePage = new WorkspacePage(page);
-  historyVersions = workspacePage.rightSidebar.historyVersions;
 });
 
 demoAccountFileTest(
@@ -46,7 +39,7 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([891, 892], 'Undo and redo recent changes via history panel'),
-  async ({ mainPage }) => {
+  async ({ mainPage, workspacePage }) => {
     const { historyActions } = workspacePage.rightSidebar;
 
     await demoAccountFileTest.step('Create a board and a rectangle', async () => {
@@ -112,7 +105,8 @@ demoAccountFileTest(
 demoAccountFileTest.describe(() => {
   const versionName = 'test version';
 
-  demoAccountFileTest.beforeEach(async () => {
+  demoAccountFileTest.beforeEach(async ({ workspacePage }) => {
+    const { historyVersions } = workspacePage.rightSidebar;
     await historyPage.createDefaultRectangleByCoordinates(200, 200);
     await historyPage.waitForChangeIsSaved();
     await historyPage.clickHistoryPanelButton();
@@ -125,7 +119,8 @@ demoAccountFileTest.describe(() => {
 });
 
 demoAccountFileTest.describe(() => {
-  demoAccountFileTest.beforeEach(async () => {
+  demoAccountFileTest.beforeEach(async ({ workspacePage }) => {
+    const { historyVersions } = workspacePage.rightSidebar;
     await historyPage.createDefaultRectangleByCoordinates(200, 200);
     await historyPage.waitForChangeIsSaved();
     await historyPage.clickHistoryPanelButton();
@@ -134,7 +129,8 @@ demoAccountFileTest.describe(() => {
   });
 
   demoAccountFileTest.describe(() => {
-    demoAccountFileTest.beforeEach(async () => {
+    demoAccountFileTest.beforeEach(async ({ workspacePage }) => {
+      const { historyVersions } = workspacePage.rightSidebar;
       await layersPanelPage.selectLayerByName('Rectangle');
       await historyPage.pressDeleteKeyboardButton();
       await layersPanelPage.isLayerPresentOnLayersTab('Rectangle', false);
@@ -143,7 +139,8 @@ demoAccountFileTest.describe(() => {
     });
 
     demoAccountFileTest.describe(() => {
-      demoAccountFileTest.beforeEach(async () => {
+      demoAccountFileTest.beforeEach(async ({ workspacePage }) => {
+        const { historyVersions } = workspacePage.rightSidebar;
         await historyVersions.clickRestoreDialogRestoreButton();
         await layersPanelPage.isLayerPresentOnLayersTab('Rectangle', true);
         await historyPage.isHistoryPanelVisible(false);
@@ -163,7 +160,8 @@ demoAccountFileTest.describe(() => {
 
       demoAccountFileTest(
         qase([1943], 'Pin the autosaved version via history panel'),
-        async () => {
+        async ({ workspacePage }) => {
+          const { historyVersions } = workspacePage.rightSidebar;
           const versionName = 'pin version';
           await historyPage.clickOnAutosaveVersionsButton();
           await historyPage.selectSnapshotOption('Pin version');
@@ -175,21 +173,53 @@ demoAccountFileTest.describe(() => {
     });
   });
 
-  demoAccountFileTest(qase([1934], 'Rename version via history panel'), async () => {
-    const versionName = 'renamed version';
-    await historyVersions.selectVersionOption(VersionMenuOption.Rename);
-    await historyVersions.renameVersion(versionName);
-    await historyPage.checkVersionName(versionName);
-  });
+  demoAccountFileTest(
+    qase([1934], 'Rename version via history panel'),
+    async ({ workspacePage }) => {
+      const { historyVersions } = workspacePage.rightSidebar;
+      const versionName = 'renamed version';
+
+      await demoAccountFileTest.step(
+        'Rename the version from its options menu',
+        async () => {
+          await historyVersions.selectVersionOption(VersionMenuOption.Rename);
+          await historyVersions.renameVersion(versionName);
+        },
+      );
+
+      await demoAccountFileTest.step('Verify the renamed version', async () => {
+        await historyPage.checkVersionName(versionName);
+      });
+    },
+  );
 });
 
-demoAccountFileTest(qase([1935], 'Delete version via history panel'), async () => {
-  await historyPage.clickHistoryPanelButton();
-  await historyVersions.clickSaveVersionButton();
-  await historyPage.clickViewportTwice();
-  await historyVersions.selectVersionOption(VersionMenuOption.Delete);
-  await historyPage.isVersionListEmpty();
-});
+demoAccountFileTest(
+  qase([1935], 'Delete version via history panel'),
+  async ({ workspacePage }) => {
+    const { historyVersions } = workspacePage.rightSidebar;
+
+    await demoAccountFileTest.step(
+      'Save a version from the History panel',
+      async () => {
+        await historyPage.clickHistoryPanelButton();
+        await historyVersions.clickSaveVersionButton();
+        await historyPage.clickViewportTwice();
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Delete the version from its options menu',
+      async () => {
+        await historyVersions.selectVersionOption(VersionMenuOption.Delete);
+      },
+    );
+
+    await demoAccountFileTest.step('Verify the version list is empty', async () => {
+      await historyPage.isVersionListEmpty();
+    });
+  },
+);
 
 demoTeamWithInviteeTest.describe(() => {
   demoTeamWithInviteeTest.use({ inviteeRole: InvitationRole.Admin });

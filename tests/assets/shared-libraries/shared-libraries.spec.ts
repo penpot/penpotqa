@@ -387,7 +387,7 @@ demoAccountApiFixture(
         await dashboardPage.openFileWithName(fileName);
         await mainPage.isMainPageLoaded();
         await linkLibraryAndShowItsComponents(libraryName);
-        await workspacePage.leftSidebar.assets.expandGroup('Avatars');
+        await workspacePage.leftSidebar.assetsTab.expandGroup('Avatars');
         await assetsPanelPage.dragAndDropComponentToViewport(componentName);
         await mainPage.waitForChangeIsSaved();
         await mainPage.clickPencilBoxButton();
@@ -429,8 +429,8 @@ demoAccountApiFixture(
         await assetsPanelPage.checkLibraryTitleVisible('Local library');
         await assetsPanelPage.checkLibraryTitleVisible(libraryName, false);
         await assetsPanelPage.expandComponentsBlockOnAssetsTab();
-        await workspacePage.leftSidebar.assets.expandGroup('Avatars');
-        await workspacePage.leftSidebar.assets.checkComponentIsVisible(
+        await workspacePage.leftSidebar.assetsTab.expandGroup('Avatars');
+        await workspacePage.leftSidebar.assetsTab.checkComponentIsVisible(
           componentName,
         );
       },

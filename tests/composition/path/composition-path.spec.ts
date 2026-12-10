@@ -58,7 +58,7 @@ async function drawThreeNodes(
 
 pathTest(
   qase([487], 'Create Path (Toolbar) - closed'),
-  async ({ mainPage, workspacePage, pathEditorPage, layers }) => {
+  async ({ mainPage, workspacePage, pathEditorPage, layersTab }) => {
     const { overlayComp } = pathEditorPage;
     const [first, second, third] = await drawThreeNodes(
       pathEditorPage,
@@ -75,7 +75,7 @@ pathTest(
         [third, first],
       ]);
       await overlayComp.checkSegmentIsCurve(third, first, false);
-      await layers.checkLayerRowIsVisible('Path');
+      await layersTab.checkLayerRowIsVisible('Path');
       await pathEditorPage.checkPathToolbarVisible();
     });
 
@@ -85,7 +85,7 @@ pathTest(
     });
 
     await pathTest.step('Check the selection of the new path', async () => {
-      await layers.selectLayer('Path');
+      await layersTab.selectLayer('Path');
       await mainPage.waitForResizeHandlerVisible();
       await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('700');
       await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('500');
@@ -98,7 +98,7 @@ pathTest(
 
 pathTest(
   qase([489], 'Create Path (Toolbar) - opened'),
-  async ({ mainPage, pathEditorPage, layers }) => {
+  async ({ mainPage, pathEditorPage, layersTab }) => {
     const { overlayComp } = pathEditorPage;
     const [first, second, third] = await drawThreeNodes(
       pathEditorPage,
@@ -113,7 +113,7 @@ pathTest(
         [first, second],
         [second, third],
       ]);
-      await layers.checkLayerRowIsVisible('Path');
+      await layersTab.checkLayerRowIsVisible('Path');
       await pathEditorPage.checkPathToolbarVisible();
       await expect(mainPage.viewport).toHaveScreenshot('path-opened.png', {
         mask: mainPage.maskViewport(),
@@ -127,7 +127,7 @@ pathTest(
     [490, 499],
     'Create Path (Shortcut P) - opened, then edit and delete its stroke',
   ),
-  async ({ mainPage, workspacePage, pathEditorPage, layers }) => {
+  async ({ mainPage, workspacePage, pathEditorPage, layersTab }) => {
     const { overlayComp } = pathEditorPage;
     const { stroke } = workspacePage.rightSidebar.designTab;
     await pathTest.step('(490) Create Path (Shortcut P) - opened', async () => {
@@ -161,7 +161,7 @@ pathTest(
         await overlayComp.checkNodes([first, second]);
         await overlayComp.checkSegments([[first, second]]);
         await overlayComp.checkSegmentIsCurve(first, second, true);
-        await layers.checkLayerRowIsVisible('Path');
+        await layersTab.checkLayerRowIsVisible('Path');
       });
     });
 
@@ -171,7 +171,7 @@ pathTest(
         await mainPage.pressKeyboardShortcut('Enter');
         await mainPage.waitForChangeIsSaved();
         await pathEditorPage.checkPathToolbarVisible(false);
-        await layers.selectLayer('Path');
+        await layersTab.selectLayer('Path');
         await mainPage.waitForResizeHandlerVisible();
       });
 
@@ -214,7 +214,13 @@ pathTest(
 
 pathTest(
   qase([501], 'Add, edit and remove Stroke Caps to Path (arrow, marker)'),
-  async ({ mainPage, workspacePage, pathEditorPage, layers, designPanelPage }) => {
+  async ({
+    mainPage,
+    workspacePage,
+    pathEditorPage,
+    layersTab,
+    designPanelPage,
+  }) => {
     const { stroke } = workspacePage.rightSidebar.designTab;
 
     await pathTest.step(
@@ -230,12 +236,12 @@ pathTest(
         await mainPage.pressKeyboardShortcut('Enter');
         await mainPage.waitForChangeIsSaved();
         await pathEditorPage.checkPathToolbarVisible(false);
-        await layers.checkLayerRowIsVisible('Path');
+        await layersTab.checkLayerRowIsVisible('Path');
       },
     );
 
     await pathTest.step('Select "Path" in the Layers panel', async () => {
-      await layers.selectLayer('Path');
+      await layersTab.selectLayer('Path');
       await mainPage.waitForResizeHandlerVisible();
       await stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.None);
     });
@@ -252,7 +258,7 @@ pathTest(
       await designPanelPage.changeCap(StrokeCap.Diamond, 'second');
       await stroke.checkStrokeCaps(StrokeCap.Arrow, StrokeCap.Diamond);
       await mainPage.waitForChangeIsSaved();
-      await layers.selectLayer('Path');
+      await layersTab.selectLayer('Path');
       await mainPage.focusLayerViaShortcut();
       await expect(mainPage.viewport).toHaveScreenshot(
         'path-opened-with-arrow-and-diamond.png',
@@ -269,7 +275,7 @@ pathTest(
         await designPanelPage.clickSwitchCapButton();
         await stroke.checkStrokeCaps(StrokeCap.Diamond, StrokeCap.Arrow);
         await mainPage.clickViewportOnce();
-        await layers.selectLayer('Path');
+        await layersTab.selectLayer('Path');
         await mainPage.waitForChangeIsSaved();
         await mainPage.focusLayerViaShortcut();
         await expect(mainPage.viewport).toHaveScreenshot(
@@ -291,7 +297,7 @@ pathTest(
       await designPanelPage.changeCap(StrokeCap.None, 'second');
       await stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.None);
       await mainPage.clickViewportOnce();
-      await layers.selectLayer('Path');
+      await layersTab.selectLayer('Path');
       await mainPage.waitForChangeIsSaved();
       await mainPage.focusLayerViaShortcut();
       await expect(mainPage.viewport).toHaveScreenshot('path-opened-with-none.png', {
@@ -303,7 +309,7 @@ pathTest(
 );
 
 pathTest.describe(() => {
-  pathTest.beforeEach(async ({ mainPage, pathEditorPage, layers }) => {
+  pathTest.beforeEach(async ({ mainPage, pathEditorPage, layersTab }) => {
     await pathTest.step(
       'Press P, click on three areas of the viewport and then click on the first node to close the path',
       async () => {
@@ -315,14 +321,14 @@ pathTest.describe(() => {
         await mainPage.waitForChangeIsSaved();
         await pathEditorPage.overlayComp.checkNodeCount(3);
         await pathEditorPage.checkPathToolbarVisible();
-        await layers.checkLayerRowIsVisible('Path');
+        await layersTab.checkLayerRowIsVisible('Path');
       },
     );
   });
 
   pathTest(
     qase([512], 'Change rotation (Design page in the right)'),
-    async ({ mainPage, layers, designPanelPage }) => {
+    async ({ mainPage, layersTab, designPanelPage }) => {
       const rotations = [
         { typed: '90', expected: '90', snapshot: 'path-rotated-90.png' },
         { typed: '120', expected: '120', snapshot: 'path-rotated-120.png' },
@@ -331,7 +337,7 @@ pathTest.describe(() => {
       ];
 
       await pathTest.step('Select "Path" in the Layers panel', async () => {
-        await layers.selectLayer('Path');
+        await layersTab.selectLayer('Path');
         await mainPage.waitForResizeHandlerVisible();
       });
 
@@ -354,9 +360,9 @@ pathTest.describe(() => {
 
   pathTest(
     qase([513], 'Delete Path (From right click)'),
-    async ({ mainPage, workspacePage, layers }) => {
+    async ({ mainPage, workspacePage, layersTab }) => {
       await pathTest.step('Right-click on "Path" in the Layers panel', async () => {
-        await layers.openLayerContextMenu('Path');
+        await layersTab.openLayerContextMenu('Path');
         await workspacePage.contextMenu.checkItemsAreVisible(['Delete']);
       });
 
@@ -366,7 +372,7 @@ pathTest.describe(() => {
           await workspacePage.contextMenu.clickItem('Delete');
           await mainPage.waitForChangeIsSaved();
           await mainPage.isCreatedLayerVisible(false);
-          await layers.checkLayerRowIsVisible('Path', false);
+          await layersTab.checkLayerRowIsVisible('Path', false);
         },
       );
     },
@@ -374,9 +380,9 @@ pathTest.describe(() => {
 
   pathTest(
     qase([2543], 'Delete Path (From Keyboard)'),
-    async ({ mainPage, layers }) => {
+    async ({ mainPage, layersTab }) => {
       await pathTest.step('Select "Path" in the Layers panel', async () => {
-        await layers.selectLayer('Path');
+        await layersTab.selectLayer('Path');
         await mainPage.waitForResizeHandlerVisible();
       });
 
@@ -384,7 +390,7 @@ pathTest.describe(() => {
         await mainPage.pressDeleteKeyboardButton();
         await mainPage.waitForChangeIsSaved();
         await mainPage.isCreatedLayerVisible(false);
-        await layers.checkLayerRowIsVisible('Path', false);
+        await layersTab.checkLayerRowIsVisible('Path', false);
       });
     },
   );
@@ -394,11 +400,11 @@ pathTest.describe(() => {
       [525],
       'Flip Vertical and Flip Horizontal path (From right click and Shortcut Shift +V Shift + H)',
     ),
-    async ({ mainPage, layers }) => {
+    async ({ mainPage, layersTab }) => {
       await pathTest.step(
         'Right-click on "Path" in the Layers panel and click on the "Flip vertical" option',
         async () => {
-          await layers.openLayerContextMenu('Path');
+          await layersTab.openLayerContextMenu('Path');
           await mainPage.flipVerticalMenuItem.click();
           await mainPage.waitForChangeIsSaved();
           await expect(mainPage.viewport).toHaveScreenshot(
@@ -413,7 +419,7 @@ pathTest.describe(() => {
       await pathTest.step(
         'Right-click on "Path" in the Layers panel and click on the "Flip horizontal" option',
         async () => {
-          await layers.openLayerContextMenu('Path');
+          await layersTab.openLayerContextMenu('Path');
           await mainPage.flipHorizontalMenuItem.click();
           await mainPage.waitForChangeIsSaved();
           await expect(mainPage.viewport).toHaveScreenshot(
@@ -449,14 +455,14 @@ pathTest.describe(() => {
     },
   );
 
-  pathTest(qase([537], 'Selection to board'), async ({ mainPage, layers }) => {
+  pathTest(qase([537], 'Selection to board'), async ({ mainPage, layersTab }) => {
     await pathTest.step(
       'Right-click on "Path" in the Layers panel and click on the "Selection to board" option (or press Ctrl+Alt+G)',
       async () => {
-        await layers.openLayerContextMenu('Path');
+        await layersTab.openLayerContextMenu('Path');
         await mainPage.selectionToBoardMenuItem.click();
         await mainPage.waitForChangeIsSaved();
-        await layers.checkLayerIsChildOf('Path', 'Board');
+        await layersTab.checkLayerIsChildOf('Path', 'Board');
         await expect(mainPage.viewport).toHaveScreenshot('path-to-board.png', {
           mask: mainPage.maskViewport(),
         });

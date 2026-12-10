@@ -1,19 +1,11 @@
-import { LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
-let layers: LayersPanelComponent;
-
-demoAccountFileTest.beforeEach(async ({ page }) => {
-  layers = new WorkspacePage(page).leftSidebar.layers;
-});
-
 demoAccountFileTest.describe(() => {
   demoAccountFileTest(
     qase([483], 'Create curve line (Toolbar)'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layersTab }) => {
       await demoAccountFileTest.step(
         'Click Curve icon in the toolbar (on the left)',
         async () => {
@@ -30,7 +22,7 @@ demoAccountFileTest.describe(() => {
         async () => {
           await mainPage.drawCurve(900, 300, 600, 200);
           await mainPage.isCreatedLayerVisible();
-          await layers.checkLayerRowIsVisible('Path');
+          await layersTab.checkLayerRowIsVisible('Path');
           await expect(mainPage.viewport).toHaveScreenshot('curve.png', {
             mask: mainPage.maskViewport(),
           });

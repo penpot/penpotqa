@@ -2,7 +2,6 @@ import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { MainPage } from '@pages/workspace/main-page';
 import { PagesPanelPage } from '@pages/workspace/panels-features/pages-panel-page';
 import { ViewModePage } from '@pages/workspace/view-mode-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
@@ -11,14 +10,12 @@ import { qase } from 'playwright-qase-reporter/playwright';
 const defaultNameBoard = 'Board';
 let pagesPanelPage: PagesPanelPage;
 let viewModePage: ViewModePage;
-let workspacePage: WorkspacePage;
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   pagesPanelPage = new PagesPanelPage(page);
   viewModePage = new ViewModePage(page);
-  workspacePage = new WorkspacePage(page);
   designPanelPage = new DesignPanelPage(page);
   layersPanelPage = new LayersPanelPage(page);
   await demoAccountFileTest.slow();
@@ -264,73 +261,77 @@ demoAccountFileTest(
   },
 );
 
-demoAccountFileTest(qase([689], 'Interactions dropdown'), async ({ mainPage }) => {
-  await demoAccountFileTest.step(
-    'Create two boards with a prototype connection and open view mode',
-    async () => {
-      await mainPage.createDefaultBoardByCoordinates(300, 300);
-      await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 1);
-      await mainPage.createDefaultBoardByCoordinates(500, 500);
-      await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 2);
-      await workspacePage.rightSidebar.clickTab('prototype');
-      await workspacePage.prototypeOverlay.dragNewConnectorTo(300, 300);
-      const newPage = await viewModePage.clickViewModeShortcut();
-      viewModePage = new ViewModePage(newPage);
-      await viewModePage.waitForViewerSection(45000);
-    },
-  );
+demoAccountFileTest(
+  qase([689], 'Interactions dropdown'),
+  async ({ mainPage, workspacePage }) => {
+    await demoAccountFileTest.step(
+      'Create two boards with a prototype connection and open view mode',
+      async () => {
+        await mainPage.createDefaultBoardByCoordinates(300, 300);
+        await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 1);
+        await mainPage.createDefaultBoardByCoordinates(500, 500);
+        await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 2);
+        await workspacePage.rightSidebar.clickTab('prototype');
+        await workspacePage.prototypeOverlay.dragNewConnectorTo(300, 300);
+        await mainPage.waitForChangeIsSaved();
+        const newPage = await viewModePage.clickViewModeShortcut();
+        viewModePage = new ViewModePage(newPage);
+        await viewModePage.waitForViewerSection(45000);
+      },
+    );
 
-  await demoAccountFileTest.step(
-    'Open interactions dropdown and verify default options',
-    async () => {
-      await viewModePage.clickInteractionsDropdown();
-      await expect(viewModePage.interactionsDropdownOptions).toHaveScreenshot(
-        'show-on-click-interactions-options-default-image.png',
-      );
-    },
-  );
+    await demoAccountFileTest.step(
+      'Open interactions dropdown and verify default options',
+      async () => {
+        await viewModePage.clickInteractionsDropdown();
+        await expect(viewModePage.interactionsDropdownOptions).toHaveScreenshot(
+          'show-on-click-interactions-options-default-image.png',
+        );
+      },
+    );
 
-  await demoAccountFileTest.step(
-    'Enable Show interactions option and verify',
-    async () => {
-      await viewModePage.selectShowInteractionsOptions();
-      await viewModePage.clickInteractionsDropdown();
-      await expect(viewModePage.viewerLayoutSection).toHaveScreenshot(
-        'show-interactions-board-view-mode-page-image.png',
-      );
-    },
-  );
+    await demoAccountFileTest.step(
+      'Enable Show interactions option and verify',
+      async () => {
+        await viewModePage.selectShowInteractionsOptions();
+        await viewModePage.clickInteractionsDropdown();
+        await expect(viewModePage.viewerLayoutSection).toHaveScreenshot(
+          'show-interactions-board-view-mode-page-image.png',
+        );
+      },
+    );
 
-  await demoAccountFileTest.step(
-    'Open interactions dropdown again and verify show options',
-    async () => {
-      await viewModePage.clickInteractionsDropdown();
-      await expect(viewModePage.interactionsDropdownOptions).toHaveScreenshot(
-        'interactions-show-options-image.png',
-      );
-    },
-  );
+    await demoAccountFileTest.step(
+      'Open interactions dropdown again and verify show options',
+      async () => {
+        await viewModePage.clickInteractionsDropdown();
+        await expect(viewModePage.interactionsDropdownOptions).toHaveScreenshot(
+          'interactions-show-options-image.png',
+        );
+      },
+    );
 
-  await demoAccountFileTest.step(
-    'Enable Show on click interactions option and verify',
-    async () => {
-      await viewModePage.selectShowOnClickInteractionsOptions();
-      await expect(viewModePage.viewerLayoutSection).toHaveScreenshot(
-        'show-on-click-interactions-board-view-mode-page-image.png',
-      );
-    },
-  );
+    await demoAccountFileTest.step(
+      'Enable Show on click interactions option and verify',
+      async () => {
+        await viewModePage.selectShowOnClickInteractionsOptions();
+        await expect(viewModePage.viewerLayoutSection).toHaveScreenshot(
+          'show-on-click-interactions-board-view-mode-page-image.png',
+        );
+      },
+    );
 
-  await demoAccountFileTest.step(
-    'Open interactions dropdown once more and verify board state',
-    async () => {
-      await viewModePage.clickInteractionsDropdown();
-      await expect(viewModePage.viewerLayoutSection).toHaveScreenshot(
-        'show-on-click-interactions-board-view-mode-page-image2.png',
-      );
-    },
-  );
-});
+    await demoAccountFileTest.step(
+      'Open interactions dropdown once more and verify board state',
+      async () => {
+        await viewModePage.clickInteractionsDropdown();
+        await expect(viewModePage.viewerLayoutSection).toHaveScreenshot(
+          'show-on-click-interactions-board-view-mode-page-image2.png',
+        );
+      },
+    );
+  },
+);
 
 demoAccountFileTest(qase([691], 'Change scale'), async ({ mainPage }) => {
   await demoAccountFileTest.step('Create board and open view mode', async () => {

@@ -1,6 +1,6 @@
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { type TextTypography } from '@pages/workspace/right-sidebar/design-tab/text-section-component';
-import { type TextRangeStyle, WorkspacePage } from '@pages/workspace/workspace-page';
+import { type TextRangeStyle } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -65,7 +65,6 @@ const PASTED_WORD_STYLES: TextRangeStyle[] = FORMATTED_WORDS.map(
   }),
 );
 
-let workspacePage: WorkspacePage;
 let layersPanelPage: LayersPanelPage;
 
 demoAccountFileTest.use({
@@ -73,33 +72,34 @@ demoAccountFileTest.use({
   teamFonts: [{ path: `fonts/${CUSTOM_FONT}.otf`, family: CUSTOM_FONT }],
 });
 
-demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
-  demoAccountFileTest.slow();
-  workspacePage = new WorkspacePage(page);
-  layersPanelPage = new LayersPanelPage(page);
+demoAccountFileTest.beforeEach(
+  async ({ page, mainPage, workspacePage, designTab }) => {
+    demoAccountFileTest.slow();
+    layersPanelPage = new LayersPanelPage(page);
 
-  await demoAccountFileTest.step(
-    `Apply the team font ${CUSTOM_FONT} to the word "${CUSTOM_WORD.word}"`,
-    async () => {
-      await layersPanelPage.selectLayerByExactName(SOURCE_LAYER);
-      await mainPage.clickOnEnter();
-      await workspacePage.textEditor.selectTextRangeFromEnd(
-        SOURCE_TEXT.length -
-          SOURCE_TEXT.indexOf(CUSTOM_WORD.word) -
+    await demoAccountFileTest.step(
+      `Apply the team font ${CUSTOM_FONT} to the word "${CUSTOM_WORD.word}"`,
+      async () => {
+        await layersPanelPage.selectLayerByExactName(SOURCE_LAYER);
+        await mainPage.clickOnEnter();
+        await workspacePage.textEditor.selectTextRangeFromEnd(
+          SOURCE_TEXT.length -
+            SOURCE_TEXT.indexOf(CUSTOM_WORD.word) -
+            CUSTOM_WORD.word.length,
           CUSTOM_WORD.word.length,
-        CUSTOM_WORD.word.length,
-      );
-      await workspacePage.rightSidebar.designTab.text.changeFont(CUSTOM_FONT);
-      await workspacePage.rightSidebar.designTab.text.checkTypography(CUSTOM_WORD);
-      await mainPage.clickOnESC();
-      await mainPage.waitForChangeIsSaved();
-    },
-  );
-});
+        );
+        await designTab.text.changeFont(CUSTOM_FONT);
+        await designTab.text.checkTypography(CUSTOM_WORD);
+        await mainPage.clickOnESC();
+        await mainPage.waitForChangeIsSaved();
+      },
+    );
+  },
+);
 
 demoAccountFileTest(
   qase([4013], 'Paste formatted text onto the canvas in the same file'),
-  async ({ mainPage }) => {
+  async ({ mainPage, workspacePage }) => {
     await demoAccountFileTest.step('Copy the formatted text', async () => {
       await workspacePage.copyAllText();
     });
@@ -143,7 +143,7 @@ demoAccountFileTest(
     [4014],
     'Paste formatted text at the caret of a new text shape in the same file',
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, workspacePage }) => {
     await demoAccountFileTest.step('Copy the formatted text', async () => {
       await workspacePage.copyAllText();
     });

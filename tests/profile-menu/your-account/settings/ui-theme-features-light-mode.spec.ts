@@ -23,7 +23,7 @@ settingsTest(
             await dashboardPage.createFileViaPlaceholder();
             await mainPage.isMainPageLoaded();
             await mainPage.createDefaultRectangleByCoordinates(200, 200);
-            await workspacePage.leftSidebar.layers.checkLayerRowIsVisible(
+            await workspacePage.leftSidebar.layersTab.checkLayerRowIsVisible(
               'Rectangle',
             );
             await mainPage.backToDashboardFromFileEditor('Personal Projects');

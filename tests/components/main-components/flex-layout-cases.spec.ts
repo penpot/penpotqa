@@ -1,19 +1,13 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
-import {
-  LayoutContainerSectionComponent,
-  LayoutDirection,
-} from '@pages/workspace/right-sidebar/design-tab/layout-container-section-component';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
+import { LayoutDirection } from '@pages/workspace/right-sidebar/design-tab/layout-container-section-component';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 let designPanelPage: DesignPanelPage;
-let layoutContainer: LayoutContainerSectionComponent;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   designPanelPage = new DesignPanelPage(page);
-  layoutContainer = new WorkspacePage(page).rightSidebar.designTab.layoutContainer;
 });
 
 demoAccountFileTest.describe(() => {
@@ -43,11 +37,11 @@ demoAccountFileTest.describe(() => {
       [1503],
       'Create flex board with main component and its copy, change direction and alignment',
     ),
-    async ({ mainPage }) => {
+    async ({ mainPage, designTab }) => {
       await demoAccountFileTest.step(
         'Create flex board with main component and its copy, change direction',
         async () => {
-          await layoutContainer.changeDirection(LayoutDirection.Column);
+          await designTab.layoutContainer.changeDirection(LayoutDirection.Column);
           await mainPage.waitForChangeIsSaved();
           await expect(mainPage.viewport).toHaveScreenshot(
             'main-component-change-board-direction.png',

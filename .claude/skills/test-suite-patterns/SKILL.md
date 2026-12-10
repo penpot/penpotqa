@@ -89,7 +89,7 @@ Playwright fixtures are lazy — a test that destructures only `orgPage` never
 pays for instantiating `adminConsolePage`.
 
 **Workspace handles are shared, not redefined.** `demoAccountFileTest`
-already provides `workspacePage` and its region handles (`layers`, `assets`,
+already provides `workspacePage` and its region handles (`layersTab`, `assetsTab`,
 `toolbar`, `canvas`, `designTab`, `prototypeTab`, `inspectTab`), all from one
 `WorkspacePage`. A feature fixture that extends it (`layoutTest`, `pathTest`,
 `exportTest`, `prototypeTest`…) adds only what is specific to its feature

@@ -196,7 +196,7 @@ export class WorkspacePage extends BasePage {
    */
   async checkLayerPositions(positions: Record<string, LayerPosition>) {
     for (const [name, position] of Object.entries(positions)) {
-      await this.leftSidebar.layers.selectLayer(name);
+      await this.leftSidebar.layersTab.selectLayer(name);
       await this.rightSidebar.designTab.measures.checkPosition(position);
     }
   }

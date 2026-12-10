@@ -8,7 +8,7 @@ demoTeamWithInviteeTest(
   qase([4103], 'See who restored a saved version when a teammate restores it'),
   async ({ page, mainPage, team, invitee, ownerName }) => {
     const ownerWorkspacePage = new WorkspacePage(page);
-    const { layers } = ownerWorkspacePage.leftSidebar;
+    const { layersTab } = ownerWorkspacePage.leftSidebar;
     const { historyVersions } = ownerWorkspacePage.rightSidebar;
     // The fixture opened the owner in a new file of the team
     const fileId = new URL(page.url()).searchParams.get('file-id')!;
@@ -19,7 +19,7 @@ demoTeamWithInviteeTest(
       `Pre-conditions: User A has "${boardName}" and version "${versionName}", User B opens the file`,
       async () => {
         await mainPage.createDefaultBoardByCoordinates(200, 200);
-        await layers.renameLayer('Board', boardName);
+        await layersTab.renameLayer('Board', boardName);
         await ownerWorkspacePage.waitForChangeIsSaved();
         await ownerWorkspacePage.rightSidebar.openHistoryVersionsTab();
         await historyVersions.saveVersion(versionName);
@@ -31,7 +31,7 @@ demoTeamWithInviteeTest(
       `User A creates a rectangle on "${boardName}"`,
       async () => {
         await mainPage.createDefaultRectangleByCoordinates(220, 220);
-        await layers.checkLayerIsChildOf('Rectangle', boardName);
+        await layersTab.checkLayerIsChildOf('Rectangle', boardName);
       },
     );
 
@@ -60,8 +60,8 @@ demoTeamWithInviteeTest(
 
     await demoTeamWithInviteeTest.step('Click the "Restore" button', async () => {
       await historyVersions.clickRestoreDialogRestoreButton();
-      await layers.checkLayerRowIsVisible(boardName);
-      await layers.checkLayerRowIsVisible('Rectangle', false);
+      await layersTab.checkLayerRowIsVisible(boardName);
+      await layersTab.checkLayerRowIsVisible('Rectangle', false);
     });
 
     await demoTeamWithInviteeTest.step(
@@ -85,10 +85,10 @@ demoTeamWithInviteeTest(
 
     await demoTeamWithInviteeTest.step('Click the "Got it" button', async () => {
       await invitee.workspacePage.fileRestoredModal.clickGotItButton();
-      await invitee.workspacePage.leftSidebar.layers.checkLayerRowIsVisible(
+      await invitee.workspacePage.leftSidebar.layersTab.checkLayerRowIsVisible(
         boardName,
       );
-      await invitee.workspacePage.leftSidebar.layers.checkLayerRowIsVisible(
+      await invitee.workspacePage.leftSidebar.layersTab.checkLayerRowIsVisible(
         'Rectangle',
         false,
       );

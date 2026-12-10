@@ -1,12 +1,9 @@
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 demoAccountFileTest(
   qase([2847], 'Add drag-to-change for Number input (right sidebar)'),
-  async ({ page, mainPage }) => {
-    const { designTab } = new WorkspacePage(page).rightSidebar;
-
+  async ({ mainPage, designTab }) => {
     await demoAccountFileTest.step(
       'Create a 100x100 rectangle: the W icon shows the drag cursor',
       async () => {

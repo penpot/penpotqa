@@ -1,29 +1,20 @@
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
-import { LayersPanelComponent } from '@pages/workspace/left-sidebar/layers-panel-component';
-import { BlurSectionComponent } from '@pages/workspace/right-sidebar/design-tab/blur-section-component';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
-let blur: BlurSectionComponent;
-let layers: LayersPanelComponent;
-let workspacePage: WorkspacePage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
   layersPanelPage = new LayersPanelPage(page);
   designPanelPage = new DesignPanelPage(page);
-  workspacePage = new WorkspacePage(page);
-  blur = workspacePage.rightSidebar.designTab.blur;
-  layers = workspacePage.leftSidebar.layers;
 });
 
 demoAccountFileTest(
   qase([328], 'Create Ellipse (Shortcut E)'),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     await demoAccountFileTest.step('Press "E" keyboard button', async () => {
       await mainPage.pressKeyboardShortcut('E');
       await mainPage.isShapeToolActive('circle');
@@ -34,15 +25,15 @@ demoAccountFileTest(
       await mainPage.waitForChangeIsSaved();
       await mainPage.isCreatedLayerVisible();
       await layersPanelPage.isLayerNameDisplayed('Ellipse');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('100');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('100');
+      await designTab.measures.checkSizeWidth('100');
+      await designTab.measures.checkSizeHeight('100');
     });
   },
 );
 
 demoAccountFileTest(
   qase([327], 'Create Ellipse (Toolbar)'),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     await demoAccountFileTest.step('Click Ellipse icon in the toolbar', async () => {
       await mainPage.clickCreateEllipseButton();
       await mainPage.isShapeToolActive('circle');
@@ -53,8 +44,8 @@ demoAccountFileTest(
       await mainPage.waitForChangeIsSaved();
       await mainPage.isCreatedLayerVisible();
       await layersPanelPage.isLayerNameDisplayed('Ellipse');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('100');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('100');
+      await designTab.measures.checkSizeWidth('100');
+      await designTab.measures.checkSizeHeight('100');
       await expect(mainPage.viewport).toHaveScreenshot('ellipse.png', {
         mask: mainPage.maskViewport(),
       });
@@ -63,30 +54,30 @@ demoAccountFileTest(
 );
 
 demoAccountFileTest.describe(() => {
-  demoAccountFileTest.beforeEach(async ({ mainPage }) => {
+  demoAccountFileTest.beforeEach(async ({ mainPage, layersTab }) => {
     await demoAccountFileTest.step('Create an ellipse', async () => {
       await mainPage.clickCreateEllipseButton();
       await mainPage.clickViewportTwice();
       await mainPage.waitForChangeIsSaved();
-      await layers.checkLayerRowIsVisible('Ellipse');
+      await layersTab.checkLayerRowIsVisible('Ellipse');
     });
   });
 
   demoAccountFileTest(
     qase([334], 'Add, hide, unhide and delete Blur to ellipse'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layersTab, designTab }) => {
       await demoAccountFileTest.step('Select ellipse', async () => {
-        await layers.selectLayer('Ellipse');
+        await layersTab.selectLayer('Ellipse');
         await mainPage.waitForResizeHandlerVisible();
       });
 
       await demoAccountFileTest.step(
         'Click "+" button next to "Blur effects"',
         async () => {
-          await blur.addBlur();
+          await designTab.blur.addBlur();
           await mainPage.waitForChangeIsSaved();
-          await blur.checkBlurAdded();
-          await blur.checkBlurHidden(false);
+          await designTab.blur.checkBlurAdded();
+          await designTab.blur.checkBlurHidden(false);
           await mainPage.waitForResizeHandlerVisible();
           await expect(mainPage.viewport).toHaveScreenshot(
             'ellipse-blur-default.png',
@@ -100,9 +91,9 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step(
         'Click "Eye" icon in "Blur effects" section',
         async () => {
-          await blur.toggleBlur();
+          await designTab.blur.toggleBlur();
           await mainPage.waitForChangeIsSaved();
-          await blur.checkBlurHidden();
+          await designTab.blur.checkBlurHidden();
           await mainPage.waitForResizeHandlerVisible();
           await expect(mainPage.viewport).toHaveScreenshot('ellipse-blur-hide.png', {
             mask: mainPage.maskViewport(),
@@ -113,9 +104,9 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step(
         'Click "Eye" icon in "Blur effects" section',
         async () => {
-          await blur.toggleBlur();
+          await designTab.blur.toggleBlur();
           await mainPage.waitForChangeIsSaved();
-          await blur.checkBlurHidden(false);
+          await designTab.blur.checkBlurHidden(false);
           await mainPage.waitForResizeHandlerVisible();
           await expect(mainPage.viewport).toHaveScreenshot(
             'ellipse-blur-unhide.png',
@@ -129,9 +120,9 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step(
         'Click "-" icon in "Blur effects" section',
         async () => {
-          await blur.removeBlur();
+          await designTab.blur.removeBlur();
           await mainPage.waitForChangeIsSaved();
-          await blur.checkBlurAdded(false);
+          await designTab.blur.checkBlurAdded(false);
           await mainPage.waitForResizeHandlerVisible();
           await expect(mainPage.viewport).toHaveScreenshot(
             'ellipse-blur-remove.png',
@@ -146,28 +137,28 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([335], 'Add and edit Blur to ellipse'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layersTab, designTab }) => {
       await demoAccountFileTest.step('Select ellipse', async () => {
-        await layers.selectLayer('Ellipse');
+        await layersTab.selectLayer('Ellipse');
         await mainPage.waitForResizeHandlerVisible();
       });
 
       await demoAccountFileTest.step(
         'Click "+" button next to "Blur effects"',
         async () => {
-          await blur.addBlur();
+          await designTab.blur.addBlur();
           await mainPage.waitForChangeIsSaved();
-          await blur.checkBlurAdded();
+          await designTab.blur.checkBlurAdded();
         },
       );
 
       await demoAccountFileTest.step(
         'Change value (px) in "Blur effects" section',
         async () => {
-          await blur.changeBlurValue('55');
+          await designTab.blur.changeBlurValue('55');
           await mainPage.waitForChangeIsSaved();
           await mainPage.waitForResizeHandlerVisible();
-          await blur.checkBlurValue('55');
+          await designTab.blur.checkBlurValue('55');
           await expect(mainPage.viewport).toHaveScreenshot('ellipse-blur.png', {
             mask: mainPage.maskViewport(),
           });
@@ -178,9 +169,9 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([353], 'Change rotation (Design page in the right)'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layersTab }) => {
       await demoAccountFileTest.step('Select ellipse', async () => {
-        await layers.selectLayer('Ellipse');
+        await layersTab.selectLayer('Ellipse');
         await mainPage.waitForResizeHandlerVisible();
       });
 
@@ -271,26 +262,24 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([342], 'Export ellipse with different sizes (PNG), Suffix is provided'),
-    async ({ mainPage }) => {
-      const { export: exportSection } = workspacePage.rightSidebar.designTab;
-
+    async ({ mainPage, layersTab, designTab }) => {
       await demoAccountFileTest.step('Select ellipse', async () => {
-        await layers.selectLayer('Ellipse');
+        await layersTab.selectLayer('Ellipse');
         await mainPage.waitForResizeHandlerVisible();
       });
 
       await demoAccountFileTest.step(
         'Click "+" button in "Export" section on "Design" panel (on the right)',
         async () => {
-          await exportSection.clickAddExportButton();
-          await exportSection.checkExportRowCount(1);
+          await designTab.export.clickAddExportButton();
+          await designTab.export.checkExportRowCount(1);
         },
       );
 
       await demoAccountFileTest.step(
         'From custom size drop down: Select size: "0.5x", Enter Suffix: "test5"',
         async () => {
-          await exportSection.setExportRow(0, { scale: '0.5x', suffix: 'test5' });
+          await designTab.export.setExportRow(0, { scale: '0.5x', suffix: 'test5' });
           await mainPage.waitForChangeIsSaved();
         },
       );
@@ -298,17 +287,17 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step(
         'Click "+" button in "Export" section on "Design" panel (on the right)',
         async () => {
-          await exportSection.clickAddExportButton();
-          await exportSection.checkExportRowCount(2);
+          await designTab.export.clickAddExportButton();
+          await designTab.export.checkExportRowCount(2);
         },
       );
 
       await demoAccountFileTest.step(
         'In the new export row, which is added at the top of the list, from custom size drop down: Select size: "1x", Enter Suffix: "test1"',
         async () => {
-          await exportSection.setExportRow(0, { scale: '1x', suffix: 'test1' });
+          await designTab.export.setExportRow(0, { scale: '1x', suffix: 'test1' });
           await mainPage.waitForChangeIsSaved();
-          await exportSection.checkExportRowSettings(1, {
+          await designTab.export.checkExportRowSettings(1, {
             scale: '0.5x',
             suffix: 'test5',
           });
@@ -318,8 +307,8 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step(
         'From Design > Export section, click on "Export 1 element" button',
         async () => {
-          const { download } = await exportSection.exportElement();
-          await exportSection.checkExportedZip(download, [
+          const { download } = await designTab.export.exportElement();
+          await designTab.export.checkExportedZip(download, [
             { name: 'Ellipsetest5.png', width: 50, height: 50 },
             { name: 'Ellipsetest1.png', width: 100, height: 100 },
           ]);
@@ -331,8 +320,8 @@ demoAccountFileTest.describe(() => {
 
 demoAccountFileTest(
   qase([358], 'Lock and unlock ellipse (From rightclick and icons)'),
-  async ({ mainPage }) => {
-    const { canvas, contextMenu } = workspacePage;
+  async ({ mainPage, workspacePage, layersTab, canvas }) => {
+    const { contextMenu } = workspacePage;
     // Default 100x100 ellipses are centered on the click, so they start at (x - 50, y - 50)
     const ellipse1 = { x: 200, y: 300 };
     const ellipse2 = { x: 500, y: 300 };
@@ -346,19 +335,19 @@ demoAccountFileTest(
         await mainPage.createDefaultEllipseByCoordinates(x, y);
         await layersPanelPage.isNumLayerNameVisible('Ellipse', 1);
         // Name it, to tell them apart: ellipse 1 is renamed before ellipse 2 exists
-        await layers.renameLayer('Ellipse', `Ellipse ${index + 1}`);
+        await layersTab.renameLayer('Ellipse', `Ellipse ${index + 1}`);
         await mainPage.clickViewportTwice();
         await mainPage.waitForChangeIsSaved();
-        await layers.checkLayerRowIsVisible(`Ellipse ${index + 1}`);
+        await layersTab.checkLayerRowIsVisible(`Ellipse ${index + 1}`);
       });
     }
 
     await demoAccountFileTest.step(
       'From Layers panel (on the left): 1. Select Ellipse 1 from the list 2. At the Ellipse 1 level, click on Lock icon on the right 3. Try to move the Ellipse 1',
       async () => {
-        await layers.selectLayer('Ellipse 1');
-        await layers.toggleLayerLock('Ellipse 1');
-        await layers.checkLayerLocked('Ellipse 1');
+        await layersTab.selectLayer('Ellipse 1');
+        await layersTab.toggleLayerLock('Ellipse 1');
+        await layersTab.checkLayerLocked('Ellipse 1');
         await mainPage.clickViewportTwice();
         await canvas.dragShape(ellipse1, ellipse1Target);
         await mainPage.waitForChangeIsSaved();
@@ -372,7 +361,7 @@ demoAccountFileTest(
       async () => {
         await canvas.openContextMenuAt(ellipse2.x, ellipse2.y);
         await contextMenu.clickItem('Lock');
-        await layers.checkLayerLocked('Ellipse 2');
+        await layersTab.checkLayerLocked('Ellipse 2');
         await canvas.dragShape(ellipse2, ellipse2Target);
         await mainPage.waitForChangeIsSaved();
         await workspacePage.checkLayerPositions({ 'Ellipse 2': { x: 450, y: 250 } });
@@ -383,10 +372,10 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'From Layers panel (on the left), select Ellipse 1 (a locked shape can\'t be selected on the canvas). Then, in the canvas: 1. Click with the RMB on the ellipse 2. Select "Unlock" menu item 3. Try to move the ellipse',
       async () => {
-        await layers.selectLayer('Ellipse 1');
+        await layersTab.selectLayer('Ellipse 1');
         await canvas.openContextMenuAt(ellipse1.x, ellipse1.y);
         await contextMenu.clickItem('Unlock');
-        await layers.checkLayerLocked('Ellipse 1', false);
+        await layersTab.checkLayerLocked('Ellipse 1', false);
         await canvas.dragShape(ellipse1, ellipse1Target);
         await mainPage.waitForChangeIsSaved();
         await workspacePage.checkLayerPositions({ 'Ellipse 1': { x: 250, y: 350 } });
@@ -397,9 +386,9 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'From Layers panel (on the left): 1. Select Ellipse 2 from the list 2. At the Ellipse 2 level, click on Unlock icon on the right 3. Try to move the Ellipse 2',
       async () => {
-        await layers.selectLayer('Ellipse 2');
-        await layers.toggleLayerLock('Ellipse 2', true);
-        await layers.checkLayerLocked('Ellipse 2', false);
+        await layersTab.selectLayer('Ellipse 2');
+        await layersTab.toggleLayerLock('Ellipse 2', true);
+        await layersTab.checkLayerLocked('Ellipse 2', false);
         await mainPage.clickViewportTwice();
         await canvas.dragShape(ellipse2, ellipse2Target);
         await mainPage.waitForChangeIsSaved();
@@ -411,9 +400,7 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([350], 'Export multiple ellipses'),
-  async ({ mainPage }) => {
-    const { export: exportSection } = workspacePage.rightSidebar.designTab;
-
+  async ({ mainPage, workspacePage, layersTab, designTab }) => {
     for (const [index, x] of [200, 400, 600, 800].entries()) {
       await demoAccountFileTest.step('Create an ellipse', async () => {
         // Wait for each ellipse, or on a slow run the next tool click cancels it
@@ -426,32 +413,35 @@ demoAccountFileTest(
       'Select 4 Ellipses (by holding SHIFT keyboard button)',
       async () => {
         await mainPage.waitForChangeIsSaved();
-        await layers.shiftSelectLayersNamed('Ellipse');
-        await layers.checkSelectedLayersCount(4);
+        await layersTab.shiftSelectLayersNamed('Ellipse');
+        await layersTab.checkSelectedLayersCount(4);
       },
     );
 
     await demoAccountFileTest.step(
       'Click "+" button in "Export" section on "Design" panel (on the right)',
       async () => {
-        await exportSection.clickAddExportButton();
-        await exportSection.checkExportRowCount(1);
+        await designTab.export.clickAddExportButton();
+        await designTab.export.checkExportRowCount(1);
       },
     );
 
     await demoAccountFileTest.step(
       'From custom size drop down: Select size: "2x", Leave Suffix empty',
       async () => {
-        await exportSection.setExportRow(0, { scale: '2x' });
+        await designTab.export.setExportRow(0, { scale: '2x' });
         await mainPage.waitForChangeIsSaved();
-        await exportSection.checkExportRowSettings(0, { scale: '2x', suffix: '' });
+        await designTab.export.checkExportRowSettings(0, {
+          scale: '2x',
+          suffix: '',
+        });
       },
     );
 
     await demoAccountFileTest.step(
       'From Design > Export Selection section, click on "Export 4 elements" button',
       async () => {
-        await exportSection.openExportSelectionDialog(4);
+        await designTab.export.openExportSelectionDialog(4);
         await workspacePage.exportModal.checkExportSelectionContent(4);
       },
     );
@@ -459,8 +449,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'From Export Selection modal, click on "Export" button',
       async () => {
-        const { download } = await exportSection.exportFromOpenDialog();
-        await exportSection.checkExportedZip(download, [
+        const { download } = await designTab.export.exportFromOpenDialog();
+        await designTab.export.checkExportedZip(download, [
           { name: 'Ellipse.png', width: 200, height: 200 },
           { name: 'Ellipse-2.png', width: 200, height: 200 },
           { name: 'Ellipse-3.png', width: 200, height: 200 },

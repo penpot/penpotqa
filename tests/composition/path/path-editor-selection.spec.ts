@@ -7,13 +7,13 @@ import { qase } from 'playwright-qase-reporter/playwright';
 
 pathEditorTest(
   qase([3719], 'Ctrl/Cmd+Shift+A clears the path selection'),
-  async ({ pathEditorPage, layers }) => {
+  async ({ pathEditorPage, layersTab }) => {
     const overlay = pathEditorPage.overlayComp;
 
     const checkOnlyPathLayerSelected = async () => {
-      await layers.checkLayerWithNameIsSelected('Path');
-      await layers.checkLayerWithNameIsSelected('Rectangle', false);
-      await layers.checkLayerWithNameIsSelected('Ellipse', false);
+      await layersTab.checkLayerWithNameIsSelected('Path');
+      await layersTab.checkLayerWithNameIsSelected('Rectangle', false);
+      await layersTab.checkLayerWithNameIsSelected('Ellipse', false);
     };
 
     await pathEditorTest.step(

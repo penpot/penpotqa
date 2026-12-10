@@ -2,13 +2,11 @@ import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import {
   STROKE_WIDTH,
-  type StrokeSectionComponent,
   StrokeSide,
   type StrokeSideName,
   type StrokeWidthFieldName,
 } from '@pages/workspace/right-sidebar/design-tab/stroke/stroke-section-component';
 import { TokensPage } from '@pages/workspace/tokens/tokens-base-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
@@ -26,7 +24,6 @@ const TEST_FILE_WIDTHS: Record<StrokeSideName, string> = {
 
 let layersPanelPage: LayersPanelPage;
 let designPanelPage: DesignPanelPage;
-let strokeSection: StrokeSectionComponent;
 let tokensPage: TokensPage;
 
 demoAccountFileTest.use({ penpotFile: TEST_FILE });
@@ -34,7 +31,6 @@ demoAccountFileTest.use({ penpotFile: TEST_FILE });
 demoAccountFileTest.beforeEach(async ({ page }) => {
   layersPanelPage = new LayersPanelPage(page);
   designPanelPage = new DesignPanelPage(page);
-  strokeSection = new WorkspacePage(page).rightSidebar.designTab.stroke;
   tokensPage = new TokensPage(page);
 });
 
@@ -43,14 +39,14 @@ demoAccountFileTest(
     [3822],
     'Apply a stroke width token to all sides of a rectangle with different widths per side',
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     await demoAccountFileTest.step(
       'Select "Rectangle" and click "Stroke per side" → sides are 2, 4, 8, 16 and stroke width is "Mixed"',
       async () => {
         await layersPanelPage.selectLayerByExactName('Rectangle');
-        await strokeSection.clickStrokePerSideButton();
-        await strokeSection.checkStrokeSideWidths(TEST_FILE_WIDTHS);
-        await strokeSection.checkStrokeWidthIsMixed();
+        await designTab.stroke.clickStrokePerSideButton();
+        await designTab.stroke.checkStrokeSideWidths(TEST_FILE_WIDTHS);
+        await designTab.stroke.checkStrokeWidthIsMixed();
       },
     );
 
@@ -62,7 +58,7 @@ demoAccountFileTest(
         await tokensPage.tokensComp.clickOnTokenWithName('sw-3');
         await mainPage.waitForChangeIsSaved();
         for (const label of WIDTH_FIELDS) {
-          await strokeSection.checkStrokeWidthTokenPillIsVisible(label, 'sw-3');
+          await designTab.stroke.checkStrokeWidthTokenPillIsVisible(label, 'sw-3');
         }
       },
     );
@@ -70,20 +66,20 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Detach the token from Left → Left shows 3 and stroke width is "Mixed"',
       async () => {
-        await strokeSection.detachStrokeWidthToken(LEFT);
-        await strokeSection.checkStrokeSideWidth(LEFT, '3');
-        await strokeSection.checkStrokeWidthIsMixed();
+        await designTab.stroke.detachStrokeWidthToken(LEFT);
+        await designTab.stroke.checkStrokeSideWidth(LEFT, '3');
+        await designTab.stroke.checkStrokeWidthIsMixed();
       },
     );
 
     await demoAccountFileTest.step(
       'Type 7 in Left → Left is 7 and the other sides keep the "sw-3" pill',
       async () => {
-        await strokeSection.setStrokeSideWidth(LEFT, '7');
+        await designTab.stroke.setStrokeSideWidth(LEFT, '7');
         await mainPage.waitForChangeIsSaved();
-        await strokeSection.checkStrokeSideWidth(LEFT, '7');
+        await designTab.stroke.checkStrokeSideWidth(LEFT, '7');
         for (const label of [TOP, RIGHT, BOTTOM]) {
-          await strokeSection.checkStrokeWidthTokenPillIsVisible(label, 'sw-3');
+          await designTab.stroke.checkStrokeWidthTokenPillIsVisible(label, 'sw-3');
         }
       },
     );
@@ -103,7 +99,7 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([3823], 'Apply a stroke width token to one side from the Tokens tab'),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     await demoAccountFileTest.step(
       'Select "Tokens board" and right-click the "sw-10" token → Stroke Width sides and token actions are listed',
       async () => {
@@ -131,25 +127,25 @@ demoAccountFileTest(
       async () => {
         await tokensPage.tokensComp.selectMenuItem('sw-10', 'Top');
         await mainPage.waitForChangeIsSaved();
-        await strokeSection.clickStrokePerSideButton();
-        await strokeSection.checkStrokeWidthTokenPillIsVisible(TOP, 'sw-10');
+        await designTab.stroke.clickStrokePerSideButton();
+        await designTab.stroke.checkStrokeWidthTokenPillIsVisible(TOP, 'sw-10');
         for (const label of [RIGHT, BOTTOM, LEFT]) {
-          await strokeSection.checkStrokeWidthTokenPillIsVisible(label, 'sw-3');
+          await designTab.stroke.checkStrokeWidthTokenPillIsVisible(label, 'sw-3');
         }
-        await strokeSection.checkStrokeWidthIsMixed();
+        await designTab.stroke.checkStrokeWidthIsMixed();
       },
     );
 
     await demoAccountFileTest.step(
       'Hide and show the side inputs → stroke width stays "Mixed" and the side tokens are kept',
       async () => {
-        await strokeSection.clickStrokePerSideButton();
-        await strokeSection.checkStrokeSideFieldsAreVisible(false);
-        await strokeSection.checkStrokeWidthIsMixed();
-        await strokeSection.clickStrokePerSideButton();
-        await strokeSection.checkStrokeWidthTokenPillIsVisible(TOP, 'sw-10');
+        await designTab.stroke.clickStrokePerSideButton();
+        await designTab.stroke.checkStrokeSideFieldsAreVisible(false);
+        await designTab.stroke.checkStrokeWidthIsMixed();
+        await designTab.stroke.clickStrokePerSideButton();
+        await designTab.stroke.checkStrokeWidthTokenPillIsVisible(TOP, 'sw-10');
         for (const label of [RIGHT, BOTTOM, LEFT]) {
-          await strokeSection.checkStrokeWidthTokenPillIsVisible(label, 'sw-3');
+          await designTab.stroke.checkStrokeWidthTokenPillIsVisible(label, 'sw-3');
         }
       },
     );

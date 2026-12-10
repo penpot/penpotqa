@@ -3,7 +3,6 @@ import { qase } from 'playwright-qase-reporter/playwright';
 import { demoAccountFileTest } from 'fixtures';
 import { MainPage } from '@pages/workspace/main-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import { TokensPage } from '@pages/workspace/tokens/tokens-base-page';
 import { MainToken } from '@pages/workspace/tokens/token-components/main-tokens-component';
 import { TokenClass } from '@pages/workspace/tokens/token-components/tokens-base-component';
@@ -16,7 +15,6 @@ demoAccountFileTest.describe(() => {
   let tokensPage: TokensPage;
   let mainPage: MainPage;
   let designPanelPage: DesignPanelPage;
-  let workspacePage: WorkspacePage;
 
   const radiusToken: MainToken<TokenClass> = {
     class: TokenClass.BorderRadius,
@@ -30,7 +28,6 @@ demoAccountFileTest.describe(() => {
     tokensPage = new TokensPage(page);
     mainPage = new MainPage(page);
     designPanelPage = new DesignPanelPage(page);
-    workspacePage = new WorkspacePage(page);
 
     await mainPage.createDefaultRectangleByCoordinates(320, 210);
     await tokensPage.clickTokensTab();
@@ -146,7 +143,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([2135], 'Unapply a border radius token from a rectangle (3 ways)'),
-    async ({ mainPage }) => {
+    async ({ mainPage, designTab }) => {
       const renamedToken = 'border-radius-renamed';
 
       await demoAccountFileTest.step(
@@ -191,9 +188,7 @@ demoAccountFileTest.describe(() => {
             renamedToken,
           );
           await tokensPage.tokensComp.isTokenAppliedWithName(renamedToken, false);
-          await workspacePage.rightSidebar.designTab.radius.checkTokenNotExistOrDeleted(
-            radiusToken.name,
-          );
+          await designTab.radius.checkTokenNotExistOrDeleted(radiusToken.name);
         },
       );
     },
