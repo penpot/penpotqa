@@ -37,6 +37,7 @@ export class MainTokensComponent {
   readonly valueDropdownButton: Locator;
   readonly valueDropdownList: Locator;
   readonly createTokenModal: Locator;
+  readonly resolvedValueHint: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -44,6 +45,7 @@ export class MainTokensComponent {
     // Tokens locators
     this.createTokenModal = page.getByTestId('token-update-create-modal');
     this.tokenValueInput = this.createTokenModal.getByPlaceholder('{alias}');
+    this.resolvedValueHint = this.createTokenModal.getByText(/^Resolved value:/);
     this.valueDropdownButton = this.createTokenModal.getByRole('button', {
       name: 'Open token list',
     });
@@ -148,10 +150,15 @@ export class MainTokensComponent {
     ).toHaveValue(value);
   }
 
-  async checkResolvedValueText(text: string) {
+  /**
+   * Checks the "Resolved value" hint of the open create/edit token modal.
+   * @param value - Expected resolved value, without the "Resolved value: " prefix
+   *   (e.g. `400`). Line breaks and spaces are compared normalized.
+   */
+  async checkResolvedValueHintHasValue(value: string) {
     await expect(
-      this.createTokenModal.getByText(text, { exact: true }),
-      `Resolved value hint shows "${text}"`,
-    ).toBeVisible();
+      this.resolvedValueHint,
+      `Resolved value hint shows "${value}"`,
+    ).toHaveText(`Resolved value: ${value}`);
   }
 }

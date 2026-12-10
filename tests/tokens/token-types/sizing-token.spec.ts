@@ -280,6 +280,27 @@ demoAccountFileTest(
       },
     );
 
+    await demoAccountFileTest.step(
+      `Open the edit modal of ${secondSizingToken.name}`,
+      async () => {
+        await tokensPage.tokensComp.clickEditToken(secondSizingToken);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Verify the value and its resolved value show without typing',
+      async () => {
+        await tokensPage.mainTokensComp.checkTokenValueInputText(
+          secondSizingToken.value ?? '',
+        );
+        await tokensPage.mainTokensComp.checkResolvedValueHintHasValue('400');
+      },
+    );
+
+    await demoAccountFileTest.step('Close the edit modal', async () => {
+      await tokensPage.tokensComp.baseComp.clickOnCancelButton();
+    });
+
     await demoAccountFileTest.step('Create an ellipse', async () => {
       await mainPage.createDefaultEllipseByCoordinates(200, 200);
     });

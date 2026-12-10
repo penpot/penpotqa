@@ -56,11 +56,12 @@ needs:
 - `gh` signed in to GitHub, to read the issue and its PR;
 - the repo's Playwright setup (`npm install`, `npx playwright install`), for
   the live check;
-- to write to Qase, `qase_suite_upsert`, `qase_case_bulk_create` and
-  `qase_case_upsert` in the `ask` list of `.claude/settings.local.json`, so
-  each write asks first. Without them the skill stops at the preview and
-  offers the CSV. `qase_custom_field_upsert` belongs there too, for the
-  release when a new Penpot Release option has to be added.
+- to write to Qase, `qase_suite_create`, `qase_case_create`,
+  `qase_case_bulk_create` and `qase_case_update` in the `ask` list of
+  `.claude/settings.local.json`, so each write asks first. Without them the
+  skill stops at the preview and offers the CSV. `qase_custom_field_update`
+  belongs there too, for the release when a new Penpot Release option has to
+  be added.
 
 Three principles shape every step:
 
@@ -716,9 +717,10 @@ release, so never reuse a value from an earlier run. Find it in this order:
   updated case with 2.14 ends up with 2.14 and 2.20).
 - **If the option doesn't exist yet**, it has to be added to the custom field
   first. That changes a workspace-wide field, so say so in the preview and
-  ask before doing it. Then use `qase_custom_field_upsert` on the Penpot
-  Release field, sending all its existing options unchanged plus the new one
-  (read `qase_tool_help` first: a field's options are replaced as a whole).
+  ask before doing it. Then use `qase_custom_field_update` on the Penpot
+  Release field, sending all its existing option titles unchanged plus the
+  new one (read `qase_tool_help` first: the options list is replaced as a
+  whole, though existing options keep their IDs).
 
 **Test File**: reuse the existing link when the case reuses a file. A new
 file is uploaded to Qase by the user, by hand (`qase_attachment_upload` stays
@@ -758,10 +760,10 @@ raw arguments without the table and can't tell what they're approving.
 
 1. Only when the agreed placement is a new suite: create the review parent
    first if the user approved a new one, then the issue's suite, with
-   `qase_suite_upsert` (no `id`, so it creates). Put the issue URL in the
+   `qase_suite_create`. Put the issue URL in the
    suite description. Keep the returned IDs.
 2. Create the cases in the agreed suite with the fields above and steps as
-   action / expected result pairs: `qase_case_upsert` (no `id`) for one or
+   action / expected result pairs: `qase_case_create` for one or
    two, one `qase_case_bulk_create` call for more. A batch is validated as a
    whole, so one bad field means nothing is created — fix it and retry the
    whole batch.
@@ -774,23 +776,23 @@ raw arguments without the table and can't tell what they're approving.
 
 Do this after creating the new cases, so a deprecated case's Revision
 comment can name its replacement by ID. Every change to an existing case goes
-through `qase_case_upsert` with its `id`, one case per call, like this:
+through `qase_case_update` with its `id`, one case per call, like this:
 
 1. `qase_get` the case and save the full JSON to the scratchpad as
    `qase-case-<id>-before.json` — the backup if something goes wrong. Next
-   to it, save `qase-case-<id>-restore.json`: the `qase_case_upsert`
+   to it, save `qase-case-<id>-restore.json`: the `qase_case_update`
    arguments that put the case back as it was (title, description,
    preconditions, suite, enums, every custom field with multiselect values
    joined by commas, and every step with all its writable properties:
    `action`, `expected_result`, `data`, `attachments` as their hashes,
    `shared_step_hash` and nested `steps`).
-   Restoring is then one `qase_case_upsert` call with that file's contents,
+   Restoring is then one `qase_case_update` call with that file's contents,
    after showing the user what it changes back.
 
-   An upsert with steps replaces the whole step list, so any write that
+   An update with steps replaces the whole step list, so any write that
    sends steps (an update, or a restore) carries every step with all those
    properties, unchanged ones included. If a step holds something the
-   upsert can't send back (an attachment without a hash, a property the
+   update can't send back (an attachment without a hash, a property the
    schema doesn't list), stop before replacing the steps and tell the user:
    the write would lose it.
 
