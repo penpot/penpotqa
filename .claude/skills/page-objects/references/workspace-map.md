@@ -10,7 +10,7 @@ WorkspacePage
 ├── leftSidebar      LeftSidebarComponent
 │   ├── mainMenu     main menu, file name
 │   ├── pages        pages panel (target)
-│   ├── layersTab    layers tree, layer search
+│   ├── layersTab    layers tree, layer search (search)
 │   ├── assetsTab    colors, typographies, components groups
 │   └── tokens       sets, themes, tools, token types (target)
 ├── toolbar          ToolbarComponent (drawing tools); pathToolbar while editing a path
@@ -101,7 +101,7 @@ pages/
 | `workspace/assets-panel-page.js`                          | `left-sidebar/assets/`                                                                                                                                                                |
 | `workspace/tokens/*`                                      | `left-sidebar/tokens/` (file moves only)                                                                                                                                              |
 | `workspace/left-sidebar/scrollable-list-component.ts`     | `components/scrollable-list-component.ts`                                                                                                                                             |
-| `workspace/left-sidebar/layer-search-component.ts`        | Child of `layers-panel-component.ts`                                                                                                                                                  |
+| `workspace/left-sidebar/layer-search-component.ts`        | Child of `layers-panel-component.ts` (done: `layersTab.search`)                                                                                                                       |
 | `workspace/toolbar/toolbar-page.ts`                       | `toolbar/toolbar-component.ts` (`ToolbarComponent`, no longer `extends MainPage`)                                                                                                     |
 | `workspace/toolbar/path-editor/path-editor-page.ts`       | Path toolbar → `toolbar/path-toolbar-component.ts` (root = `pathActionsBlock`, now in `MainPage`); `enterPathEditing`, `exitPathEditing`, `undo/redoUntilState` → `workspace-page.ts` |
 | `workspace/toolbar/path-editor/path-overlay-component.ts` | `viewport/path-overlay-component.ts` (extends `BaseComponent`)                                                                                                                        |

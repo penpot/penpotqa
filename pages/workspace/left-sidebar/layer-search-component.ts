@@ -1,18 +1,17 @@
 import { BaseComponent } from '@pages/base-component';
 import { type Locator, type Page, expect } from '@playwright/test';
 
+/** Layer search of the Layers tab: search button, Find… input and close button. */
 export class LayerSearchComponent extends BaseComponent {
-  readonly layerTree: Locator;
   readonly searchButton: Locator;
   readonly searchInput: Locator;
   readonly closeSearchButton: Locator;
 
-  constructor(page: Page) {
-    super(page);
-    this.layerTree = page.getByTestId('layer-tree');
-    this.searchButton = this.layerTree.getByRole('button', { name: 'Search' });
-    this.searchInput = this.layerTree.getByRole('textbox', { name: 'Find…' });
-    this.closeSearchButton = this.layerTree.getByRole('button', { name: 'Close' });
+  constructor(page: Page, root: Locator) {
+    super(page, root);
+    this.searchButton = root.getByRole('button', { name: 'Search' });
+    this.searchInput = root.getByRole('textbox', { name: 'Find…' });
+    this.closeSearchButton = root.getByRole('button', { name: 'Close' });
   }
 
   async openLayerSearchBar() {
@@ -25,6 +24,14 @@ export class LayerSearchComponent extends BaseComponent {
 
   async clearLayerSearchBar() {
     await this.searchInput.clear();
+  }
+
+  /**
+   * Checks the text in the search input, i.e. the search still applied.
+   * @param text Expected search text.
+   */
+  async checkSearchText(text: string) {
+    await expect(this.searchInput, `Layer search is "${text}"`).toHaveValue(text);
   }
 
   async closeLayerSearch() {

@@ -1,4 +1,5 @@
 import { BaseComponent } from '@pages/base-component';
+import { LayerSearchComponent } from '@pages/workspace/left-sidebar/layer-search-component';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
@@ -25,10 +26,12 @@ export const LayerVisibilityTitle = {
  */
 export class LayersPanelComponent extends BaseComponent {
   readonly layerRows: Locator;
+  readonly search: LayerSearchComponent;
 
   constructor(page: Page, root: Locator) {
     super(page, root);
     this.layerRows = root.getByTestId('layer-row');
+    this.search = new LayerSearchComponent(page, root);
   }
 
   /**

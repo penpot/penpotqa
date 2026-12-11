@@ -15,6 +15,8 @@ export type LayerSize = { width: string; height: string };
 export class MeasuresSectionComponent extends BaseComponent {
   readonly xAxisInput: Locator;
   readonly yAxisInput: Locator;
+  readonly xAxisField: TokenFieldComponent;
+  readonly yAxisField: TokenFieldComponent;
   readonly widthField: TokenFieldComponent;
   readonly heightField: TokenFieldComponent;
 
@@ -22,6 +24,16 @@ export class MeasuresSectionComponent extends BaseComponent {
     super(page, root);
     this.xAxisInput = root.getByRole('textbox', { name: 'X axis', exact: true });
     this.yAxisInput = root.getByRole('textbox', { name: 'Y axis', exact: true });
+    this.xAxisField = new TokenFieldComponent(
+      page,
+      root.getByLabel('X axis', { exact: true }),
+      'X axis',
+    );
+    this.yAxisField = new TokenFieldComponent(
+      page,
+      root.getByLabel('Y axis', { exact: true }),
+      'Y axis',
+    );
     this.widthField = new TokenFieldComponent(
       page,
       root.getByLabel('Width', { exact: true }),
@@ -57,6 +69,22 @@ export class MeasuresSectionComponent extends BaseComponent {
   async checkSize({ width, height }: LayerSize) {
     await this.checkSizeWidth(width);
     await this.checkSizeHeight(height);
+  }
+
+  /**
+   * Checks the value of the X axis field (or its applied token).
+   * @param value Expected X position in px, or the token name.
+   */
+  async checkXAxis(value: string) {
+    await this.xAxisField.checkValue(value);
+  }
+
+  /**
+   * Checks the value of the Y axis field (or its applied token).
+   * @param value Expected Y position in px, or the token name.
+   */
+  async checkYAxis(value: string) {
+    await this.yAxisField.checkValue(value);
   }
 
   /**
