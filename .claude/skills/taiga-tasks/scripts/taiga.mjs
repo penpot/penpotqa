@@ -9,16 +9,31 @@
 //   node taiga.mjs create-epic <file.json>    {subject, description?, tags?}
 //   node taiga.mjs create-story <file.json>   {subject, description?, tags?, epic?}
 //   node taiga.mjs create-tasks <file.json>   {story: <ref>, tasks: [{subject,
-//                                              description?, tags?, assignee?, status?}]}
+//                                              description?, tags?, assignee?, status?,
+//                                              blocked?}]}
 //   node taiga.mjs update-task <file.json>    {ref, subject?, description?, tags?,
-//                                              status?, story?, comment?}
+//                                              status?, story?, comment?, blocked?}
 //   node taiga.mjs update-story <file.json>   {ref, subject?, description?, tags?,
-//                                              status?, comment?, epic?}
+//                                              status?, comment?, epic?, blocked?}
 //                                              only the given fields change
+//
+// "blocked" is the reason (blocked note): a string blocks the item, false
+// unblocks it.
 //
 // Read commands never write. Create commands print the created refs and links.
 // Everything created gets the DEFAULT_TAG on top of the file's own tags;
 // updates never touch tags unless given.
+
+// Taiga's blocked flag and its note, from the "blocked" input field.
+const blockedFields = (blocked, where) => {
+  if (blocked === false) return { is_blocked: false, blocked_note: '' };
+  if (typeof blocked === 'string' && blocked.trim())
+    return { is_blocked: true, blocked_note: blocked };
+  throw new Error(`${where}: "blocked" must be a non-empty reason or false`);
+};
+const printBlocked = (item) => {
+  if (item.is_blocked) console.log(`Blocked: ${item.blocked_note || '(no note)'}`);
+};
 import { existsSync, readFileSync } from 'node:fs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -159,6 +174,7 @@ const commands = {
     const s = await storyByRef(project, ref);
     console.log(`US #${s.ref} [${s.status_extra_info?.name}] ${s.subject}`);
     console.log(`Tags: ${(s.tags ?? []).map((t) => t[0] ?? t).join(', ')}`);
+    printBlocked(s);
     console.log(storyLink(s.ref));
     if (s.description) console.log(`\n${s.description}\n`);
     const tasks = await get(
@@ -177,6 +193,7 @@ const commands = {
     console.log(`TASK #${t.ref} [${t.status_extra_info?.name}] ${t.subject}`);
     console.log(`Assignee: ${t.assigned_to_extra_info?.username ?? '-'}`);
     console.log(`Tags: ${(t.tags ?? []).map((x) => x[0] ?? x).join(', ')}`);
+    printBlocked(t);
     if (t.user_story_extra_info)
       console.log(
         `Story: US #${t.user_story_extra_info.ref} ${t.user_story_extra_info.subject}`,
@@ -242,6 +259,8 @@ const commands = {
         if (!st) throw new Error(`tasks[${i}]: no task status named "${t.status}"`);
         body.status = st.id;
       }
+      if (t.blocked !== undefined)
+        Object.assign(body, blockedFields(t.blocked, `tasks[${i}]`));
       return body;
     });
 
@@ -298,6 +317,8 @@ async function patchBody(project, kind, item, f) {
   const body = { version: item.version };
   for (const k of ['subject', 'description', 'tags', 'comment'])
     if (f[k] !== undefined) body[k] = f[k];
+  if (f.blocked !== undefined)
+    Object.assign(body, blockedFields(f.blocked, `update ${kind}`));
   if (f.status !== undefined) {
     const statuses = await get(`/api/v1/${kind}-statuses?project=${project.id}`);
     const st = statuses.find((x) => x.name.toLowerCase() === f.status.toLowerCase());
