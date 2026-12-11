@@ -575,9 +575,9 @@ demoAccountFileTest(
           await getLayerBounds('Second'),
           await getLayerBounds('Third'),
         ]);
-        await designTab.measures.checkXAxis(String(third.x));
+        await designTab.measures.checkXAxisHasValue(String(third.x));
         await layersPanelPage.selectLayerByExactName('First');
-        await designTab.measures.checkXAxis(String(first.x));
+        await designTab.measures.checkXAxisHasValue(String(first.x));
       },
     );
 
@@ -610,9 +610,9 @@ demoAccountFileTest(
           await getLayerBounds('Second'),
           await getLayerBounds('Third'),
         ]);
-        await designTab.measures.checkYAxis(String(third.y));
+        await designTab.measures.checkYAxisHasValue(String(third.y));
         await layersPanelPage.selectLayerByExactName('First');
-        await designTab.measures.checkYAxis(String(first.y));
+        await designTab.measures.checkYAxisHasValue(String(first.y));
       },
     );
   },

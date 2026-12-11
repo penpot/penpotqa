@@ -133,7 +133,7 @@ demoAccountFileTest(
       async () => {
         await assetsPanelPage.clickAssetsTab();
         await layersPanelPage.openLayersTab();
-        await layersTab.search.checkSearchText(LAYER_SEARCH_TEXT);
+        await layersTab.search.checkSearchInputHasValue(LAYER_SEARCH_TEXT);
         await layerTree.checkScrollTop(resultsScroll);
       },
     );

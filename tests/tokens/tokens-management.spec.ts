@@ -44,7 +44,7 @@ demoAccountFileTest(
       `Apply "${sizingToken.name}" token and verify SizeAll menu is selected`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(sizingToken.name);
-        await designTab.measures.checkSize({
+        await designTab.measures.checkSizeHasValues({
           width: sizingToken.value,
           height: sizingToken.value,
         });
@@ -65,7 +65,7 @@ demoAccountFileTest(
       `Apply "${dimensionToken.name}" token and verify all Sizing submenu items are selected`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(dimensionToken.name);
-        await designTab.measures.checkSize({
+        await designTab.measures.checkSizeHasValues({
           width: dimensionToken.value,
           height: dimensionToken.value,
         });
@@ -86,7 +86,7 @@ demoAccountFileTest(
         await tokensPage.tokensComp.selectMenuItem(sizingToken.name, 'Height');
         await tokensPage.tokensComp.isTokenAppliedWithName(dimensionToken.name);
         await tokensPage.tokensComp.isTokenAppliedWithName(sizingToken.name);
-        await designTab.measures.checkSize({
+        await designTab.measures.checkSizeHasValues({
           width: dimensionToken.value,
           height: sizingToken.value,
         });

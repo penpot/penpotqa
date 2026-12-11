@@ -66,7 +66,7 @@ export class MeasuresSectionComponent extends BaseComponent {
    * Checks the values of the Width and Height fields (or their applied tokens).
    * @param size Expected width and height in px, or the token names, e.g. { width: '100', height: '50' }.
    */
-  async checkSize({ width, height }: LayerSize) {
+  async checkSizeHasValues({ width, height }: LayerSize) {
     await this.checkSizeWidth(width);
     await this.checkSizeHeight(height);
   }
@@ -75,7 +75,7 @@ export class MeasuresSectionComponent extends BaseComponent {
    * Checks the value of the X axis field (or its applied token).
    * @param value Expected X position in px, or the token name.
    */
-  async checkXAxis(value: string) {
+  async checkXAxisHasValue(value: string) {
     await this.xAxisField.checkValue(value);
   }
 
@@ -83,7 +83,7 @@ export class MeasuresSectionComponent extends BaseComponent {
    * Checks the value of the Y axis field (or its applied token).
    * @param value Expected Y position in px, or the token name.
    */
-  async checkYAxis(value: string) {
+  async checkYAxisHasValue(value: string) {
     await this.yAxisField.checkValue(value);
   }
 

@@ -20,7 +20,10 @@ demoAccountFileTest(
         await fileExplorer.setFiles('images/exif_top_right.jpg');
         await layersTab.checkLayerWithNameIsSelected('exif_top_right');
         // This Exif orientation doesn't swap width and height: the file's own size
-        await designTab.measures.checkSize({ width: '1800', height: '1200' });
+        await designTab.measures.checkSizeHasValues({
+          width: '1800',
+          height: '1200',
+        });
       },
     );
 
@@ -34,7 +37,10 @@ demoAccountFileTest(
         await fileExplorer.setFiles('images/exif_top_left.jpg');
         await layersTab.checkLayerWithNameIsSelected('exif_top_left');
         // This Exif orientation doesn't swap width and height: the file's own size
-        await designTab.measures.checkSize({ width: '1800', height: '1200' });
+        await designTab.measures.checkSizeHasValues({
+          width: '1800',
+          height: '1200',
+        });
       },
     );
   },
@@ -66,7 +72,7 @@ demoAccountFileTest(
     });
 
     await demoAccountFileTest.step('Check the Design tab', async () => {
-      await designTab.measures.checkSize({ width: '640', height: '426' });
+      await designTab.measures.checkSizeHasValues({ width: '640', height: '426' });
     });
   },
 );

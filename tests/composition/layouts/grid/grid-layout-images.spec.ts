@@ -342,7 +342,7 @@ layoutTest(
       await mainPage.hoverBoardOnCanvas();
       await mainPage.waitForChangeIsSaved();
       await layersPanelPage.clickLayerOnLayersTab('sample');
-      await designTab.measures.checkSize({ width: '800', height: '532.5' });
+      await designTab.measures.checkSizeHasValues({ width: '800', height: '532.5' });
       await expect(mainPage.viewport).toHaveScreenshot(
         'resized-board-with-image.png',
         {
@@ -374,7 +374,7 @@ layoutTest(
       async () => {
         await designPanelPage.changeHeightAndWidthForLayer('400', '600');
         await mainPage.waitForChangeIsSaved();
-        await designTab.measures.checkSize({ width: '600', height: '400' });
+        await designTab.measures.checkSizeHasValues({ width: '600', height: '400' });
         await mainPage.isCornerHandleVisible();
         await expect(mainPage.viewport).toHaveScreenshot(
           'resized-board-with-grid-layout.png',
@@ -395,9 +395,9 @@ layoutTest(
         await mainPage.clickCreatedBoardTitleOnCanvas();
         await designPanelPage.changeHeightAndWidthForLayer('200', '300');
         await mainPage.waitForChangeIsSaved();
-        await designTab.measures.checkSize({ width: '300', height: '200' });
+        await designTab.measures.checkSizeHasValues({ width: '300', height: '200' });
         await layersPanelPage.clickLayerOnLayersTab('Rectangle');
-        await designTab.measures.checkSize({ width: '100', height: '100' });
+        await designTab.measures.checkSizeHasValues({ width: '100', height: '100' });
         await mainPage.clickViewportOnce();
         await mainPage.clickCreatedBoardTitleOnCanvas();
         await mainPage.isCornerHandleVisible();

@@ -87,7 +87,7 @@ pathTest(
     await pathTest.step('Check the selection of the new path', async () => {
       await layersTab.selectLayer('Path');
       await mainPage.waitForResizeHandlerVisible();
-      await designTab.measures.checkSize({
+      await designTab.measures.checkSizeHasValues({
         width: '700',
         height: '500',
       });
@@ -131,7 +131,6 @@ pathTest(
   ),
   async ({ mainPage, pathEditorPage, layersTab, designTab }) => {
     const { overlayComp } = pathEditorPage;
-    const { stroke } = designTab;
     await pathTest.step('(490) Create Path (Shortcut P) - opened', async () => {
       let first: Point;
       let second: Point;
@@ -179,15 +178,15 @@ pathTest(
 
       await pathTest.step('Click "+" button next to "Stroke"', async () => {
         // A drawn path already has a default stroke, so "+" adds a second one
-        await stroke.addStroke();
+        await designTab.stroke.addStroke();
         await mainPage.waitForChangeIsSaved();
-        await stroke.checkStrokeCount(2);
+        await designTab.stroke.checkStrokeCount(2);
       });
 
       await pathTest.step(
         'Change color, opacity, thickness, type, position in "Stroke" section on "Design" panel (on the right)',
         async () => {
-          const addedStroke = stroke.getStrokeRow(1);
+          const addedStroke = designTab.stroke.getStrokeRow(1);
           await addedStroke.setColor('#43E50B');
           await addedStroke.setOpacity('60');
           await addedStroke.setWidth('10');
@@ -204,11 +203,11 @@ pathTest(
 
       await pathTest.step('Click "-" button in "Stroke" section', async () => {
         // Remove the edited stroke and the default one, so the path has none left
-        await stroke.getStrokeRow(1).remove();
-        await stroke.checkStrokeCount(1);
-        await stroke.getStrokeRow(0).remove();
+        await designTab.stroke.getStrokeRow(1).remove();
+        await designTab.stroke.checkStrokeCount(1);
+        await designTab.stroke.getStrokeRow(0).remove();
         await mainPage.waitForChangeIsSaved();
-        await stroke.checkStrokeCount(0);
+        await designTab.stroke.checkStrokeCount(0);
       });
     });
   },
@@ -217,8 +216,6 @@ pathTest(
 pathTest(
   qase([501], 'Add, edit and remove Stroke Caps to Path (arrow, marker)'),
   async ({ mainPage, pathEditorPage, layersTab, designPanelPage, designTab }) => {
-    const { stroke } = designTab;
-
     await pathTest.step(
       'Press P, click on three areas of the viewport and press Enter twice',
       async () => {
@@ -239,20 +236,20 @@ pathTest(
     await pathTest.step('Select "Path" in the Layers panel', async () => {
       await layersTab.selectLayer('Path');
       await mainPage.waitForResizeHandlerVisible();
-      await stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.None);
+      await designTab.stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.None);
     });
 
     await pathTest.step(
       'In the Stroke section of the Design tab, select "Arrow" in the first cap dropdown',
       async () => {
         await designPanelPage.changeCap(StrokeCap.Arrow, 'first');
-        await stroke.checkStrokeCaps(StrokeCap.Arrow, StrokeCap.None);
+        await designTab.stroke.checkStrokeCaps(StrokeCap.Arrow, StrokeCap.None);
       },
     );
 
     await pathTest.step('Select "Diamond" in the second cap dropdown', async () => {
       await designPanelPage.changeCap(StrokeCap.Diamond, 'second');
-      await stroke.checkStrokeCaps(StrokeCap.Arrow, StrokeCap.Diamond);
+      await designTab.stroke.checkStrokeCaps(StrokeCap.Arrow, StrokeCap.Diamond);
       await mainPage.waitForChangeIsSaved();
       await layersTab.selectLayer('Path');
       await mainPage.focusLayerViaShortcut();
@@ -269,7 +266,7 @@ pathTest(
       'Click on the switch button (⇄ icon) between the two cap dropdowns',
       async () => {
         await designPanelPage.clickSwitchCapButton();
-        await stroke.checkStrokeCaps(StrokeCap.Diamond, StrokeCap.Arrow);
+        await designTab.stroke.checkStrokeCaps(StrokeCap.Diamond, StrokeCap.Arrow);
         await mainPage.clickViewportOnce();
         await layersTab.selectLayer('Path');
         await mainPage.waitForChangeIsSaved();
@@ -286,12 +283,12 @@ pathTest(
 
     await pathTest.step('Select "None" in the first cap dropdown', async () => {
       await designPanelPage.changeCap(StrokeCap.None, 'first');
-      await stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.Arrow);
+      await designTab.stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.Arrow);
     });
 
     await pathTest.step('Select "None" in the second cap dropdown', async () => {
       await designPanelPage.changeCap(StrokeCap.None, 'second');
-      await stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.None);
+      await designTab.stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.None);
       await mainPage.clickViewportOnce();
       await layersTab.selectLayer('Path');
       await mainPage.waitForChangeIsSaved();

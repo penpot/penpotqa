@@ -27,7 +27,7 @@ async function clickCanvasAndCheckRectangle(
   await mainPage.waitForChangeIsSaved();
   await mainPage.isCreatedLayerVisible();
   await layersPanelPage.isLayerNameDisplayed(defaultNameRectangle);
-  await designTab.measures.checkSize({ width: '100', height: '100' });
+  await designTab.measures.checkSizeHasValues({ width: '100', height: '100' });
 }
 
 demoAccountFileTest(

@@ -564,7 +564,7 @@ demoAccountFileTest.describe(() => {
           } else {
             await designPanelPage.isHorizontalOrientationButtonChecked();
           }
-          await designTab.measures.checkSize({
+          await designTab.measures.checkSizeHasValues({
             width: preset.width,
             height: preset.height,
           });
@@ -578,7 +578,7 @@ demoAccountFileTest.describe(() => {
             await designPanelPage.clickOnVerticalOrientationButton();
             await designPanelPage.isVerticalOrientationButtonChecked();
           }
-          await designTab.measures.checkSize({
+          await designTab.measures.checkSizeHasValues({
             width: preset.height,
             height: preset.width,
           });
@@ -916,7 +916,10 @@ demoAccountFileTest.describe(() => {
         'Click "Resize to fit content" icon',
         async () => {
           await designPanelPage.clickOnResizeBoardToFitButton();
-          await designTab.measures.checkSize({ width: '100', height: '100' });
+          await designTab.measures.checkSizeHasValues({
+            width: '100',
+            height: '100',
+          });
           await expect(mainPage.viewport).toHaveScreenshot(
             'resize-board-to-fit-partially-outside.png',
             {
@@ -944,7 +947,7 @@ demoAccountFileTest(
       await mainPage.clickViewportTwice();
       await mainPage.isCreatedLayerVisible();
       await layersTab.checkLayerRowIsVisible('Board');
-      await designTab.measures.checkSize({ width: '100', height: '100' });
+      await designTab.measures.checkSizeHasValues({ width: '100', height: '100' });
       await expect(mainPage.viewport).toHaveScreenshot('board.png', {
         mask: mainPage.maskViewport(),
       });
@@ -964,7 +967,7 @@ demoAccountFileTest(
       await mainPage.clickViewportTwice();
       await mainPage.isCreatedLayerVisible();
       await layersTab.checkLayerRowIsVisible('Board');
-      await designTab.measures.checkSize({ width: '100', height: '100' });
+      await designTab.measures.checkSizeHasValues({ width: '100', height: '100' });
     });
   },
 );
@@ -991,7 +994,7 @@ demoAccountFileTest(
         await layersTab.selectLayer('Board');
         await mainPage.waitForResizeHandlerVisible();
         await designPanelPage.changeHeightAndWidthForLayer('500', '750');
-        await designTab.measures.checkSize({ width: '750', height: '500' });
+        await designTab.measures.checkSizeHasValues({ width: '750', height: '500' });
       },
     );
   },
@@ -1031,7 +1034,7 @@ demoAccountFileTest(
       await mainPage.clickViewportByCoordinates(100, 150);
       await layersTab.checkLayerRowIsVisible('Board');
       await designPanelPage.isVerticalOrientationButtonChecked();
-      await designTab.measures.checkSize({ width: '800', height: '1280' });
+      await designTab.measures.checkSizeHasValues({ width: '800', height: '1280' });
     });
 
     await demoAccountFileTest.step(
@@ -1061,7 +1064,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step('Click on the canvas', async () => {
       await mainPage.clickViewportByCoordinates(1000, 150);
       await designPanelPage.isHorizontalOrientationButtonChecked();
-      await designTab.measures.checkSize({ width: '852', height: '393' });
+      await designTab.measures.checkSizeHasValues({ width: '852', height: '393' });
       await layersPanelPage.isVisibleLayersCount(2);
     });
   },

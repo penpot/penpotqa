@@ -36,7 +36,7 @@ export class LayerSearchComponent extends BaseComponent {
    * Checks the text in the search input, i.e. the search still applied.
    * @param text Expected search text.
    */
-  async checkSearchText(text: string) {
+  async checkSearchInputHasValue(text: string) {
     await expect(this.searchInput, `Layer search is "${text}"`).toHaveValue(text);
   }
 

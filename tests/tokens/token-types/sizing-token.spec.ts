@@ -309,7 +309,7 @@ demoAccountFileTest(
       `Apply ${thirdSizingToken.name} and assert size`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(thirdSizingToken.name);
-        await designTab.measures.checkSize({ width: '200', height: '200' });
+        await designTab.measures.checkSizeHasValues({ width: '200', height: '200' });
       },
     );
 
@@ -325,7 +325,7 @@ demoAccountFileTest(
         await tokensPage.tokensComp.editTokenViaRightClickAndSave(
           updatedFirstSizingToken,
         );
-        await designTab.measures.checkSize({ width: '50', height: '50' });
+        await designTab.measures.checkSizeHasValues({ width: '50', height: '50' });
       },
     );
   },
