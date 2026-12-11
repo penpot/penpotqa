@@ -7,7 +7,8 @@
 //   node taiga.mjs story <ref>                one story, its description and tasks
 //   node taiga.mjs task <ref>                 one task, its story and description
 //   node taiga.mjs create-epic <file.json>    {subject, description?, tags?}
-//   node taiga.mjs create-story <file.json>   {subject, description?, tags?, epic?}
+//   node taiga.mjs create-story <file.json>   {subject, description?, tags?, epic?,
+//                                              assignee?, status?}
 //   node taiga.mjs create-tasks <file.json>   {story: <ref>, tasks: [{subject,
 //                                              description?, tags?, assignee?, status?,
 //                                              blocked?}]}
@@ -173,6 +174,7 @@ const commands = {
     if (!ref) throw new Error('Usage: story <ref>');
     const s = await storyByRef(project, ref);
     console.log(`US #${s.ref} [${s.status_extra_info?.name}] ${s.subject}`);
+    console.log(`Assignee: ${s.assigned_to_extra_info?.username ?? '-'}`);
     console.log(`Tags: ${(s.tags ?? []).map((t) => t[0] ?? t).join(', ')}`);
     printBlocked(s);
     console.log(storyLink(s.ref));
@@ -215,14 +217,34 @@ const commands = {
   },
 
   async 'create-story'(project, file) {
-    const { subject, description = '', tags, epic } = readJson(file);
+    const {
+      subject,
+      description = '',
+      tags,
+      epic,
+      assignee,
+      status,
+    } = readJson(file);
     if (!subject) throw new Error('create-story: "subject" is required');
-    const s = await post('/api/v1/userstories', {
+    const body = {
       project: project.id,
       subject,
       description,
       tags: withDefaultTag(tags),
-    });
+    };
+    if (assignee) {
+      const member = project.members.find((m) => m.username === assignee);
+      if (!member)
+        throw new Error(`create-story: "${assignee}" is not a project member`);
+      body.assigned_to = member.id;
+    }
+    if (status) {
+      const statuses = await get(`/api/v1/userstory-statuses?project=${project.id}`);
+      const st = statuses.find((x) => x.name.toLowerCase() === status.toLowerCase());
+      if (!st) throw new Error(`create-story: no story status named "${status}"`);
+      body.status = st.id;
+    }
+    const s = await post('/api/v1/userstories', body);
     console.log(`Created US #${s.ref} ${subject}\n${storyLink(s.ref)}`);
     if (epic) await linkToEpic(project, s, epic);
   },
