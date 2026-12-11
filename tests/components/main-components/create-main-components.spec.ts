@@ -292,7 +292,7 @@ demoAccountFileTest(qase([1291], 'Undo component'), async ({ mainPage }) => {
 
 demoAccountFileTest(
   qase([1530], 'Create multiple components from rectangle and ellipse'),
-  async ({ mainPage }) => {
+  async ({ mainPage, layersTab, canvas }) => {
     await demoAccountFileTest.step(
       'Create multiple components from rectangle and ellipse',
       async () => {
@@ -317,6 +317,10 @@ demoAccountFileTest(
         });
         await layersPanelPage.isMainComponentOnLayersTabVisibleWithName('Rectangle');
         await layersPanelPage.isMainComponentOnLayersTabVisibleWithName('Ellipse');
+        await layersTab.checkSelectedLayersCount(1);
+        await layersTab.checkLayerWithNameIsSelected('Ellipse');
+        await canvas.checkMainComponentTitleIsVisible('Rectangle');
+        await canvas.checkMainComponentTitleIsVisible('Ellipse');
         await assetsPanelPage.clickAssetsTab();
         await assetsPanelPage.expandComponentsBlockOnAssetsTab();
         await assetsPanelPage.isComponentVisibleInAssetsTab('Ellipse');

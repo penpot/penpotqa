@@ -10,7 +10,6 @@ export class PagesPanelPage extends MainPage {
   readonly separatorPagesList: Locator;
   readonly firstPageListItem: Locator;
   readonly secondPageListItem: Locator;
-  readonly getPageListItemByName: (name: string, index?: number | null) => Locator;
   readonly selectedPage: Locator;
   readonly selectedPageItems: Locator;
   readonly pageNameInput: Locator;
@@ -34,13 +33,6 @@ export class PagesPanelPage extends MainPage {
     this.pagesList = this.pagesBlock.getByTestId('page-name');
     this.separatorPagesList = this.pagesBlock.getByTestId('page-separator');
     this.firstPageListItem = this.pagesList.filter({ hasText: /^Page 1$/ });
-    this.getPageListItemByName = (name, index = null) => {
-      if (index !== null) {
-        return this.pagesList.nth(index);
-      }
-      const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      return this.pagesList.filter({ hasText: new RegExp(`^${escapedName}$`) });
-    };
     this.secondPageListItem = this.pagesList.filter({ hasText: /^Page 2$/ });
     this.selectedPage = page.locator('.main_ui_workspace_sidebar_sitemap__selected');
     this.selectedPageItems = this.pagesBlock
@@ -77,6 +69,16 @@ export class PagesPanelPage extends MainPage {
     await this.addPageButton.click();
   }
 
+  /**
+   * Returns the row of the pages list whose name is exactly `name`.
+   * @param name Page name.
+   * @returns The page's row.
+   */
+  getPageListItemByName(name: string): Locator {
+    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return this.pagesList.filter({ hasText: new RegExp(`^${escapedName}$`) });
+  }
+
   async isPageNameSelected(name: string, selected = true) {
     selected
       ? await expect(this.selectedPage.getByTitle(name)).toBeVisible()
@@ -89,9 +91,17 @@ export class PagesPanelPage extends MainPage {
       : await expect(this.firstPageListItem).not.toBeVisible();
   }
 
+  /**
+   * Checks the first row of the pages list shows exactly this name.
+   * @param name Page name.
+   * @param displayed Whether the first row should show it (default true); false
+   * checks that no row shows it.
+   */
   async isFirstPageNameDisplayed(name: string, displayed = true) {
     displayed
-      ? await expect(this.getPageListItemByName(name, 0)).toBeVisible()
+      ? await expect(this.pagesList.nth(0), `First page is "${name}"`).toHaveText(
+          name,
+        )
       : await expect(this.getPageListItemByName(name)).not.toBeVisible();
   }
 
@@ -101,9 +111,17 @@ export class PagesPanelPage extends MainPage {
       : await expect(this.secondPageListItem).not.toBeVisible();
   }
 
+  /**
+   * Checks the second row of the pages list shows exactly this name.
+   * @param name Page name.
+   * @param displayed Whether the second row should show it (default true); false
+   * checks that no row shows it.
+   */
   async isSecondPageNameDisplayed(name: string, displayed = true) {
     displayed
-      ? await expect(this.getPageListItemByName(name, 1)).toBeVisible()
+      ? await expect(this.pagesList.nth(1), `Second page is "${name}"`).toHaveText(
+          name,
+        )
       : await expect(this.getPageListItemByName(name)).not.toBeVisible();
   }
 

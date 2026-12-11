@@ -756,38 +756,61 @@ export class TokensComponent {
         ).not.toBeVisible();
   }
 
+  /**
+   * Returns the button that expands or collapses a token group.
+   * @param group Group whose button is returned.
+   * @returns The group's button.
+   */
+  private getTokenGroupButton(group: TokenGroupData): Locator {
+    return this.tokenSideBar.getByRole('button', { name: group.name, exact: true });
+  }
+
+  /**
+   * Returns the container of a token group's children, the one its button controls.
+   * @param group Group whose children are returned.
+   * @returns The container that holds the group's pills and subgroups.
+   */
+  private async getTokenGroupChildren(group: TokenGroupData): Promise<Locator> {
+    const groupButton = this.getTokenGroupButton(group);
+    await expect(
+      groupButton,
+      `Group "${group.name}" controls a children container`,
+    ).toHaveAttribute('aria-controls', /.+/);
+    const childrenContainerId = await groupButton.getAttribute('aria-controls');
+    return this.tokenSideBar.locator(`[id="${childrenContainerId}"]`);
+  }
+
+  /**
+   * Checks whether a token pill is shown inside a group.
+   * @param group Group that should hold the pill.
+   * @param tokenName Full token name, e.g. 'primary.small'.
+   * @param visible Whether the pill should be shown (default true).
+   */
   async isTokenVisibleInGroup(
     group: TokenGroupData,
     tokenName: string,
     visible = true,
   ) {
-    const groupButton = this.page.getByRole('button', {
-      name: group.name,
-      exact: true,
+    const token = (await this.getTokenGroupChildren(group)).getByRole('button', {
+      name: tokenName,
     });
-    await expect(groupButton).toHaveAttribute('aria-controls', /.+/);
-    const childrenContainerId = await groupButton.getAttribute('aria-controls');
-    const token = this.page
-      .locator(`[id="${childrenContainerId}"]`)
-      .getByRole('button', { name: tokenName });
     visible
       ? await expect(token).toBeVisible()
       : await expect(token).not.toBeVisible();
   }
 
+  /**
+   * Checks whether a pill inside a group shows a token name's last segment.
+   * @param group Group that should hold the pill.
+   * @param segment Last segment of the token name, e.g. 'small'.
+   * @param visible Whether the segment should be shown (default true).
+   */
   async isLastSegmentVisibleInGroup(
     group: TokenGroupData,
     segment: string,
     visible = true,
   ) {
-    const groupButton = this.page.getByRole('button', {
-      name: group.name,
-      exact: true,
-    });
-    await expect(groupButton).toHaveAttribute('aria-controls', /.+/);
-    const childrenContainerId = await groupButton.getAttribute('aria-controls');
-    const lastSegment = this.page
-      .locator(`[id="${childrenContainerId}"]`)
+    const lastSegment = (await this.getTokenGroupChildren(group))
       .locator('span[class*="last-name-wrapper"]')
       .filter({ hasText: segment });
     visible
@@ -802,16 +825,51 @@ export class TokensComponent {
     ).toHaveCount(count);
   }
 
-  async clickOnTokenGroup(group: TokenGroupData) {
-    await this.page.getByRole('button', { name: group.name, exact: true }).click();
+  /**
+   * Checks the token count shown next to a token type's section title.
+   * @param tokenClass Token type, e.g. TokenClass.BorderRadius.
+   * @param count Expected number of tokens.
+   */
+  async checkTokenSectionHasCount(tokenClass: TokenClass, count: number) {
+    await expect(
+      this.getTokenSection(tokenClass).getByRole('button', {
+        name: `${tokenClass} ${count}`,
+        exact: true,
+      }),
+      `"${tokenClass}" section shows ${count} tokens`,
+    ).toBeVisible();
   }
 
+  /**
+   * Checks the token pills of a group, in display order.
+   * @param group Group whose pills are checked.
+   * @param segments Last segment of each token name in the expected order, e.g.
+   * ['big', 'small'] for primary.big and primary.small.
+   */
+  async checkTokenOrderInGroup(group: TokenGroupData, segments: string[]) {
+    await expect(
+      (await this.getTokenGroupChildren(group)).locator(
+        'span[class*="last-name-wrapper"]',
+      ),
+      `Group "${group.name}" lists ${segments.join(', ')} in that order`,
+    ).toHaveText(segments);
+  }
+
+  /**
+   * Clicks a token group's button, which expands or collapses it.
+   * @param group Group to click.
+   */
+  async clickOnTokenGroup(group: TokenGroupData) {
+    await this.getTokenGroupButton(group).click();
+  }
+
+  /**
+   * Checks whether a token group is expanded.
+   * @param group Group to check.
+   * @param expanded Whether it should be expanded (default true).
+   */
   async isTokenGroupExpanded(group: TokenGroupData, expanded = true) {
-    const groupButton = this.page.getByRole('button', {
-      name: group.name,
-      exact: true,
-    });
-    await expect(groupButton).toHaveAttribute(
+    await expect(this.getTokenGroupButton(group)).toHaveAttribute(
       'aria-expanded',
       expanded ? 'true' : 'false',
     );

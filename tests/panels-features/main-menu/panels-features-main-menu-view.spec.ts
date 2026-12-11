@@ -77,26 +77,51 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([827], 'Select all via main menu and shortcut CTRL A'),
-  async ({ mainPage }) => {
-    await mainPage.createDefaultRectangleByCoordinates(250, 350);
-    await mainPage.createDefaultEllipseByCoordinates(100, 600);
-    await mainPage.clickViewportTwice();
-    await expect(mainPage.viewport).toHaveScreenshot('layers-all-unselected.png', {
-      mask: mainPage.maskViewport(),
+  async ({ mainPage, layersTab }) => {
+    await demoAccountFileTest.step(
+      'Create a rectangle and an ellipse and verify nothing is selected',
+      async () => {
+        await mainPage.createDefaultRectangleByCoordinates(250, 350);
+        await mainPage.createDefaultEllipseByCoordinates(100, 600);
+        await mainPage.clickViewportTwice();
+        await layersTab.checkSelectedLayersCount(0);
+        await expect(mainPage.viewport).toHaveScreenshot(
+          'layers-all-unselected.png',
+          { mask: mainPage.maskViewport() },
+        );
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Select all via the main menu and verify both shapes are selected',
+      async () => {
+        await mainPage.clickMainMenuButton();
+        await mainPage.clickEditMainMenuItem();
+        await mainPage.clickSelectAllMainMenuSubItem();
+        await layersTab.checkSelectedLayersCount(2);
+        await expect(mainPage.viewport).toHaveScreenshot('layers-all-selected.png', {
+          mask: mainPage.maskViewport(),
+        });
+      },
+    );
+
+    await demoAccountFileTest.step('Unselect all and verify', async () => {
+      await mainPage.clickViewportTwice();
+      await layersTab.checkSelectedLayersCount(0);
+      await expect(mainPage.viewport).toHaveScreenshot('layers-all-unselected.png', {
+        mask: mainPage.maskViewport(),
+      });
     });
-    await mainPage.clickMainMenuButton();
-    await mainPage.clickEditMainMenuItem();
-    await mainPage.clickSelectAllMainMenuSubItem();
-    await expect(mainPage.viewport).toHaveScreenshot('layers-all-selected.png', {
-      mask: mainPage.maskViewport(),
-    });
-    await mainPage.clickViewportTwice();
-    await expect(mainPage.viewport).toHaveScreenshot('layers-all-unselected.png', {
-      mask: mainPage.maskViewport(),
-    });
-    await mainPage.pressSelectAllShortcut();
-    await expect(mainPage.viewport).toHaveScreenshot('layers-all-selected.png', {
-      mask: mainPage.maskViewport(),
-    });
+
+    await demoAccountFileTest.step(
+      'Select all via Ctrl+A and verify both shapes are selected',
+      async () => {
+        await mainPage.pressSelectAllShortcut();
+        await layersTab.checkSelectedLayersCount(2);
+        await expect(mainPage.viewport).toHaveScreenshot('layers-all-selected.png', {
+          mask: mainPage.maskViewport(),
+        });
+      },
+    );
   },
 );

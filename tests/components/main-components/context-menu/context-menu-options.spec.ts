@@ -219,7 +219,7 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([1453], 'Rename component with valid name'),
-  async ({ mainPage }) => {
+  async ({ mainPage, layersTab, canvas }) => {
     const newName = 'Renamed ellipse name';
 
     await demoAccountFileTest.step(
@@ -240,9 +240,11 @@ demoAccountFileTest(
           },
         );
         await layersPanelPage.isLayerNameDisplayed(newName);
-        await expect(layersPanelPage.layersSidebar).toHaveScreenshot(
-          'component-new-name-layer.png',
-        );
+        await layersTab.checkMainComponentCount(1);
+        await layersTab.checkLayerOrder([newName]);
+        await layersTab.checkLayerWithNameIsSelected(newName);
+        await canvas.checkMainComponentTitleIsVisible(newName);
+        await canvas.checkSelectionSizeBadgeHasText('100 x 100');
       },
     );
   },

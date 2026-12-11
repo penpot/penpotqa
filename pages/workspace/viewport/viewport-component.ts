@@ -17,20 +17,53 @@ export class ViewportComponent extends BaseComponent {
   }
 
   /**
+   * Returns the title drawn above a board or main component on the canvas. Titles
+   * are SVG groups with no role or test id:
+   * `<g class="frame-title"><svg><use href="#icon-…"/></svg>…<div>Name</div></g>`.
+   * @param name Name exactly as shown in the title.
+   * @returns The title's SVG group.
+   */
+  private getFrameTitle(name: string): Locator {
+    return this.root
+      .locator('g.frame-title')
+      .filter({ has: this.page.getByText(name, { exact: true }) });
+  }
+
+  /**
    * Checks whether the thumbnail icon is shown before a board's title on the canvas.
    * @param name Board name exactly as shown in its title.
    * @param visible Whether the icon should be shown (default true).
    */
   async checkBoardThumbnailIconIsVisible(name: string, visible = true) {
-    // Board titles are SVG groups with no role or test id:
-    // <g class="frame-title"><svg><use href="#icon-boards-thumbnail"/></svg>…<div>Board</div></g>
-    const icon = this.root
-      .locator('g.frame-title')
-      .filter({ has: this.page.getByText(name, { exact: true }) })
-      .locator('use[href="#icon-boards-thumbnail"]');
+    const icon = this.getFrameTitle(name).locator(
+      'use[href="#icon-boards-thumbnail"]',
+    );
     visible
       ? await expect(icon, `Board "${name}" shows the thumbnail icon`).toBeVisible()
       : await expect(icon, `Board "${name}" has no thumbnail icon`).toHaveCount(0);
+  }
+
+  /**
+   * Checks a main component's title is shown on the canvas, with the component icon.
+   * @param name Component name exactly as in its title.
+   */
+  async checkMainComponentTitleIsVisible(name: string) {
+    await expect(
+      this.getFrameTitle(name).locator('use[href="#icon-component"]'),
+      `Canvas shows the main component title "${name}"`,
+    ).toBeVisible();
+  }
+
+  /**
+   * Checks the size badge under the selection. The badge is an SVG group with no
+   * role or test id, so it is found by its class `selection-size-badge`.
+   * @param size Size as shown, e.g. '100 x 100'.
+   */
+  async checkSelectionSizeBadgeHasText(size: string) {
+    await expect(
+      this.root.locator('g.selection-size-badge'),
+      `Selection size badge shows ${size}`,
+    ).toHaveText(size);
   }
 
   /**

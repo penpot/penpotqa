@@ -179,6 +179,19 @@ export class CommentsPanelPage extends BasePage {
     await this.clickPostCommentButton();
   }
 
+  /**
+   * Closes the open thread pop-up in view mode by clicking the empty viewer area
+   * near its bottom-left corner, away from the board; a click on the board itself leaves it open. The viewer
+   * section has no role or test id, so it is found by its `data-viewer-section`
+   * attribute.
+   */
+  async closeThreadPopUpByClickingOutsideBoard() {
+    const viewer = this.page.locator('[data-viewer-section]');
+    const box = await viewer.boundingBox();
+    if (!box) throw new Error('Viewer section is not shown');
+    await viewer.click({ position: { x: 20, y: box.height - 20 } });
+  }
+
   /** Replaces the text of the comment being edited and saves it. */
   async editComment(text: string) {
     await this.commentInput.first().clear();
@@ -361,16 +374,33 @@ export class CommentsPanelPage extends BasePage {
         ).toBeHidden();
   }
 
-  /** Checks the thread number in the pop-up ("Comment #N") and the panel ("#N - Page"). */
+  /**
+   * Checks the thread number in the pop-up ("Comment #N") and the panel ("#N - Page").
+   * @param number Thread number.
+   * @param pageName Page shown next to the number in the panel (default 'Page 1').
+   */
   async hasCommentThreadNumber(number: number, pageName = 'Page 1') {
-    await expect(
-      this.commentThreadPopUpHeader,
-      `Pop-up header is "Comment #${number}"`,
-    ).toHaveText(`Comment #${number}`);
+    await this.checkPopUpHeaderHasThreadNumber(number);
     await expect(
       this.commentsPanelLocationText.first(),
       `Panel shows "#${number} - ${pageName}"`,
     ).toHaveText(`#${number} - ${pageName}`);
+  }
+
+  /**
+   * Checks the open pop-up's header shows the thread number, e.g. "Comment #1".
+   * @param number Thread number.
+   */
+  async checkPopUpHeaderHasThreadNumber(number: number) {
+    await expect(
+      this.commentThreadPopUpHeader,
+      `Pop-up header is "Comment #${number}"`,
+    ).toHaveText(`Comment #${number}`);
+  }
+
+  /** Checks the open pop-up shows the reply box under the comments. */
+  async checkReplyInputIsVisible() {
+    await expect(this.commentInput, 'Pop-up shows the reply box').toBeVisible();
   }
 
   /** Checks every comment of the open thread, in order (original first, then replies). */
@@ -431,8 +461,16 @@ export class CommentsPanelPage extends BasePage {
     ).toHaveClass(/avatar-solved/);
   }
 
+  /**
+   * Checks the number of comment threads (bubbles) on the canvas. It counts threads,
+   * not the comments inside them.
+   * @param count Expected number of threads.
+   */
   async checkCommentCount(count: number) {
-    await expect(this.commentThreadIcon).toHaveCount(count);
+    await expect(
+      this.commentThreadIcon,
+      `${count} comment threads shown`,
+    ).toHaveCount(count);
   }
 
   async checkCommentCountInList(count: number) {

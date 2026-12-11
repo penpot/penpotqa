@@ -4,6 +4,7 @@ const {
   ExportSectionComponent,
   getExportSectionRoot,
 } = require('../components/export-section-component');
+const { InspectTabComponent } = require('./right-sidebar/inspect-tab-component');
 
 exports.ViewModePage = class ViewModePage extends BasePage {
   /**
@@ -22,6 +23,7 @@ exports.ViewModePage = class ViewModePage extends BasePage {
       page,
       getExportSectionRoot(this.rightSidebar),
     );
+    this.inspectTab = new InspectTabComponent(page, this.rightSidebar);
     this.fullScreenButton = page.getByRole('button', {
       name: 'Full Screen',
       exact: true,

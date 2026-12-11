@@ -68,6 +68,18 @@ export class InteractionsSectionComponent extends BaseComponent {
     ).toHaveText(animation);
   }
 
+  /**
+   * Checks the destination shown in an interaction's summary.
+   * @param index Position of the interaction in the list, from 0.
+   * @param destination Board name, or '(not set)' when it has none.
+   */
+  async checkInteractionHasDestination(index: number, destination: string) {
+    await expect(
+      this.interactionItems.nth(index),
+      `Interaction ${index + 1} navigates to ${destination}`,
+    ).toContainText(`Navigate to: ${destination}`);
+  }
+
   async checkInteractionCount(count: number) {
     await expect(
       this.interactionItems,
