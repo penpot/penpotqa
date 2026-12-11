@@ -179,6 +179,19 @@ export class CommentsPanelPage extends BasePage {
     await this.clickPostCommentButton();
   }
 
+  /**
+   * Closes the open thread pop-up in view mode by clicking the empty viewer area
+   * near its bottom-left corner, away from the board; a click on the board itself leaves it open. The viewer
+   * section has no role or test id, so it is found by its `data-viewer-section`
+   * attribute.
+   */
+  async closeThreadPopUpByClickingOutsideBoard() {
+    const viewer = this.page.locator('[data-viewer-section]');
+    const box = await viewer.boundingBox();
+    if (!box) throw new Error('Viewer section is not shown');
+    await viewer.click({ position: { x: 20, y: box.height - 20 } });
+  }
+
   /** Replaces the text of the comment being edited and saves it. */
   async editComment(text: string) {
     await this.commentInput.first().clear();
@@ -448,8 +461,16 @@ export class CommentsPanelPage extends BasePage {
     ).toHaveClass(/avatar-solved/);
   }
 
+  /**
+   * Checks the number of comment threads (bubbles) on the canvas. It counts threads,
+   * not the comments inside them.
+   * @param count Expected number of threads.
+   */
   async checkCommentCount(count: number) {
-    await expect(this.commentThreadIcon).toHaveCount(count);
+    await expect(
+      this.commentThreadIcon,
+      `${count} comment threads shown`,
+    ).toHaveCount(count);
   }
 
   async checkCommentCountInList(count: number) {

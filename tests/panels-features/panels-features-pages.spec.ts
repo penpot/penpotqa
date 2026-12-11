@@ -112,10 +112,11 @@ demoAccountFileTest(
     );
 
     await demoAccountFileTest.step('Verify pages list is collapsed', async () => {
-      await workspacePage.leftSidebar.pages.checkPagesListIsExpanded(false);
-      await workspacePage.leftSidebar.pages.checkAddPageButtonIsVisible();
-      await pagesPanelPage.isFirstPageAddedToAssetsPanel(false);
-      await pagesPanelPage.isSecondPageAddedToAssetsPanel(false);
+      const { pages } = workspacePage.leftSidebar;
+      await pages.checkPagesListIsExpanded(false);
+      await pages.checkAddPageButtonIsVisible();
+      await pages.checkPageIsVisible('Page 1', false);
+      await pages.checkPageIsVisible('Page 2', false);
     });
 
     await demoAccountFileTest.step(

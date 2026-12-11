@@ -7,6 +7,7 @@ import { PagesPanelComponent } from '@pages/workspace/left-sidebar/pages-panel-c
 
 export class LeftSidebarComponent extends BaseComponent {
   readonly mainMenu: MainMenuComponent;
+  /** Pages block, found by its CSS class because it has no role or test id. */
   readonly pages: PagesPanelComponent;
   readonly layersTab: LayersPanelComponent;
   readonly assetsTab: AssetsPanelComponent;

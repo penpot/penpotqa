@@ -53,9 +53,9 @@ demoAccountFileTest(qase([701], 'Create comment'), async ({ mainPage }) => {
   );
 
   await demoAccountFileTest.step(
-    'Close comment popup with Escape and verify thread icon',
+    'Click outside the board and verify the popup closes',
     async () => {
-      await commentsPanelPage.clickOnESC();
+      await commentsPanelPage.closeThreadPopUpByClickingOutsideBoard();
       await commentsPanelPage.isCommentThreadIconVisible();
       await commentsPanelPage.isCommentThreadPopUpVisible(false);
       await commentsPanelPage.checkCommentCount(1);

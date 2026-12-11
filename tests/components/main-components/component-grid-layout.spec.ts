@@ -106,7 +106,7 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(
     qase([1731], 'Undo component editing and deleting'),
-    async ({ mainPage }) => {
+    async ({ mainPage, layersTab }) => {
       await demoAccountFileTest.step(
         'Create component and change fill color and verify component with blue fill color',
         async () => {
@@ -132,6 +132,7 @@ demoAccountFileTest.describe(() => {
         async () => {
           await mainPage.clickViewportOnce();
           await mainPage.clickShortcutCtrlZ();
+          await layersTab.checkLayerWithNameIsSelected('Board');
           await designPanelPage.isFillHexCodeSet('#FFFFFF');
           await expect(mainPage.viewport).toHaveScreenshot(
             'board-component-undo-color.png',
@@ -150,6 +151,7 @@ demoAccountFileTest.describe(() => {
           await mainPage.clickShortcutCtrlZ();
           await mainPage.waitForChangeIsSaved();
           await layersPanelPage.isMainComponentOnLayersTabVisibleWithName('Board');
+          await layersTab.checkLayerWithNameIsSelected('Board');
           await designPanelPage.isFillHexCodeSet('#FFFFFF');
           await expect(mainPage.viewport).toHaveScreenshot(
             'board-component-restored.png',
