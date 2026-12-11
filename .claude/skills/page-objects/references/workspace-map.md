@@ -5,11 +5,13 @@
 `WorkspacePage` composes one component per UI region; each region exposes its
 panels and sections.
 
+`(target)` = planned, not built yet · `(name)` = property name, e.g. `layersTab.search`
+
 ```
 WorkspacePage
 ├── leftSidebar      LeftSidebarComponent
 │   ├── mainMenu     main menu, file name
-│   ├── pages        pages panel (target)
+│   ├── pages        pages panel
 │   ├── layersTab    layers tree, layer search (search)
 │   ├── assetsTab    colors, typographies, components groups
 │   └── tokens       sets, themes, tools, token types (target)
