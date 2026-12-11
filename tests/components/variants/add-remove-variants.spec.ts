@@ -141,8 +141,7 @@ demoAccountFileTest(
     await designPanelPage.clickOnFlexElementFixHeightBtn();
     await designPanelPage.changeHeightAndWidthForLayer('500', '500');
     await mainPage.waitForChangeIsSaved();
-    await designTab.measures.checkSizeWidth('500');
-    await designTab.measures.checkSizeHeight('500');
+    await designTab.measures.checkSize({ width: '500', height: '500' });
     await mainPage.waitForChangeIsSaved();
     await expect(mainPage.viewport).toHaveScreenshot('variants-500x500.png', {
       mask: mainPage.maskViewport(),

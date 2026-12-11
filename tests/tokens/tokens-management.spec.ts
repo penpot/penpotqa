@@ -44,8 +44,10 @@ demoAccountFileTest(
       `Apply "${sizingToken.name}" token and verify SizeAll menu is selected`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(sizingToken.name);
-        await designTab.measures.checkSizeWidth(sizingToken.value);
-        await designTab.measures.checkSizeHeight(sizingToken.value);
+        await designTab.measures.checkSize({
+          width: sizingToken.value,
+          height: sizingToken.value,
+        });
         await tokensPage.tokensComp.isTokenAppliedWithName(sizingToken.name);
         await tokensPage.tokensComp.isTokenAppliedWithName(
           dimensionToken.name,
@@ -63,8 +65,10 @@ demoAccountFileTest(
       `Apply "${dimensionToken.name}" token and verify all Sizing submenu items are selected`,
       async () => {
         await tokensPage.tokensComp.clickOnTokenWithName(dimensionToken.name);
-        await designTab.measures.checkSizeWidth(dimensionToken.value);
-        await designTab.measures.checkSizeHeight(dimensionToken.value);
+        await designTab.measures.checkSize({
+          width: dimensionToken.value,
+          height: dimensionToken.value,
+        });
         await tokensPage.tokensComp.isTokenAppliedWithName(dimensionToken.name);
         await tokensPage.tokensComp.isTokenAppliedWithName(sizingToken.name, false);
         await tokensPage.tokensComp.isAllSubMenuItemWithSectionNameSelected(
@@ -82,8 +86,10 @@ demoAccountFileTest(
         await tokensPage.tokensComp.selectMenuItem(sizingToken.name, 'Height');
         await tokensPage.tokensComp.isTokenAppliedWithName(dimensionToken.name);
         await tokensPage.tokensComp.isTokenAppliedWithName(sizingToken.name);
-        await designTab.measures.checkSizeWidth(dimensionToken.value);
-        await designTab.measures.checkSizeHeight(sizingToken.value);
+        await designTab.measures.checkSize({
+          width: dimensionToken.value,
+          height: sizingToken.value,
+        });
         await tokensPage.tokensComp.isMenuItemWithNameSelected(
           sizingToken.name,
           'Height',

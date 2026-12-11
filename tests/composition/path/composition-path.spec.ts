@@ -87,8 +87,10 @@ pathTest(
     await pathTest.step('Check the selection of the new path', async () => {
       await layersTab.selectLayer('Path');
       await mainPage.waitForResizeHandlerVisible();
-      await workspacePage.rightSidebar.designTab.measures.checkSizeWidth('700');
-      await workspacePage.rightSidebar.designTab.measures.checkSizeHeight('500');
+      await workspacePage.rightSidebar.designTab.measures.checkSize({
+        width: '700',
+        height: '500',
+      });
       await expect(mainPage.viewport).toHaveScreenshot('path-closed.png', {
         mask: mainPage.maskViewport(),
       });

@@ -31,8 +31,7 @@ demoAccountFileTest(
         await mainPage.isCreatedLayerVisible();
         await layersTab.checkLayerRowIsVisible('Path');
         await mainPage.clickOnDesignTab();
-        await designTab.measures.checkSizeWidth('0.01');
-        await designTab.measures.checkSizeHeight('200');
+        await designTab.measures.checkSize({ width: '0.01', height: '200' });
         await designTab.stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.Triangle);
         await expect(mainPage.viewport).toHaveScreenshot('arrow-line.png', {
           mask: mainPage.maskViewport(),
@@ -69,8 +68,7 @@ demoAccountFileTest(
         await layersPanelPage.isVisibleLayersCount(1);
         await layersTab.checkLayerRowIsVisible('Path');
         await mainPage.clickOnDesignTab();
-        await designTab.measures.checkSizeWidth('100');
-        await designTab.measures.checkSizeHeight('0.01');
+        await designTab.measures.checkSize({ width: '100', height: '0.01' });
         await designPanelPage.checkStrokeWidth('1');
         await designTab.stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.Triangle);
       },

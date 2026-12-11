@@ -5,6 +5,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** A position in the X axis / Y axis fields (relative to the parent board, if any). */
 export type LayerPosition = { x: number; y: number };
 
+/** A size in the Width / Height fields, in px or as token names. */
+export type LayerSize = { width: string; height: string };
+
 /**
  * Measures section of the Design tab (size, position, rotation, radius).
  * Most of its locators and methods still live in DesignPanelPage and move here progressively.
@@ -45,6 +48,15 @@ export class MeasuresSectionComponent extends BaseComponent {
    */
   async checkSizeHeight(value: string) {
     await this.heightField.checkValue(value);
+  }
+
+  /**
+   * Checks the values of the Width and Height fields (or their applied tokens).
+   * @param size Expected width and height in px, or the token names, e.g. { width: '100', height: '50' }.
+   */
+  async checkSize({ width, height }: LayerSize) {
+    await this.checkSizeWidth(width);
+    await this.checkSizeHeight(height);
   }
 
   /**
