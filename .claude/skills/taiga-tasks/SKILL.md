@@ -116,10 +116,18 @@ script adds it.
 { "subject": "...", "description": "...", "tags": ["qa"] }
 ```
 
-`create-story` (`epic` is an optional epic ref):
+`create-story` (`epic` is an optional epic ref; `assignee` and `status` are
+optional and checked before anything is created):
 
 ```json
-{ "subject": "...", "description": "...", "tags": ["qa"], "epic": 118 }
+{
+  "subject": "...",
+  "description": "...",
+  "tags": ["qa"],
+  "epic": 118,
+  "assignee": "username",
+  "status": "In progress"
+}
 ```
 
 `create-tasks` (`story` is the story ref; only `subject` is required per task):
