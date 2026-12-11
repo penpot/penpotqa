@@ -27,7 +27,6 @@ const GH_PROJECT_NUMBER = 8;
 const PROJECT_URL = `https://github.com/orgs/${GH_ORG}/projects/${GH_PROJECT_NUMBER}`;
 const READY_STATUS = 'ready for qa';
 const TYPES = ['feature', 'enhancement'];
-const EXCLUDED_LABEL = 'no qa';
 const MAX_ATTEMPTS = 4;
 const PAGE_SIZE = 50;
 
@@ -131,7 +130,6 @@ query($org: String!, $number: Int!, $pageSize: Int!, $cursor: String) {
               repository { nameWithOwner isPrivate }
               issueType { name }
               milestone { title }
-              labels(first: 30) { nodes { name } }
             }
           }
         }
@@ -176,11 +174,9 @@ async function fetchReadyIssues(milestone: string): Promise<ReadyIssue[]> {
       if (issue.repository.isPrivate !== false) continue;
       const status = node.fieldValueByName?.name ?? '';
       const type = issue.issueType?.name ?? '';
-      const labels: string[] = issue.labels.nodes.map((l: any) => l.name);
       if (status.trim().toLowerCase() !== READY_STATUS) continue;
       if (!TYPES.includes(type.toLowerCase())) continue;
       if (issue.milestone?.title !== milestone) continue;
-      if (labels.some((l) => l.trim().toLowerCase() === EXCLUDED_LABEL)) continue;
       ready.push({
         number: issue.number,
         repo: issue.repository.nameWithOwner,

@@ -126,7 +126,6 @@ Daily Mattermost digest for the pirate: what's ready to review for the next rele
 2. Reads every item of the penpot Project #8 and keeps the issues that:
    - have Status **Ready for QA**,
    - are of type **Feature** or **Enhancement**,
-   - don't have the **no qa** label,
    - are on that milestone.
 3. Posts the full list to the Autotests Reports channel. Items that weren't in the last posted list are marked :new:.
 4. Saves the list to `s3://kaleidos-qa-reports/ready-for-qa/state.json` for the next run.

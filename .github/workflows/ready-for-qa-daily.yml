@@ -1,10 +1,10 @@
 # .github/workflows/ready-for-qa-daily.yml
 #
 # Daily digest for the pirate: Feature and Enhancement issues of the penpot
-# Project #8 with Status "Ready for QA", without the "no qa" label and on the
-# milestone in the READY_FOR_QA_MILESTONE repo variable (update it when a
-# release ships). Posts the list to Mattermost and marks the items that are
-# new since the last posted run.
+# Project #8 with Status "Ready for QA" on the milestone in the
+# READY_FOR_QA_MILESTONE repo variable (update it when a release ships). Posts
+# the list to Mattermost and marks the items that are new since the last
+# posted run.
 #
 # Runs on weekdays at 07:00 UTC. Can also be launched manually from the
 # Actions tab ("Ready for QA issues daily digest" -> Run workflow), with a
