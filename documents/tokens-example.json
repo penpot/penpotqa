@@ -455,14 +455,12 @@
     ],
     "activeThemes": ["Global/Brand", "Alias/Dark Mode"],
     "activeSets": [
-      "alias/color-dark",
-      "alias/border",
-      "alias/dimension",
       "global/color",
       "global/dimension",
       "global/Opacity",
-      "global/font",
-      "alias/font-screen-lg"
+      "alias/border",
+      "alias/dimension",
+      "alias/color-dark"
     ]
   },
   "components/section-message": {
