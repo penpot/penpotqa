@@ -1,6 +1,6 @@
 # Workflows
 
-GitHub Actions used in this repo. Detailed docs are filled in as we need them — for now **Report triage** and **OpenCode Agent** are documented below.
+GitHub Actions used in this repo. Detailed docs are filled in as we need them — for now **Report triage**, **Ready for QA issues daily digest** and **OpenCode Agent** are documented below.
 
 | Workflow                                       | File                               | Trigger                    | Docs                                                     |
 | ---------------------------------------------- | ---------------------------------- | -------------------------- | -------------------------------------------------------- |
@@ -11,6 +11,7 @@ GitHub Actions used in this repo. Detailed docs are filled in as we need them �
 | Manual Enterprise Plan Tests (PRE environment) | `playwright_enterprise_manual.yml` | Manual                     | _TBD_                                                    |
 | Manual Penpot Tests on any environment         | `playwright_any_env_manual.yml`    | Manual                     | [run-penpotqa README](../actions/run-penpotqa/README.md) |
 | GitHub dashboard                               | `github-dashboard.yml`             | ?                          | _TBD_                                                    |
+| Ready for QA issues daily digest               | `ready-for-qa-daily.yml`           | Scheduled + manual         | ⬇️ [see below](#ready-for-qa-issues-daily-digest)        |
 | OpenCode Agent                                 | `opencode-agent.yml`               | PR comment + manual        | ⬇️ [see below](#opencode-agent)                          |
 | CodeQL                                         | `github-code-scanning/codeql`      | Scheduled (GitHub-managed) | —                                                        |
 | Copilot code review                            | `copilot-pull-request-reviewer/*`  | On PR (GitHub-managed)     | —                                                        |
@@ -110,6 +111,45 @@ In `group_by: folder` mode, **screenshot/visual-diff failures** are bundled into
 - Resolved tasks in Taiga are auto-assigned to `qa.integrations.bot`.
 - If no completed scheduled daily run exists on `main`, the job fails early with a clear error.
 - `reset_state` deletes the old release story in Taiga itself (best-effort — if that call fails, e.g. the story was already gone, it logs and carries on rather than blocking the reset). You never need to delete it by hand first.
+
+---
+
+## Ready for QA issues daily digest
+
+Daily Mattermost digest for the pirate: what's ready to review for the next release.
+
+**File:** `ready-for-qa-daily.yml` · **Script:** `scripts/ready-for-qa/ready-for-qa.ts`
+
+### What it does
+
+1. Takes the milestone to review from the `READY_FOR_QA_MILESTONE` repo variable (**Settings → Secrets and variables → Actions → Variables**), e.g. `2.21.0`. **Update it when a release ships**; the run fails with a clear error if it's empty.
+2. Reads every item of the penpot Project #8 and keeps the issues that:
+   - have Status **Ready for QA**,
+   - are of type **Feature** or **Enhancement**,
+   - are on that milestone.
+3. Posts the full list to the Autotests Reports channel. Items that weren't in the last posted list are marked :new:.
+4. Saves the list to `s3://kaleidos-qa-reports/ready-for-qa/state.json` for the next run.
+
+### How to run it
+
+It runs on weekdays at 07:00 UTC. To run it by hand: **Actions → Ready for QA issues daily digest → Run workflow**.
+
+- `milestone`: use another milestone for this run only, e.g. `2.22.0`, instead of `READY_FOR_QA_MILESTONE`. A run with an override doesn't update the saved list, so the next daily run still compares against the last normal run.
+- `dry_run`: write the message to the job summary only; nothing is posted or saved.
+
+Locally:
+
+```bash
+GITHUB_TOKEN=$(gh auth token) npx tsx scripts/ready-for-qa/ready-for-qa.ts --dry-run --milestone 2.21.0
+```
+
+The token needs the `read:project` scope (`gh auth refresh -s read:project`).
+
+### Good to know
+
+- Requires the **PRE** environment (Mattermost webhook secret) and the `QA_GH_PROJECT_TOKEN` secret, a classic PAT with `read:project`, which the GitHub dashboard already uses.
+- Issue titles are escaped in the message, so Markdown or `@channel`/`@all` in a title can't format the post or ping the channel.
+- Each item shows since when it's Ready for QA: the last time its Status changed in the project, and how many days ago. New items come first, then the ones waiting longest.
 
 ---
 

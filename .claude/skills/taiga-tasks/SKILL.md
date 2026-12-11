@@ -49,8 +49,8 @@ node $S task <ref>           # a task, its story and description
 node $S create-epic <file>   # writes
 node $S create-story <file>  # writes
 node $S create-tasks <file>  # writes
-node $S update-task <file>   # writes: {ref, subject?, description?, tags?, status?, story?, comment?}
-node $S update-story <file>  # writes: {ref, subject?, description?, tags?, status?, comment?, epic?}
+node $S update-task <file>   # writes: {ref, subject?, description?, tags?, status?, story?, comment?, blocked?}
+node $S update-story <file>  # writes: {ref, subject?, description?, tags?, status?, comment?, epic?, blocked?}
 ```
 
 Input files for the create commands go in the session scratchpad, not in the
@@ -86,8 +86,8 @@ new task's description.
 
 Show one table, nothing written yet:
 
-| #   | Story | Subject | Tags | Assignee | Status |
-| --- | ----- | ------- | ---- | -------- | ------ |
+| #   | Story | Subject | Tags | Assignee | Status | Blocked |
+| --- | ----- | ------- | ---- | -------- | ------ | ------- |
 
 and each task's description below it. Conventions:
 
@@ -101,6 +101,9 @@ and each task's description below it. Conventions:
 - **Assignee, status**: only values `check` returned. Leave them out if the
   user didn't ask; Taiga uses the project defaults (status "New",
   unassigned).
+- **Blocked**: Taiga's blocked flag, only when the user asks for it (e.g.
+  "until the change is on PRE"). Give the reason as `"blocked": "<note>"`;
+  `"blocked": false` in `update-task` or `update-story` unblocks.
 
 Ask for an explicit yes on the whole list. If the user changes something,
 show the changed preview again.
@@ -116,10 +119,18 @@ script adds it.
 { "subject": "...", "description": "...", "tags": ["qa"] }
 ```
 
-`create-story` (`epic` is an optional epic ref):
+`create-story` (`epic` is an optional epic ref; `assignee` and `status` are
+optional and checked before anything is created):
 
 ```json
-{ "subject": "...", "description": "...", "tags": ["qa"], "epic": 118 }
+{
+  "subject": "...",
+  "description": "...",
+  "tags": ["qa"],
+  "epic": 118,
+  "assignee": "username",
+  "status": "In progress"
+}
 ```
 
 `create-tasks` (`story` is the story ref; only `subject` is required per task):
@@ -133,7 +144,8 @@ script adds it.
       "description": "...",
       "tags": ["qa"],
       "assignee": "username",
-      "status": "New"
+      "status": "New",
+      "blocked": "Until the 2.21 changes are on PRE"
     }
   ]
 }
