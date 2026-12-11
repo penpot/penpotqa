@@ -68,7 +68,7 @@ const PASTED_WORD_STYLES: TextRangeStyle[] = FORMATTED_WORDS.map(
 let layersPanelPage: LayersPanelPage;
 
 demoAccountFileTest.use({
-  penpotFile: 'documents/text-pasting.penpot',
+  penpotFile: 'documents/shapes/text-pasting.penpot',
   teamFonts: [{ path: `fonts/${CUSTOM_FONT}.otf`, family: CUSTOM_FONT }],
 });
 

@@ -23,7 +23,9 @@ demoAccountApiFixture.beforeEach(async ({ page }) => {
 
 demoAccountApiFixture(qase(71, 'Import file to Drafts .penpot'), async () => {
   await dashboardPage.openSidebarItem('Drafts');
-  await dashboardPage.importFileFromProjectPage('documents/QA test file v1.penpot');
+  await dashboardPage.importFileFromProjectPage(
+    'documents/imports/QA test file v1.penpot',
+  );
   await dashboardPage.isFilePresentWithName('QA test file v1');
 });
 
@@ -41,7 +43,7 @@ demoAccountApiFixture(
     await dashboardPage.clickAddProjectButton();
     await dashboardPage.setProjectName('Test Project');
     await dashboardPage.isProjectTitleDisplayed('Test Project');
-    await dashboardPage.importFile('documents/QA new test file.penpot');
+    await dashboardPage.importFile('documents/imports/QA new test file.penpot');
     await dashboardPage.isFilePresentWithName('QA new test file');
   },
 );
@@ -68,7 +70,7 @@ demoAccountApiFixture(
     await dashboardPage.setProjectName('Test Project');
     await dashboardPage.isProjectTitleDisplayed('Test Project');
     await dashboardPage.importFileWithInvalidFile(
-      'documents/hand-made-icons-by-cocomaterial.penpot',
+      'documents/imports/hand-made-icons-by-cocomaterial.penpot',
     );
     await dashboardPage.isImportErrorDisplayed(
       'The following files have errors:Hand-Made Icons by cocomaterialSomething went wrong while processing this file.',

@@ -1,10 +1,10 @@
 import type { Rgba, SvgPoint } from '@pages/workspace/exported-svg-page';
 
-// Contents of documents/test_exporter_file.penpot, the helper file of the Qase
+// Contents of documents/shapes/test_exporter_file.penpot, the helper file of the Qase
 // "Export (WebGL)" suites. It has a page per kind of content (it opens on
 // "Boards") and one layer per export case.
 // Sizes and points are in the coordinates of each exported SVG (1 unit = 1px).
-export const EXPORTER_FILE = 'documents/test_exporter_file.penpot';
+export const EXPORTER_FILE = 'documents/shapes/test_exporter_file.penpot';
 
 export const ExporterPage = {
   Boards: 'Boards',

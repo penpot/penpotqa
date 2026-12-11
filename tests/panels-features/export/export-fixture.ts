@@ -20,7 +20,7 @@ type ExportFixtures = {
 };
 
 // Fresh demo account (WASM, so WebGL rendering is on) with
-// documents/test_exporter_file.penpot open in the workspace (see
+// documents/shapes/test_exporter_file.penpot open in the workspace (see
 // ./test-exporter-file.ts), on its `exporterPage` ("Boards" by default). Set
 // `penpotFile: undefined` to start from a blank file instead.
 // The workspace handles (`workspacePage`…) come from demoAccountFileTest.

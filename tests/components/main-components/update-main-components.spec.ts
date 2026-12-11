@@ -242,7 +242,9 @@ demoAccountFileTest.describe('Text', () => {
     await dashboardPage.clickAddProjectButton();
     await dashboardPage.setProjectName('Test Project');
     await dashboardPage.isProjectTitleDisplayed('Test Project');
-    await dashboardPage.importFile('documents/text-components-propagation.penpot');
+    await dashboardPage.importFile(
+      'documents/components/text-components-propagation.penpot',
+    );
     await dashboardPage.openFileWithName('Propagation of text components I');
   });
 

@@ -7,9 +7,9 @@ import { demoAccountFileTest } from 'fixtures';
 import { SampleData } from 'helpers/sample-data';
 import { qase } from 'playwright-qase-reporter/playwright';
 
-const FIGURE_FILE = 'documents/figure.penpot';
-const SWAP_FILE = 'documents/swap.penpot';
-const BULK_LESS_HAPPY_FILE = 'documents/bulk-less-happy.penpot';
+const FIGURE_FILE = 'documents/components/figure.penpot';
+const SWAP_FILE = 'documents/components/swap.penpot';
+const BULK_LESS_HAPPY_FILE = 'documents/components/bulk-less-happy.penpot';
 
 const sampleData = new SampleData();
 

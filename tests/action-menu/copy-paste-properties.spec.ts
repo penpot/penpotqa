@@ -310,7 +310,7 @@ demoAccountFileTest.describe(() => {
   let layersPanelPage: LayersPanelPage;
 
   demoAccountFileTest.use({
-    penpotFile: 'documents/copy_paste_token_properties_layout.penpot',
+    penpotFile: 'documents/tokens/copy_paste_token_properties_layout.penpot',
   });
 
   demoAccountFileTest.beforeEach(async ({ page, mainPage: filePage }) => {
