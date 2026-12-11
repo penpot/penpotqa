@@ -37,7 +37,7 @@ layoutTest.describe('Grid board with an image', () => {
       [1699],
       'Create a board with Grid Layout with a image and change -  alignment and change vertical, horizontal margin',
     ),
-    async ({ mainPage, layoutItem, designPanelPage, layersPanelPage }) => {
+    async ({ mainPage, designTab, designPanelPage, layersPanelPage }) => {
       await layoutTest.step('Add three more images to the board', async () => {
         await mainPage.uploadImage('images/mini_sample.jpg');
         await mainPage.waitForChangeIsUnsaved();
@@ -84,12 +84,12 @@ layoutTest.describe('Grid board with an image', () => {
         async () => {
           await layersPanelPage.clickLayerOnLayersTab('mini_sample');
           await mainPage.waitForChangeIsSaved();
-          await layoutItem.changeMargin(ElementMargin.Vertical, '50');
+          await designTab.layoutItem.changeMargin(ElementMargin.Vertical, '50');
           await mainPage.waitForChangeIsSaved();
-          await layoutItem.changeMargin(ElementMargin.Horizontal, '50');
+          await designTab.layoutItem.changeMargin(ElementMargin.Horizontal, '50');
           await mainPage.waitForChangeIsSaved();
-          await layoutItem.checkMargin(ElementMargin.Vertical, '50');
-          await layoutItem.checkMargin(ElementMargin.Horizontal, '50');
+          await designTab.layoutItem.checkMargin(ElementMargin.Vertical, '50');
+          await designTab.layoutItem.checkMargin(ElementMargin.Horizontal, '50');
           await expect(mainPage.viewport).toHaveScreenshot(
             'board-with-grid-image-margins.png',
             {
@@ -106,11 +106,11 @@ layoutTest.describe('Grid board with an image', () => {
       [1700],
       'Create a board with Grid Layout with a image and create duplicate this image in next column (change vertical direction)',
     ),
-    async ({ mainPage, layoutContainer, layersPanelPage }) => {
+    async ({ mainPage, designTab, layersPanelPage }) => {
       await layoutTest.step('Select Column direction', async () => {
-        await layoutContainer.changeDirection(LayoutDirection.Column);
+        await designTab.layoutContainer.changeDirection(LayoutDirection.Column);
         await mainPage.waitForChangeIsSaved();
-        await layoutContainer.checkDirection(LayoutDirection.Column);
+        await designTab.layoutContainer.checkDirection(LayoutDirection.Column);
       });
 
       await layoutTest.step('Duplicate the image', async () => {
@@ -138,11 +138,11 @@ layoutTest.describe('Grid board with an image', () => {
       [1701],
       'Create a board with Grid Layout with an image and create duplicate this image in next column (change horizontal direction)',
     ),
-    async ({ mainPage, layoutContainer, layersPanelPage }) => {
+    async ({ mainPage, designTab, layersPanelPage }) => {
       await layoutTest.step('Select Row direction', async () => {
-        await layoutContainer.changeDirection(LayoutDirection.Row);
+        await designTab.layoutContainer.changeDirection(LayoutDirection.Row);
         await mainPage.waitForChangeIsSaved();
-        await layoutContainer.checkDirection(LayoutDirection.Row);
+        await designTab.layoutContainer.checkDirection(LayoutDirection.Row);
       });
 
       await layoutTest.step('Duplicate the image', async () => {
@@ -167,14 +167,14 @@ layoutTest.describe('Grid board with an image', () => {
 
   layoutTest(
     qase([1706], 'Adding Flex Board'),
-    async ({ mainPage, layoutContainer, designPanelPage }) => {
+    async ({ mainPage, designTab, designPanelPage }) => {
       await layoutTest.step('Add flex layout from design panel', async () => {
         await designPanelPage.addLayoutFromDesignPanel('flex');
         await designPanelPage.isFlexElementSectionOpened();
         await mainPage.waitForChangeIsSaved();
-        await layoutContainer.checkLayoutType(LayoutType.Flex);
-        await layoutContainer.checkDirection(LayoutDirection.Row);
-        await expect(layoutContainer.root).toHaveScreenshot(
+        await designTab.layoutContainer.checkLayoutType(LayoutType.Flex);
+        await designTab.layoutContainer.checkDirection(LayoutDirection.Row);
+        await expect(designTab.layoutContainer.root).toHaveScreenshot(
           'flex-layout-section.png',
         );
       });
@@ -195,7 +195,7 @@ layoutTest.describe('Grid board with an image', () => {
       [1711],
       'Create a board with Grid Layout - add grid lines as a dashboard - table - change duplicate, add row, delete row, change column numbers',
     ),
-    async ({ mainPage, design, designPanelPage }) => {
+    async ({ mainPage, designTab, designPanelPage }) => {
       await layoutTest.step('Resize board and open grid edit mode', async () => {
         await designPanelPage.changeHeightAndWidthForLayer('600', '400');
         await mainPage.clickBoardOnCanvas();
@@ -217,7 +217,7 @@ layoutTest.describe('Grid board with an image', () => {
       await layoutTest.step('Duplicate row and verify', async () => {
         await mainPage.duplicateGridRow();
         await mainPage.waitForChangeIsSaved();
-        await design.checkGridEditModePanel(['1fr', '1fr'], ['1fr', '1fr']);
+        await designTab.checkGridEditModePanel(['1fr', '1fr'], ['1fr', '1fr']);
         await expect(mainPage.viewport).toHaveScreenshot(
           'board-with-image-duplicated-row.png',
           {
@@ -229,7 +229,10 @@ layoutTest.describe('Grid board with an image', () => {
       await layoutTest.step('Add row below and verify', async () => {
         await mainPage.addGridRowBelow();
         await mainPage.waitForChangeIsSaved();
-        await design.checkGridEditModePanel(['1fr', '1fr'], ['1fr', '1fr', '1fr']);
+        await designTab.checkGridEditModePanel(
+          ['1fr', '1fr'],
+          ['1fr', '1fr', '1fr'],
+        );
         await expect(mainPage.viewport).toHaveScreenshot(
           'board-with-image-add-row-below.png',
           {
@@ -241,7 +244,7 @@ layoutTest.describe('Grid board with an image', () => {
       await layoutTest.step('Add column right and verify', async () => {
         await mainPage.addGridColumnRight();
         await mainPage.waitForChangeIsSaved();
-        await design.checkGridEditModePanel(
+        await designTab.checkGridEditModePanel(
           ['1fr', '1fr', '1fr'],
           ['1fr', '1fr', '1fr'],
         );
@@ -315,7 +318,7 @@ layoutTest(
     [1698],
     'Create a board with Grid Layout - upload an image and add it to the table - check the resizing of the image inside the table',
   ),
-  async ({ mainPage, design, designPanelPage, layersPanelPage }) => {
+  async ({ mainPage, designTab, designPanelPage, layersPanelPage }) => {
     await layoutTest.step('Create board with grid layout', async () => {
       await mainPage.createDefaultBoardByCoordinates(200, 300);
       await designPanelPage.changeHeightAndWidthForLayer('900', '900');
@@ -339,8 +342,8 @@ layoutTest(
       await mainPage.hoverBoardOnCanvas();
       await mainPage.waitForChangeIsSaved();
       await layersPanelPage.clickLayerOnLayersTab('sample');
-      await design.measures.checkSizeWidth('800');
-      await design.measures.checkSizeHeight('532.5');
+      await designTab.measures.checkSizeWidth('800');
+      await designTab.measures.checkSizeHeight('532.5');
       await expect(mainPage.viewport).toHaveScreenshot(
         'resized-board-with-image.png',
         {
@@ -356,7 +359,7 @@ layoutTest(
     [1697, 1735],
     'Check if the grid layout is resized automatically, Autoscale while resizing',
   ),
-  async ({ mainPage, design, designPanelPage, layersPanelPage }) => {
+  async ({ mainPage, designTab, designPanelPage, layersPanelPage }) => {
     await layoutTest.step('Create board with grid layout', async () => {
       await mainPage.createDefaultBoardByCoordinates(200, 200);
       await designPanelPage.changeHeightAndWidthForLayer('300', '400');
@@ -372,8 +375,8 @@ layoutTest(
       async () => {
         await designPanelPage.changeHeightAndWidthForLayer('400', '600');
         await mainPage.waitForChangeIsSaved();
-        await design.measures.checkSizeWidth('600');
-        await design.measures.checkSizeHeight('400');
+        await designTab.measures.checkSizeWidth('600');
+        await designTab.measures.checkSizeHeight('400');
         await mainPage.isCornerHandleVisible();
         await expect(mainPage.viewport).toHaveScreenshot(
           'resized-board-with-grid-layout.png',
@@ -394,11 +397,11 @@ layoutTest(
         await mainPage.clickCreatedBoardTitleOnCanvas();
         await designPanelPage.changeHeightAndWidthForLayer('200', '300');
         await mainPage.waitForChangeIsSaved();
-        await design.measures.checkSizeWidth('300');
-        await design.measures.checkSizeHeight('200');
+        await designTab.measures.checkSizeWidth('300');
+        await designTab.measures.checkSizeHeight('200');
         await layersPanelPage.clickLayerOnLayersTab('Rectangle');
-        await design.measures.checkSizeWidth('100');
-        await design.measures.checkSizeHeight('100');
+        await designTab.measures.checkSizeWidth('100');
+        await designTab.measures.checkSizeHeight('100');
         await mainPage.clickViewportOnce();
         await mainPage.clickCreatedBoardTitleOnCanvas();
         await mainPage.isCornerHandleVisible();

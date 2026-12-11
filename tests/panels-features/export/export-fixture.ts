@@ -2,7 +2,6 @@ import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { ExportedSvgPage } from '@pages/workspace/exported-svg-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { PagesPanelPage } from '@pages/workspace/panels-features/pages-panel-page';
-import { WorkspacePage } from '@pages/workspace/workspace-page';
 import {
   EXPORTER_FILE,
   ExporterPage,
@@ -13,7 +12,6 @@ import { demoAccountFileTest } from 'fixtures';
 type ExportFixtures = {
   /** Option: page of the helper file the test starts on. */
   exporterPage: ExporterPageName;
-  workspacePage: WorkspacePage;
   designPanelPage: DesignPanelPage;
   layersPanelPage: LayersPanelPage;
   pagesPanelPage: PagesPanelPage;
@@ -25,12 +23,12 @@ type ExportFixtures = {
 // documents/test_exporter_file.penpot open in the workspace (see
 // ./test-exporter-file.ts), on its `exporterPage` ("Boards" by default). Set
 // `penpotFile: undefined` to start from a blank file instead.
+// The workspace handles (`workspacePage`…) come from demoAccountFileTest.
 // `exportedSvgPage` opens exported SVGs in its own browser context, without a
 // Penpot session, as when the downloaded file is opened outside Penpot.
 export const exportTest = demoAccountFileTest.extend<ExportFixtures>({
   penpotFile: EXPORTER_FILE,
   exporterPage: [ExporterPage.Boards, { option: true }],
-  workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
   designPanelPage: async ({ page }, use) => use(new DesignPanelPage(page)),
   layersPanelPage: async ({ page }, use) => use(new LayersPanelPage(page)),
   pagesPanelPage: async ({ page }, use) => use(new PagesPanelPage(page)),

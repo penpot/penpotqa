@@ -21,56 +21,50 @@ layoutTest.describe('Flex board with an ellipse and a rectangle', () => {
     await mainPage.clickCreatedBoardTitleOnCanvas();
   });
 
-  layoutTest(
-    qase([613], 'Change direction'),
-    async ({ mainPage, layoutContainer }) => {
-      await layoutTest.step('Change direction to Row reverse', async () => {
-        await layoutContainer.changeDirection(LayoutDirection.RowReverse);
-        await mainPage.waitForChangeIsSaved();
-        await layoutContainer.checkDirection(LayoutDirection.RowReverse);
-        await expect(mainPage.viewport).toHaveScreenshot(
-          'layout-row-reverse-direction.png',
-          { mask: mainPage.maskViewport() },
-        );
+  layoutTest(qase([613], 'Change direction'), async ({ mainPage, designTab }) => {
+    await layoutTest.step('Change direction to Row reverse', async () => {
+      await designTab.layoutContainer.changeDirection(LayoutDirection.RowReverse);
+      await mainPage.waitForChangeIsSaved();
+      await designTab.layoutContainer.checkDirection(LayoutDirection.RowReverse);
+      await expect(mainPage.viewport).toHaveScreenshot(
+        'layout-row-reverse-direction.png',
+        { mask: mainPage.maskViewport() },
+      );
+    });
+    await layoutTest.step('Change direction to Column', async () => {
+      await designTab.layoutContainer.changeDirection(LayoutDirection.Column);
+      await mainPage.waitForChangeIsSaved();
+      await designTab.layoutContainer.checkDirection(LayoutDirection.Column);
+      await expect(mainPage.viewport).toHaveScreenshot(
+        'layout-column-direction.png',
+        { mask: mainPage.maskViewport() },
+      );
+    });
+    await layoutTest.step('Change direction to Column reverse', async () => {
+      await designTab.layoutContainer.changeDirection(LayoutDirection.ColumnReverse);
+      await mainPage.waitForChangeIsSaved();
+      await designTab.layoutContainer.checkDirection(LayoutDirection.ColumnReverse);
+      await expect(mainPage.viewport).toHaveScreenshot(
+        'layout-column-reverse-direction.png',
+        { mask: mainPage.maskViewport() },
+      );
+    });
+    await layoutTest.step('Change direction to Row', async () => {
+      await designTab.layoutContainer.changeDirection(LayoutDirection.Row);
+      await mainPage.waitForChangeIsSaved();
+      await designTab.layoutContainer.checkDirection(LayoutDirection.Row);
+      await expect(mainPage.viewport).toHaveScreenshot('layout-row-direction.png', {
+        mask: mainPage.maskViewport(),
       });
-      await layoutTest.step('Change direction to Column', async () => {
-        await layoutContainer.changeDirection(LayoutDirection.Column);
-        await mainPage.waitForChangeIsSaved();
-        await layoutContainer.checkDirection(LayoutDirection.Column);
-        await expect(mainPage.viewport).toHaveScreenshot(
-          'layout-column-direction.png',
-          { mask: mainPage.maskViewport() },
-        );
-      });
-      await layoutTest.step('Change direction to Column reverse', async () => {
-        await layoutContainer.changeDirection(LayoutDirection.ColumnReverse);
-        await mainPage.waitForChangeIsSaved();
-        await layoutContainer.checkDirection(LayoutDirection.ColumnReverse);
-        await expect(mainPage.viewport).toHaveScreenshot(
-          'layout-column-reverse-direction.png',
-          { mask: mainPage.maskViewport() },
-        );
-      });
-      await layoutTest.step('Change direction to Row', async () => {
-        await layoutContainer.changeDirection(LayoutDirection.Row);
-        await mainPage.waitForChangeIsSaved();
-        await layoutContainer.checkDirection(LayoutDirection.Row);
-        await expect(mainPage.viewport).toHaveScreenshot(
-          'layout-row-direction.png',
-          {
-            mask: mainPage.maskViewport(),
-          },
-        );
-      });
-    },
-  );
+    });
+  });
 
   layoutTest(
     qase([623], 'Change content alignment'),
     async ({
       mainPage,
       workspacePage,
-      layoutContainer,
+      designTab,
       designPanelPage,
       layersPanelPage,
     }) => {
@@ -128,7 +122,7 @@ layoutTest.describe('Flex board with an ellipse and a rectangle', () => {
         'Turn on Wrap: the "Content" subsection appears',
         async () => {
           await layersPanelPage.selectLayerByExactName('Board');
-          await layoutContainer.expand();
+          await designTab.layoutContainer.expand();
           await designPanelPage.changeLayoutWrap('Wrap');
           await mainPage.waitForChangeIsSaved();
           await designPanelPage.isLayoutContentSectionVisible();
@@ -138,9 +132,9 @@ layoutTest.describe('Flex board with an ellipse and a rectangle', () => {
       for (const { alignment, rectangle, ellipse } of oneRow) {
         await layoutTest.step(`${alignment}: the row moves`, async () => {
           await layersPanelPage.selectLayerByExactName('Board');
-          await layoutContainer.changeAlignContent(alignment);
+          await designTab.layoutContainer.changeAlignContent(alignment);
           await mainPage.waitForChangeIsSaved();
-          await layoutContainer.checkAlignContent(alignment);
+          await designTab.layoutContainer.checkAlignContent(alignment);
           await workspacePage.checkLayerPositions({
             Rectangle: rectangle,
             Ellipse: ellipse,
@@ -167,9 +161,9 @@ layoutTest.describe('Flex board with an ellipse and a rectangle', () => {
       for (const { alignment, rectangle, ellipse } of twoRows) {
         await layoutTest.step(`${alignment}: the rows move`, async () => {
           await layersPanelPage.selectLayerByExactName('Board');
-          await layoutContainer.changeAlignContent(alignment);
+          await designTab.layoutContainer.changeAlignContent(alignment);
           await mainPage.waitForChangeIsSaved();
-          await layoutContainer.checkAlignContent(alignment);
+          await designTab.layoutContainer.checkAlignContent(alignment);
           await workspacePage.checkLayerPositions({
             Rectangle: rectangle,
             Ellipse: ellipse,
@@ -379,11 +373,11 @@ layoutTest.describe('Flex board with an ellipse and a rectangle', () => {
 
   layoutTest(
     qase([619], 'Change row gap'),
-    async ({ mainPage, layoutContainer, designPanelPage }) => {
+    async ({ mainPage, designTab, designPanelPage }) => {
       await layoutTest.step('Change direction to Column', async () => {
-        await layoutContainer.changeDirection(LayoutDirection.Column);
+        await designTab.layoutContainer.changeDirection(LayoutDirection.Column);
         await mainPage.waitForChangeIsSaved();
-        await layoutContainer.checkDirection(LayoutDirection.Column);
+        await designTab.layoutContainer.checkDirection(LayoutDirection.Column);
       });
       await layoutTest.step('Set row gap to 5', async () => {
         await designPanelPage.changeLayoutRowGap('5');
