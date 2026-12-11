@@ -31,6 +31,17 @@ export class PagesPanelComponent extends BaseComponent {
     ).toBeVisible();
   }
 
+  /**
+   * Checks the pages list shows exactly these pages, in this order.
+   * @param names Page names from top to bottom.
+   */
+  async checkPageNamesInOrder(names: string[]) {
+    await expect(
+      this.root.getByTestId('page-name'),
+      `Pages list is ${names.join(', ')}`,
+    ).toHaveText(names);
+  }
+
   /** Checks the "Add page" button is shown in the title bar. */
   async checkAddPageButtonIsVisible() {
     await expect(this.addPageButton, 'Pages panel shows "Add page"').toBeVisible();

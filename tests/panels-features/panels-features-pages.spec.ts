@@ -21,24 +21,29 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
   pagesPanelPage = new PagesPanelPage(page);
 });
 
-demoAccountFileTest(qase([832], 'Create new page'), async ({ mainPage }) => {
-  await demoAccountFileTest.step('Add a new page', async () => {
-    await pagesPanelPage.clickAddPageButton();
-    await mainPage.waitForChangeIsSaved();
-    await mainPage.clickMoveButton();
-  });
+demoAccountFileTest(
+  qase([832], 'Create new page'),
+  async ({ mainPage, workspacePage }) => {
+    await demoAccountFileTest.step('Add a new page', async () => {
+      await pagesPanelPage.clickAddPageButton();
+      await mainPage.waitForChangeIsSaved();
+      await mainPage.clickMoveButton();
+    });
 
-  await demoAccountFileTest.step(
-    'Verify two pages are shown in the panel',
-    async () => {
-      await pagesPanelPage.isFirstPageAddedToAssetsPanel();
-      await pagesPanelPage.isSecondPageAddedToAssetsPanel();
-      await expect(pagesPanelPage.pagesBlock).toHaveScreenshot(
-        'page-1-and-page-2.png',
-      );
-    },
-  );
-});
+    await demoAccountFileTest.step(
+      'Verify two pages are shown in the panel',
+      async () => {
+        await workspacePage.leftSidebar.pages.checkPagesListIsExpanded();
+        await workspacePage.leftSidebar.pages.checkAddPageButtonIsVisible();
+        await workspacePage.leftSidebar.pages.checkPageNamesInOrder([
+          'Page 1',
+          'Page 2',
+        ]);
+        await pagesPanelPage.isPageNameSelected('Page 1');
+      },
+    );
+  },
+);
 
 demoAccountFileTest(qase([833], 'Rename page'), async ({ mainPage }) => {
   await demoAccountFileTest.step('Add a second page', async () => {
@@ -125,11 +130,13 @@ demoAccountFileTest(
         await pagesPanelPage.clickCollapseExpandPagesButton();
         await mainPage.waitForChangeIsSaved();
         await pagesPanelPage.clickMoveButton();
-        await expect(pagesPanelPage.pagesBlock).toHaveScreenshot(
-          'page-1-and-page-2.png',
-        );
-        await pagesPanelPage.isFirstPageNameDisplayed('Page 1');
-        await pagesPanelPage.isSecondPageNameDisplayed('Page 2');
+        await workspacePage.leftSidebar.pages.checkPagesListIsExpanded();
+        await workspacePage.leftSidebar.pages.checkAddPageButtonIsVisible();
+        await workspacePage.leftSidebar.pages.checkPageNamesInOrder([
+          'Page 1',
+          'Page 2',
+        ]);
+        await pagesPanelPage.isPageNameSelected('Page 1');
       },
     );
   },
