@@ -240,8 +240,8 @@ demoAccountFileTest(
           },
         );
         await layersPanelPage.isLayerNameDisplayed(newName);
-        await layersPanelPage.isMainComponentOnLayersTabVisibleWithName(newName);
-        await layersPanelPage.isVisibleLayersCount(1);
+        await layersTab.checkMainComponentCount(1);
+        await layersTab.checkLayerOrder([newName]);
         await layersTab.checkLayerWithNameIsSelected(newName);
         await canvas.checkMainComponentTitleIsVisible(newName);
         await canvas.checkSelectionSizeBadgeHasText('100 x 100');

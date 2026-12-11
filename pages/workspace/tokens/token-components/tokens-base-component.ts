@@ -772,7 +772,10 @@ export class TokensComponent {
    */
   private async getTokenGroupChildren(group: TokenGroupData): Promise<Locator> {
     const groupButton = this.getTokenGroupButton(group);
-    await expect(groupButton).toHaveAttribute('aria-controls', /.+/);
+    await expect(
+      groupButton,
+      `Group "${group.name}" controls a children container`,
+    ).toHaveAttribute('aria-controls', /.+/);
     const childrenContainerId = await groupButton.getAttribute('aria-controls');
     return this.tokenSideBar.locator(`[id="${childrenContainerId}"]`);
   }

@@ -55,7 +55,8 @@ export class ViewportComponent extends BaseComponent {
   }
 
   /**
-   * Checks the size badge under the selection.
+   * Checks the size badge under the selection. The badge is an SVG group with no
+   * role or test id, so it is found by its class `selection-size-badge`.
    * @param size Size as shown, e.g. '100 x 100'.
    */
   async checkSelectionSizeBadgeHasText(size: string) {
