@@ -18,9 +18,8 @@ layoutTest.describe('Copy and paste grid rows and columns', () => {
 
   layoutTest(
     qase([2921, 2922], 'Copy and paste entire rows and columns in existing table'),
-    async ({ mainPage, workspacePage }) => {
+    async ({ mainPage, workspacePage, layersTab }) => {
       const { gridEditor, contextMenu } = workspacePage;
-      const { layersTab } = workspacePage.leftSidebar;
 
       await layoutTest.step(
         '(2921) Add a board to each cell of the first row',

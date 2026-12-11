@@ -137,7 +137,7 @@ await page.goto(changeEmail.inviteUrl);
 
 ## 5. Test steps
 
-Wrap the test body in `mainTest.step()` calls (or the `step()` of the fixture the test uses) grouping actions by logical phase. If a test already has steps, keep them as they are. If it has none, add them, using descriptive names that reflect what each group of actions does:
+Wrap the test body in `mainTest.step()` calls (or the `step()` of the fixture the test uses) grouping actions by logical phase. If a test already has steps, keep them as they are, except to split a step that mixes actions and checks. If it has none, add them, using descriptive names that reflect what each group of actions does:
 
 ```typescript
 mainTest(qase([607], 'Add flex layout to board from right click'), async () => {

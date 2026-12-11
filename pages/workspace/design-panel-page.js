@@ -2277,14 +2277,6 @@ exports.DesignPanelPage = class DesignPanelPage extends BasePage {
     await this.checkTokenField('Column gap', value);
   }
 
-  async checkXAxis(value) {
-    await this.checkTokenField('X axis', value);
-  }
-
-  async checkYAxis(value) {
-    await this.checkTokenField('Y axis', value);
-  }
-
   async clickOnFlexElementWidth100Btn() {
     await this.flexElementWidth100Btn.click();
   }

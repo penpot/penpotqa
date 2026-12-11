@@ -541,7 +541,7 @@ demoAccountFileTest(
     [419],
     'Select 3 texts and distribute horizontal/vertical space (Design tab and shortcuts)',
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, designTab }) => {
     let first: Awaited<ReturnType<typeof getLayerBounds>>;
     let third: Awaited<ReturnType<typeof getLayerBounds>>;
 
@@ -575,9 +575,9 @@ demoAccountFileTest(
           await getLayerBounds('Second'),
           await getLayerBounds('Third'),
         ]);
-        await designPanelPage.checkXAxis(String(third.x));
+        await designTab.measures.checkXAxisHasValue(String(third.x));
         await layersPanelPage.selectLayerByExactName('First');
-        await designPanelPage.checkXAxis(String(first.x));
+        await designTab.measures.checkXAxisHasValue(String(first.x));
       },
     );
 
@@ -610,9 +610,9 @@ demoAccountFileTest(
           await getLayerBounds('Second'),
           await getLayerBounds('Third'),
         ]);
-        await designPanelPage.checkYAxis(String(third.y));
+        await designTab.measures.checkYAxisHasValue(String(third.y));
         await layersPanelPage.selectLayerByExactName('First');
-        await designPanelPage.checkYAxis(String(first.y));
+        await designTab.measures.checkYAxisHasValue(String(first.y));
       },
     );
   },

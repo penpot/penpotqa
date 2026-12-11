@@ -1,14 +1,11 @@
-import { LayerSearchComponent } from '@pages/workspace/left-sidebar/layer-search-component';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
-let layerSearch: LayerSearchComponent;
 let layersPanelPage: LayersPanelPage;
 
 demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
-  layerSearch = new LayerSearchComponent(page);
   layersPanelPage = new LayersPanelPage(page);
   await mainPage.createTextLayerByCoordinates(200, 200, 'Test 1');
   await mainPage.clickViewportTwice();
@@ -21,25 +18,37 @@ demoAccountFileTest.beforeEach(async ({ page, mainPage }) => {
 
 demoAccountFileTest(
   qase([2882], 'Replace All updates text content on canvas'),
-  async ({ mainPage }) => {
-    const contentText = 'Test';
-    const replaceContentText = 'Bar';
+  async ({ mainPage, layersTab }) => {
+    const searchText = 'Test';
+    const replaceText = 'Bar';
 
-    await test.step('Select "Text content" scope in Find & Replace', async () => {
-      await layersPanelPage.selectFindAndReplaceOption('Text content');
+    await demoAccountFileTest.step(
+      'Select "Text content" scope in Find & Replace',
+      async () => {
+        await layersPanelPage.selectFindAndReplaceOption('Text content');
+      },
+    );
+
+    await demoAccountFileTest.step(`Search for "${searchText}"`, async () => {
+      await layersTab.search.searchLayer(searchText);
     });
 
-    await test.step('Search for "Test" and verify all three layers are found', async () => {
-      await layerSearch.searchLayer(contentText);
+    await demoAccountFileTest.step('Verify all three layers are found', async () => {
       await layersPanelPage.isLayerNameDisplayed('Test 1');
       await layersPanelPage.isLayerNameDisplayed('Test 2');
       await layersPanelPage.isLayerNameDisplayed('Test 3');
     });
 
-    await test.step('Replace all occurrences with "Bar" and verify updated names', async () => {
-      await layersPanelPage.fillReplaceWithInput(replaceContentText);
-      await layersPanelPage.clickReplaceAllButton();
-      await layerSearch.searchLayer(replaceContentText);
+    await demoAccountFileTest.step(
+      `Replace all occurrences with "${replaceText}" and search for it`,
+      async () => {
+        await layersPanelPage.fillReplaceWithInput(replaceText);
+        await layersPanelPage.clickReplaceAllButton();
+        await layersTab.search.searchLayer(replaceText);
+      },
+    );
+
+    await demoAccountFileTest.step('Verify the updated names', async () => {
       await layersPanelPage.isLayerNameDisplayed('Bar 1');
       await layersPanelPage.isLayerNameDisplayed('Bar 2');
       await layersPanelPage.isLayerNameDisplayed('Bar 3');
@@ -51,45 +60,72 @@ demoAccountFileTest(
       );
     });
 
-    await test.step('Search for "Test" and verify original names are no longer present', async () => {
-      await layerSearch.clearLayerSearchBar();
-      await layerSearch.searchLayer(contentText);
-      await layersPanelPage.isLayerNameNotDisplayed('Test 1');
-      await layersPanelPage.isLayerNameNotDisplayed('Test 2');
-      await layersPanelPage.isLayerNameNotDisplayed('Test 3');
+    await demoAccountFileTest.step(`Search for "${searchText}" again`, async () => {
+      await layersTab.search.clearLayerSearchBar();
+      await layersTab.search.searchLayer(searchText);
     });
+
+    await demoAccountFileTest.step(
+      'Verify the original names are no longer present',
+      async () => {
+        await layersPanelPage.isLayerNameNotDisplayed('Test 1');
+        await layersPanelPage.isLayerNameNotDisplayed('Test 2');
+        await layersPanelPage.isLayerNameNotDisplayed('Test 3');
+      },
+    );
   },
 );
 
-demoAccountFileTest(qase([2883], 'Replace All updates layer names'), async () => {
-  const layerName = 'Test';
-  const replaceLayerName = 'Final';
+demoAccountFileTest(
+  qase([2883], 'Replace All updates layer names'),
+  async ({ layersTab }) => {
+    const searchText = 'Test';
+    const replaceText = 'Final';
 
-  await test.step('Select "Layer name" scope in Find & Replace', async () => {
-    await layersPanelPage.selectFindAndReplaceOption('Layer names');
-  });
+    await demoAccountFileTest.step(
+      'Select "Layer name" scope in Find & Replace',
+      async () => {
+        await layersPanelPage.selectFindAndReplaceOption('Layer names');
+      },
+    );
 
-  await test.step('Search for "Test" and verify all three layers are found', async () => {
-    await layerSearch.searchLayer(layerName);
-    await layersPanelPage.isLayerNameDisplayed('Test 1');
-    await layersPanelPage.isLayerNameDisplayed('Test 2');
-    await layersPanelPage.isLayerNameDisplayed('Test 3');
-  });
+    await demoAccountFileTest.step(`Search for "${searchText}"`, async () => {
+      await layersTab.search.searchLayer(searchText);
+    });
 
-  await test.step('Replace all occurrences with "Final" and verify updated names', async () => {
-    await layersPanelPage.fillReplaceWithInput(replaceLayerName);
-    await layersPanelPage.clickReplaceAllButton();
-    await layerSearch.searchLayer(replaceLayerName);
-    await layersPanelPage.isLayerNameDisplayed('Final 1');
-    await layersPanelPage.isLayerNameDisplayed('Final 2');
-    await layersPanelPage.isLayerNameDisplayed('Final 3');
-  });
+    await demoAccountFileTest.step('Verify all three layers are found', async () => {
+      await layersPanelPage.isLayerNameDisplayed('Test 1');
+      await layersPanelPage.isLayerNameDisplayed('Test 2');
+      await layersPanelPage.isLayerNameDisplayed('Test 3');
+    });
 
-  await test.step('Search for "Test" and verify original names are no longer present', async () => {
-    await layerSearch.clearLayerSearchBar();
-    await layerSearch.searchLayer(layerName);
-    await layersPanelPage.isLayerNameNotDisplayed('Test 1');
-    await layersPanelPage.isLayerNameNotDisplayed('Test 2');
-    await layersPanelPage.isLayerNameNotDisplayed('Test 3');
-  });
-});
+    await demoAccountFileTest.step(
+      `Replace all occurrences with "${replaceText}" and search for it`,
+      async () => {
+        await layersPanelPage.fillReplaceWithInput(replaceText);
+        await layersPanelPage.clickReplaceAllButton();
+        await layersTab.search.searchLayer(replaceText);
+      },
+    );
+
+    await demoAccountFileTest.step('Verify the updated names', async () => {
+      await layersPanelPage.isLayerNameDisplayed('Final 1');
+      await layersPanelPage.isLayerNameDisplayed('Final 2');
+      await layersPanelPage.isLayerNameDisplayed('Final 3');
+    });
+
+    await demoAccountFileTest.step(`Search for "${searchText}" again`, async () => {
+      await layersTab.search.clearLayerSearchBar();
+      await layersTab.search.searchLayer(searchText);
+    });
+
+    await demoAccountFileTest.step(
+      'Verify the original names are no longer present',
+      async () => {
+        await layersPanelPage.isLayerNameNotDisplayed('Test 1');
+        await layersPanelPage.isLayerNameNotDisplayed('Test 2');
+        await layersPanelPage.isLayerNameNotDisplayed('Test 3');
+      },
+    );
+  },
+);

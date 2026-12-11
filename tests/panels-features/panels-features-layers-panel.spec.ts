@@ -1,10 +1,8 @@
 import { AssetsPanelPage } from '@pages/workspace/assets-panel-page';
-import { LayerSearchComponent } from '@pages/workspace/left-sidebar/layer-search-component';
 import { ScrollableListComponent } from '@pages/workspace/left-sidebar/scrollable-list-component';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
 import { TokenClass } from '@pages/workspace/tokens/token-components/tokens-base-component';
 import { TokensPage } from '@pages/workspace/tokens/tokens-base-page';
-import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
@@ -14,7 +12,6 @@ const LAYER_SEARCH_TEXT = 'Layer';
 
 let assetsList: ScrollableListComponent;
 let assetsPanelPage: AssetsPanelPage;
-let layerSearch: LayerSearchComponent;
 let layerTree: ScrollableListComponent;
 let layersPanelPage: LayersPanelPage;
 let tokensList: ScrollableListComponent;
@@ -25,7 +22,6 @@ demoAccountFileTest.use({ penpotFile: TEST_FILE });
 demoAccountFileTest.beforeEach(async ({ page }) => {
   assetsList = ScrollableListComponent.assets(page);
   assetsPanelPage = new AssetsPanelPage(page);
-  layerSearch = new LayerSearchComponent(page);
   layerTree = ScrollableListComponent.layerTree(page);
   layersPanelPage = new LayersPanelPage(page);
   tokensList = ScrollableListComponent.tokens(page);
@@ -112,7 +108,7 @@ demoAccountFileTest(
     [3798],
     'Keep the scroll position of the layer search results when switching tabs',
   ),
-  async () => {
+  async ({ layersTab }) => {
     let treeScroll: number;
     let resultsScroll: number;
 
@@ -126,8 +122,8 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       `Search the layers by "${LAYER_SEARCH_TEXT}" and scroll the results`,
       async () => {
-        await layerSearch.openLayerSearchBar();
-        await layerSearch.searchLayer(LAYER_SEARCH_TEXT);
+        await layersTab.search.openLayerSearchBar();
+        await layersTab.search.searchLayer(LAYER_SEARCH_TEXT);
         resultsScroll = await layerTree.scrollToMiddle();
       },
     );
@@ -137,10 +133,7 @@ demoAccountFileTest(
       async () => {
         await assetsPanelPage.clickAssetsTab();
         await layersPanelPage.openLayersTab();
-        await expect(
-          layerSearch.searchInput,
-          'Layer search should still be applied',
-        ).toHaveValue(LAYER_SEARCH_TEXT);
+        await layersTab.search.checkSearchInputHasValue(LAYER_SEARCH_TEXT);
         await layerTree.checkScrollTop(resultsScroll);
       },
     );
@@ -148,7 +141,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step(
       'Close the search and check the layer tree keeps its scroll',
       async () => {
-        await layerSearch.closeLayerSearch();
+        await layersTab.search.closeLayerSearch();
         await layerTree.checkScrollTop(treeScroll);
       },
     );

@@ -223,7 +223,7 @@ layoutTest.describe('Flex board with a rectangle and an ellipse', () => {
 
   layoutTest(
     qase([624], 'Flex elements - change sizing'),
-    async ({ mainPage, workspacePage, designPanelPage, designTab }) => {
+    async ({ mainPage, designPanelPage, designTab, canvas }) => {
       layoutTest.slow();
       await layoutTest.step(
         'Click "Fit content (Horizontal)" → the board width fits the shapes',
@@ -254,7 +254,7 @@ layoutTest.describe('Flex board with a rectangle and an ellipse', () => {
       await layoutTest.step(
         'Drag the right border of the board 100 px right → the board is wider and "Fix width" is selected',
         async () => {
-          await workspacePage.canvas.dragSelectionSide('right', 100);
+          await canvas.dragSelectionSide('right', 100);
           await designPanelPage.isWidthValue(300);
           await designTab.layoutItem.checkSizingIsSelected(
             ItemSizing.FixWidth,
@@ -266,7 +266,7 @@ layoutTest.describe('Flex board with a rectangle and an ellipse', () => {
       await layoutTest.step(
         'Drag the bottom border of the board 100 px down → the board is taller and "Fix height" is selected',
         async () => {
-          await workspacePage.canvas.dragSelectionSide('bottom', 100);
+          await canvas.dragSelectionSide('bottom', 100);
           await designPanelPage.isHeightValue(200);
           await designTab.layoutItem.checkSizingIsSelected(
             ItemSizing.FixWidth,

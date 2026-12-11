@@ -28,8 +28,7 @@ demoAccountFileTest(
         await mainPage.isCreatedLayerVisible();
         await layersTab.checkLayerRowIsVisible('Path');
         await mainPage.clickOnDesignTab();
-        await designTab.measures.checkSizeWidth('200');
-        await designTab.measures.checkSizeHeight('200');
+        await designTab.measures.checkSizeHasValues({ width: '200', height: '200' });
         await designPanelPage.checkStrokeWidth('1');
         await designTab.stroke.checkStrokeHexCode('#000000');
         await designTab.stroke.checkStrokeCaps(StrokeCap.None, StrokeCap.None);

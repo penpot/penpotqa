@@ -5,24 +5,33 @@
 `WorkspacePage` composes one component per UI region; each region exposes its
 panels and sections.
 
+`(target)` = planned, not built yet · `(name)` = property name, e.g. `layersTab.search`
+
 ```
 WorkspacePage
 ├── leftSidebar      LeftSidebarComponent
 │   ├── mainMenu     main menu, file name
 │   ├── pages        pages panel
-│   ├── layers       layers tree, layer search
-│   ├── assets       colors, typographies, components groups
-│   └── tokens       sets, themes, tools, token types
-├── toolbar          ToolbarComponent (drawing tools, path editor)
-├── viewport         ViewportComponent (canvas actions, zoom)
-├── palettes         color palette, typography palette
+│   ├── layersTab    layers tree, layer search (search)
+│   ├── assetsTab    colors, typographies, components groups
+│   └── tokens       sets, themes, tools, token types (target)
+├── toolbar          ToolbarComponent (drawing tools); pathToolbar while editing a path
+├── canvas           ViewportComponent (canvas actions, zoom); overlays: layoutOverlay,
+│                    prototypeOverlay, gradientOverlay, gridEditor, textEditor
+├── palettes         color palette, typography palette (target)
 └── rightSidebar     RightSidebarComponent
-    ├── design       Design tab: measures, fill, stroke, shadow, layout, text, export sections
-    ├── prototype    Prototype tab
-    └── inspect      Inspect tab
+    ├── designTab    Design tab: boolean, measures, radius, fill, stroke, text, blur,
+    │                layoutContainer, layoutItem, gridCell, export sections
+    ├── prototypeTab Prototype tab
+    └── inspectTab   Inspect tab
 
 Shared (pages/components/): ContextMenu, Modal, ExportSection, ExportModal, ColorPicker, ScrollableList
 ```
+
+In specs on `demoAccountFileTest` (or a fixture that extends it), `workspacePage`,
+`layersTab`, `assetsTab`, `toolbar`, `canvas`, `designTab`, `prototypeTab` and
+`inspectTab` are fixtures: ask for them instead of walking the tree
+(`designTab.measures`, not `workspacePage.rightSidebar.designTab.measures`).
 
 ## Target folder tree
 
@@ -55,6 +64,8 @@ pages/
       prototype-overlay-component.ts # interaction arrows drawn in the Prototype tab
       layout-overlay-component.ts  # padding handles of the selected board with flex layout
       gradient-overlay-component.ts # stop handles on the gradient line of the selected shape's fill
+      grid-editor-component.ts     # grid edit mode on the canvas
+      text-editor-component.ts     # text being edited on the canvas
     palettes/
       color-palette-component.ts
       typography-palette-component.ts
@@ -63,7 +74,9 @@ pages/
       export-progress-component.ts # export progress in the right sidebar header
       design-tab/
         design-tab-component.ts
+        boolean-section-component.ts
         measures-section-component.ts
+        radius-section-component.ts
         fill-section-component.ts
         stroke/                    # section with child components gets a folder
           stroke-section-component.ts
@@ -84,13 +97,13 @@ pages/
 | Legacy file                                               | New home                                                                                                                                                                              |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `workspace/main-page.js`                                  | Canvas actions → `viewport/`; drawing tools → `toolbar/`; navigation, save state → `workspace-page.ts`; context menu → `components/context-menu-component.ts`                         |
-| `workspace/design-panel-page.js`                          | One section component per right-sidebar section under `right-sidebar/design-tab/` (in progress: stroke, blur, layout container, layout item and grid cell are done)                   |
+| `workspace/design-panel-page.js`                          | One component per section under `right-sidebar/design-tab/`; done: stroke, blur, layout container, layout item, grid cell (the rest still have methods here)                          |
 | `workspace/layers-panel-page.js`                          | `left-sidebar/layers-panel-component.ts` (drop `extends MainPage`)                                                                                                                    |
 | `workspace/panels-features/pages-panel-page.ts`           | `left-sidebar/pages-panel-component.ts`                                                                                                                                               |
 | `workspace/assets-panel-page.js`                          | `left-sidebar/assets/`                                                                                                                                                                |
 | `workspace/tokens/*`                                      | `left-sidebar/tokens/` (file moves only)                                                                                                                                              |
 | `workspace/left-sidebar/scrollable-list-component.ts`     | `components/scrollable-list-component.ts`                                                                                                                                             |
-| `workspace/left-sidebar/layer-search-component.ts`        | Child of `layers-panel-component.ts`                                                                                                                                                  |
+| `workspace/left-sidebar/layer-search-component.ts`        | Child of `layers-panel-component.ts` (done: `layersTab.search`)                                                                                                                       |
 | `workspace/toolbar/toolbar-page.ts`                       | `toolbar/toolbar-component.ts` (`ToolbarComponent`, no longer `extends MainPage`)                                                                                                     |
 | `workspace/toolbar/path-editor/path-editor-page.ts`       | Path toolbar → `toolbar/path-toolbar-component.ts` (root = `pathActionsBlock`, now in `MainPage`); `enterPathEditing`, `exitPathEditing`, `undo/redoUntilState` → `workspace-page.ts` |
 | `workspace/toolbar/path-editor/path-overlay-component.ts` | `viewport/path-overlay-component.ts` (extends `BaseComponent`)                                                                                                                        |
@@ -112,4 +125,3 @@ guessing:
   `WorkspacePage`.
 - Plugins (`plugins-page.js`): a modal component under `components/` or a
   workspace component.
-- Whether a `workspacePage` fixture is added to `fixtures.ts` for all specs.
