@@ -361,16 +361,33 @@ export class CommentsPanelPage extends BasePage {
         ).toBeHidden();
   }
 
-  /** Checks the thread number in the pop-up ("Comment #N") and the panel ("#N - Page"). */
+  /**
+   * Checks the thread number in the pop-up ("Comment #N") and the panel ("#N - Page").
+   * @param number Thread number.
+   * @param pageName Page shown next to the number in the panel (default 'Page 1').
+   */
   async hasCommentThreadNumber(number: number, pageName = 'Page 1') {
-    await expect(
-      this.commentThreadPopUpHeader,
-      `Pop-up header is "Comment #${number}"`,
-    ).toHaveText(`Comment #${number}`);
+    await this.checkPopUpHeaderHasThreadNumber(number);
     await expect(
       this.commentsPanelLocationText.first(),
       `Panel shows "#${number} - ${pageName}"`,
     ).toHaveText(`#${number} - ${pageName}`);
+  }
+
+  /**
+   * Checks the open pop-up's header shows the thread number, e.g. "Comment #1".
+   * @param number Thread number.
+   */
+  async checkPopUpHeaderHasThreadNumber(number: number) {
+    await expect(
+      this.commentThreadPopUpHeader,
+      `Pop-up header is "Comment #${number}"`,
+    ).toHaveText(`Comment #${number}`);
+  }
+
+  /** Checks the open pop-up shows the reply box under the comments. */
+  async checkReplyInputIsVisible() {
+    await expect(this.commentInput, 'Pop-up shows the reply box').toBeVisible();
   }
 
   /** Checks every comment of the open thread, in order (original first, then replies). */

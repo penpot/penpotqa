@@ -58,6 +58,13 @@ prototypeTest.describe(() => {
           await prototypeTab.interactions.addInteraction();
           await mainPage.waitForChangeIsSaved();
           await prototypeOverlay.checkSelectedConnectorCount(2);
+          await prototypeTab.interactions.checkInteractionCount(2);
+          await prototypeTab.interactions.checkInteractionHasDestination(0, 'Board');
+          await prototypeTab.interactions.checkInteractionHasDestination(
+            1,
+            '(not set)',
+          );
+          await prototypeTab.flow.checkFlowName('Flow 1');
           await mainPage.hideRulersViaMainMenu();
           await expect(mainPage.viewport).toHaveScreenshot('add-interaction.png', {
             mask: mainPage.maskViewport(),

@@ -68,6 +68,53 @@ export class InspectTabComponent extends BaseComponent {
     ).toHaveText([width, height]);
   }
 
+  /**
+   * Returns the Copy button of a geometry row in Inspect › Computed.
+   * @param label Row name as shown, e.g. 'Width' or 'Border radius'.
+   * @returns The button that holds the value.
+   */
+  private computedGeometryValue(label: string): Locator {
+    return this.root
+      .getByTitle(label, { exact: true })
+      .getByRole('button', { name: 'Copy' });
+  }
+
+  /**
+   * Checks the value of a geometry row in Inspect › Computed.
+   * @param label Row name as shown, e.g. 'Width' or 'Border radius'.
+   * @param value Expected value, e.g. '200px'.
+   */
+  async checkComputedGeometryHasValue(label: string, value: string) {
+    await expect(
+      this.computedGeometryValue(label),
+      `Inspect Computed "${label}" is ${value}`,
+    ).toHaveText(value);
+  }
+
+  /**
+   * Checks a geometry row in Inspect › Computed shows the copied state, which it
+   * keeps for a few seconds after its value is copied.
+   * @param label Row name as shown, e.g. 'Width'.
+   */
+  async checkComputedGeometryIsCopied(label: string) {
+    await expect(
+      this.computedGeometryValue(label),
+      `Inspect Computed "${label}" shows it was copied`,
+    ).toHaveAttribute('data-active', 'true');
+  }
+
+  /**
+   * Checks the fill color in Inspect › Computed.
+   * @param hex Expected hex code, e.g. '#FFFFFF'.
+   * @param opacity Expected opacity, e.g. '100%'.
+   */
+  async checkComputedFillHasColor(hex: string, opacity: string) {
+    await expect(
+      this.root.getByRole('button', { name: 'Copy color' }),
+      `Inspect Computed fill is ${hex} at ${opacity}`,
+    ).toHaveText(`${hex}${opacity}`);
+  }
+
   /** Nothing in the sidebar can be typed into: values are shown, not edited. */
   async checkReadOnly() {
     await expect(

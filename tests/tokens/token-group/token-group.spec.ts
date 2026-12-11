@@ -5,6 +5,7 @@ import { TokensPage } from '@pages/workspace/tokens/tokens-base-page';
 import { MainToken } from '@pages/workspace/tokens/token-components/main-tokens-component';
 import {
   TokenClass,
+  type TokenGroupData,
   buildTokenPath,
 } from '@pages/workspace/tokens/token-components/tokens-base-component';
 
@@ -68,17 +69,18 @@ demoAccountFileTest.describe(() => {
       'Tokens with the same path are displayed under the same nested group path',
     ),
     async () => {
+      const primaryGroup: TokenGroupData = { name: 'primary' };
       const primarySmallToken: MainToken<TokenClass> = {
         class: TokenClass.BorderRadius,
         name: 'small',
         value: '4',
-        parent: { name: 'primary' },
+        parent: primaryGroup,
       };
       const primaryBigToken: MainToken<TokenClass> = {
         class: TokenClass.BorderRadius,
         name: 'big',
         value: '16',
-        parent: primarySmallToken.parent,
+        parent: primaryGroup,
       };
 
       const primarySmallFullPath = buildTokenPath(
@@ -104,15 +106,15 @@ demoAccountFileTest.describe(() => {
       );
 
       await demoAccountFileTest.step(
-        `Verify group "${primarySmallToken.parent!.name}" is visible and pill "${primarySmallFullPath}" appears under it`,
+        `Verify group "${primaryGroup.name}" is visible and pill "${primarySmallFullPath}" appears under it`,
         async () => {
-          await tokensPage.tokensComp.isTokenGroupVisible(primarySmallToken.parent!);
+          await tokensPage.tokensComp.isTokenGroupVisible(primaryGroup);
           await tokensPage.tokensComp.isTokenVisibleInGroup(
-            primarySmallToken.parent!,
+            primaryGroup,
             primarySmallFullPath,
           );
           await tokensPage.tokensComp.isLastSegmentVisibleInGroup(
-            primarySmallToken.parent!,
+            primaryGroup,
             primarySmallToken.name,
           );
         },
@@ -129,43 +131,46 @@ demoAccountFileTest.describe(() => {
       );
 
       await demoAccountFileTest.step(
-        `Verify "${primarySmallToken.parent!.name}" group contains both "${primarySmallFullPath}" and "${primaryBigFullPath}" token pills`,
+        `Verify "${primaryGroup.name}" group contains both "${primarySmallFullPath}" and "${primaryBigFullPath}" token pills`,
         async () => {
           await tokensPage.tokensComp.isTokenVisibleInGroup(
-            primarySmallToken.parent!,
+            primaryGroup,
             primarySmallFullPath,
           );
           await tokensPage.tokensComp.isTokenVisibleInGroup(
-            primarySmallToken.parent!,
+            primaryGroup,
             primaryBigFullPath,
           );
           await tokensPage.tokensComp.isLastSegmentVisibleInGroup(
-            primarySmallToken.parent!,
+            primaryGroup,
             primarySmallToken.name,
           );
           await tokensPage.tokensComp.isLastSegmentVisibleInGroup(
-            primarySmallToken.parent!,
+            primaryGroup,
             primaryBigToken.name,
           );
         },
       );
 
       await demoAccountFileTest.step(
-        `Verify only one "${primarySmallToken.parent!.name}" group exists in the UI`,
+        `Verify only one "${primaryGroup.name}" group exists in the UI`,
         async () => {
-          await tokensPage.tokensComp.isTokenGroupCount(
-            primarySmallToken.parent!,
-            1,
-          );
+          await tokensPage.tokensComp.isTokenGroupCount(primaryGroup, 1);
         },
       );
 
       await demoAccountFileTest.step(
-        'Snapshot of the Border Radius section showing the nested group structure',
+        'Verify the Border Radius section shows both tokens in order',
         async () => {
-          await expect(
-            tokensPage.tokensComp.getTokenSection(TokenClass.BorderRadius),
-          ).toHaveScreenshot('token-group-primary-nested.png');
+          await tokensPage.tokensComp.checkTokenSectionHasCount(
+            TokenClass.BorderRadius,
+            2,
+          );
+          await tokensPage.tokensComp.isTokenGroupExpanded(primaryGroup);
+          await tokensPage.tokensComp.checkTokenOrderInGroup(primaryGroup, [
+            primaryBigToken.name,
+            primarySmallToken.name,
+          ]);
         },
       );
     },

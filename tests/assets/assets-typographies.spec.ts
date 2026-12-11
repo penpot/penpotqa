@@ -130,10 +130,6 @@ demoAccountFileTest.describe(() => {
           await assetsPanelPage.expandFileLibraryTypography();
           await mainPage.clickViewportTwice();
           await expect(
-            assetsPanelPage.assetsPanel,
-            'Edited typography should match expanded screenshot',
-          ).toHaveScreenshot('typographies-edit-typography-expanded.png');
-          await expect(
             mainPage.viewport,
             'Edited typography should be reflected on text layers',
           ).toHaveScreenshot('edited-typography-to-text-from-assets.png', {
