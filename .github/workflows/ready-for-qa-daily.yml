@@ -1,0 +1,84 @@
+# .github/workflows/ready-for-qa-daily.yml
+#
+# Daily digest for the pirate: Feature and Enhancement issues of the penpot
+# Project #8 with Status "Ready for QA", without the "no qa" label and on the
+# milestone in the READY_FOR_QA_MILESTONE repo variable (update it when a
+# release ships). Posts the list to Mattermost and marks the items that are
+# new since the last posted run.
+#
+# Runs on weekdays at 07:00 UTC. Can also be launched manually from the
+# Actions tab ("Ready for QA issues daily digest" -> Run workflow), with a
+# milestone override and a dry run that only writes the message to the job
+# summary.
+
+name: Ready for QA issues daily digest
+
+on:
+  schedule:
+    - cron: '0 7 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      milestone:
+        description: 'Override READY_FOR_QA_MILESTONE for this run, e.g. 2.22.0'
+        required: false
+      dry_run:
+        description: "Dry run: don't post to Mattermost or update the state"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ready-for-qa-daily
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    environment: PRE
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Pull previous list
+        run: |
+          mkdir -p .ready-for-qa
+          aws s3 cp s3://kaleidos-qa-reports/ready-for-qa/state.json \
+            .ready-for-qa/state.json || echo "No previous list: every item is new."
+
+      - name: Build and post the digest
+        env:
+          GITHUB_TOKEN: ${{ secrets.QA_GH_PROJECT_TOKEN }}
+          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_WEBHOOK_DAILY_REPORT }}
+          MILESTONE: ${{ inputs.milestone || vars.READY_FOR_QA_MILESTONE }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: |
+          npx tsx scripts/ready-for-qa/ready-for-qa.ts \
+            --state .ready-for-qa/state.json \
+            --digest .ready-for-qa/digest.md
+
+      - name: Push the list
+        if: ${{ success() && !inputs.dry_run && !inputs.milestone }}
+        run: |
+          aws s3 cp .ready-for-qa/state.json \
+            s3://kaleidos-qa-reports/ready-for-qa/state.json
+
+      - name: Digest to job summary
+        if: always()
+        run: cat .ready-for-qa/digest.md >> "$GITHUB_STEP_SUMMARY" || true
