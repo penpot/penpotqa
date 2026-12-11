@@ -762,7 +762,7 @@ export class TokensComponent {
    * @returns The group's button.
    */
   private getTokenGroupButton(group: TokenGroupData): Locator {
-    return this.page.getByRole('button', { name: group.name, exact: true });
+    return this.tokenSideBar.getByRole('button', { name: group.name, exact: true });
   }
 
   /**
@@ -774,7 +774,7 @@ export class TokensComponent {
     const groupButton = this.getTokenGroupButton(group);
     await expect(groupButton).toHaveAttribute('aria-controls', /.+/);
     const childrenContainerId = await groupButton.getAttribute('aria-controls');
-    return this.page.locator(`[id="${childrenContainerId}"]`);
+    return this.tokenSideBar.locator(`[id="${childrenContainerId}"]`);
   }
 
   /**
