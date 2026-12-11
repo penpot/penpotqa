@@ -14,14 +14,20 @@ export class LayerSearchComponent extends BaseComponent {
     this.closeSearchButton = root.getByRole('button', { name: 'Close' });
   }
 
+  /** Opens the search bar of the Layers tab. */
   async openLayerSearchBar() {
     await this.searchButton.click();
   }
 
+  /**
+   * Types a text in the search input to filter the layers.
+   * @param name Text to search for.
+   */
   async searchLayer(name: string) {
     await this.searchInput.fill(name);
   }
 
+  /** Clears the search input. */
   async clearLayerSearchBar() {
     await this.searchInput.clear();
   }
@@ -34,6 +40,7 @@ export class LayerSearchComponent extends BaseComponent {
     await expect(this.searchInput, `Layer search is "${text}"`).toHaveValue(text);
   }
 
+  /** Closes the search bar and checks it's hidden. */
   async closeLayerSearch() {
     await this.closeSearchButton.click();
     await expect(this.searchInput, 'Layer search bar should be closed').toBeHidden();
