@@ -1,10 +1,10 @@
 import { CommentsPanelPage } from '@pages/workspace/comments-panel-page';
-import { ViewModePage } from '@pages/workspace/view-mode-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
+import { ViewModePage } from '@pages/workspace/view-mode-page';
 import { expect, Page } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
-import { qase } from 'playwright-qase-reporter/playwright';
 import { setDemoUserName } from 'helpers/accounts/set-demo-user-name';
+import { qase } from 'playwright-qase-reporter/playwright';
 
 const defaultNameBoard = 'Board';
 let viewModePage: ViewModePage;
@@ -53,10 +53,12 @@ demoAccountFileTest(qase([701], 'Create comment'), async ({ mainPage }) => {
   );
 
   await demoAccountFileTest.step(
-    'Close comment popup and verify thread icon',
+    'Click outside the board and verify the popup closes',
     async () => {
-      await viewModePage.clickOnViewport();
+      await commentsPanelPage.closeThreadPopUpByClickingOutsideBoard();
       await commentsPanelPage.isCommentThreadIconVisible();
+      await commentsPanelPage.isCommentThreadPopUpVisible(false);
+      await commentsPanelPage.checkCommentCount(1);
       await expect(newPage).toHaveScreenshot('comment-closed-pop-up.png', {
         mask: [
           commentsPanelPage.commentsAuthorSection,
@@ -93,6 +95,8 @@ demoAccountFileTest(qase([709], 'Reply comment'), async ({ mainPage }) => {
     async () => {
       await commentsPanelPage.postComment(replyComment);
       await commentsPanelPage.isCommentReplyDisplayedInPopUp(replyComment);
+      await commentsPanelPage.hasCommentsInPopUp(['Test Comment', replyComment]);
+      await commentsPanelPage.checkCommentCount(1);
       await expect(newPage).toHaveScreenshot('comment-reply.png', {
         mask: [
           commentsPanelPage.commentsAuthorSection,
@@ -221,6 +225,7 @@ demoAccountFileTest(
       await viewModePage.openCommentsDropdown();
       await viewModePage.selectHideResolvedCommentsOption();
       await commentsPanelPage.isCommentResolvedThreadIconVisible(false);
+      await commentsPanelPage.checkCommentCount(1);
       await expect(newPage).toHaveScreenshot('resolved-comments-hidden.png', {
         mask: [
           commentsPanelPage.commentsAuthorSection,
@@ -235,6 +240,7 @@ demoAccountFileTest(
         await viewModePage.openCommentsDropdown();
         await viewModePage.selectHideResolvedCommentsOption();
         await commentsPanelPage.isCommentResolvedThreadIconVisible();
+        await commentsPanelPage.checkCommentCount(2);
         await expect(newPage).toHaveScreenshot('resolved-comments-show.png', {
           mask: [
             commentsPanelPage.commentsAuthorSection,
@@ -288,6 +294,7 @@ demoAccountFileTest(
       await viewModePage.openCommentsDropdown();
       await viewModePage.selectShowCommentsListOption();
       await viewModePage.isCommentInListVisible(false);
+      await commentsPanelPage.checkCommentCount(1);
       await expect(newPage).toHaveScreenshot('comments-list-hidden.png', {
         mask: [
           commentsPanelPage.commentsAuthorSection,

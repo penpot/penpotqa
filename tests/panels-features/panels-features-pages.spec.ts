@@ -99,7 +99,7 @@ demoAccountFileTest(qase([835], 'Switch between pages'), async () => {
 
 demoAccountFileTest(
   qase([836], 'Collapse/expand pages list'),
-  async ({ mainPage }) => {
+  async ({ mainPage, workspacePage }) => {
     await demoAccountFileTest.step(
       'Add a second page and collapse the pages list',
       async () => {
@@ -112,7 +112,11 @@ demoAccountFileTest(
     );
 
     await demoAccountFileTest.step('Verify pages list is collapsed', async () => {
-      await expect(pagesPanelPage.pagesBlock).toHaveScreenshot('hidden-pages.png');
+      const { pages } = workspacePage.leftSidebar;
+      await pages.checkPagesListIsExpanded(false);
+      await pages.checkAddPageButtonIsVisible();
+      await pages.checkPageIsVisible('Page 1', false);
+      await pages.checkPageIsVisible('Page 2', false);
     });
 
     await demoAccountFileTest.step(

@@ -40,6 +40,8 @@ demoAccountFileTest(
         versionName[0],
       );
       await historyPage.isPreviewVersionNotificationVisible(versionName[0]);
+      await layersTab.checkLayerRowIsVisible('Rectangle');
+      await layersTab.checkLayerRowIsVisible('Ellipse', false);
       await expect(mainPage.viewport).toHaveScreenshot(
         'preview-version-snapshot-a.png',
         {
@@ -54,6 +56,8 @@ demoAccountFileTest(
         versionName[1],
       );
       await historyPage.isPreviewVersionNotificationVisible(versionName[1]);
+      await layersTab.checkLayerRowIsVisible('Rectangle');
+      await layersTab.checkLayerRowIsVisible('Ellipse');
       await expect(mainPage.viewport).toHaveScreenshot(
         'preview-version-snapshot-b.png',
         {
@@ -68,6 +72,8 @@ demoAccountFileTest(
         versionName[0],
       );
       await historyPage.isPreviewVersionNotificationVisible(versionName[0]);
+      await layersTab.checkLayerRowIsVisible('Rectangle');
+      await layersTab.checkLayerRowIsVisible('Ellipse', false);
       await expect(mainPage.viewport).toHaveScreenshot(
         'preview-version-snapshot-a.png',
         {
@@ -79,6 +85,9 @@ demoAccountFileTest(
     await test.step(`Click on RESTORE ${versionName[0]}, assert confirmation modal, click to confirm and validate snapshot`, async () => {
       await historyVersions.clickPreviewBannerRestoreButton();
       await historyVersions.clickRestoreDialogRestoreButton();
+      await historyVersions.checkPreviewBannerIsVisible(false);
+      await layersTab.checkLayerRowIsVisible('Rectangle');
+      await layersTab.checkLayerRowIsVisible('Ellipse', false);
       await expect(mainPage.viewport).toHaveScreenshot('restored-version-a.png', {
         mask: mainPage.maskViewport(),
       });
