@@ -16,19 +16,21 @@ exportTest(
     [3935],
     'SVG export follows the active renderer when WebGL rendering is toggled',
   ),
-  async ({ workspacePage, layersPanelPage, exportedSvgPage }) => {
-    const exportSection = workspacePage.rightSidebar.designTab.export;
-
+  async ({
+    workspacePage,
+    layersPanelPage,
+    exportedSvgPage,
+    designTab,
+    layersTab,
+  }) => {
     await exportTest.step(
       `Export "${ExporterLayer.Shadow}" as SVG with WebGL rendering on`,
       async () => {
         await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Shadow);
-        await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
-          ExporterLayer.Shadow,
-        );
-        await exportSection.addExportWithFormat(ExportFormat.SVG);
-        const result = await exportSection.exportElement();
-        exportSection.checkExportedInBrowser(result);
+        await layersTab.checkLayerWithNameIsSelected(ExporterLayer.Shadow);
+        await designTab.export.addExportWithFormat(ExportFormat.SVG);
+        const result = await designTab.export.exportElement();
+        designTab.export.checkExportedInBrowser(result);
         await exportedSvgPage.open(result.download);
         exportedSvgPage.checkFileName('Shadow.svg');
         await exportedSvgPage.checkPixel(
@@ -50,11 +52,9 @@ exportTest(
       `Export "${ExporterLayer.Shadow}" again with the classic renderer`,
       async () => {
         await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Shadow);
-        await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
-          ExporterLayer.Shadow,
-        );
-        const result = await exportSection.exportElement();
-        exportSection.checkExportedByBackend(result);
+        await layersTab.checkLayerWithNameIsSelected(ExporterLayer.Shadow);
+        const result = await designTab.export.exportElement();
+        designTab.export.checkExportedByBackend(result);
         await exportedSvgPage.open(result.download);
         exportedSvgPage.checkFileName('Shadow.svg');
         await exportedSvgPage.checkPixel(
@@ -76,24 +76,20 @@ exportTest.describe('From a blank file', () => {
 
   exportTest(
     qase([348], 'Export ellipse (SVG) with and without suffix'),
-    async ({ mainPage, workspacePage, exportedSvgPage }) => {
-      const exportSection = workspacePage.rightSidebar.designTab.export;
-
+    async ({ mainPage, exportedSvgPage, designTab, layersTab }) => {
       await exportTest.step('Create a default ellipse and select it', async () => {
         await mainPage.createDefaultEllipseByCoordinates(200, 300);
-        await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
-          ellipseName,
-        );
+        await layersTab.checkLayerWithNameIsSelected(ellipseName);
       });
 
       await exportTest.step('Add an SVG export without suffix', async () => {
-        await exportSection.addExportWithFormat(ExportFormat.SVG);
-        await exportSection.checkExportSuffix('');
+        await designTab.export.addExportWithFormat(ExportFormat.SVG);
+        await designTab.export.checkExportSuffix('');
       });
 
       await exportTest.step('Export the ellipse', async () => {
-        const result = await exportSection.exportElement();
-        exportSection.checkExportedInBrowser(result);
+        const result = await designTab.export.exportElement();
+        designTab.export.checkExportedInBrowser(result);
         await exportedSvgPage.open(result.download);
         exportedSvgPage.checkFileName(`${ellipseName}.svg`);
       });
@@ -133,8 +129,8 @@ exportTest.describe('From a blank file', () => {
       await exportTest.step(
         'Export the ellipse with the "testSVG" suffix',
         async () => {
-          await exportSection.fillExportSuffix('testSVG');
-          const { download } = await exportSection.exportElement();
+          await designTab.export.fillExportSuffix('testSVG');
+          const { download } = await designTab.export.exportElement();
           await exportedSvgPage.open(download);
           exportedSvgPage.checkFileName(`${ellipseName}testSVG.svg`);
           await exportedSvgPage.checkSingleEllipse(

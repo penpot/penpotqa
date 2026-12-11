@@ -58,7 +58,7 @@ async function drawThreeNodes(
 
 pathTest(
   qase([487], 'Create Path (Toolbar) - closed'),
-  async ({ mainPage, workspacePage, pathEditorPage, layersTab }) => {
+  async ({ mainPage, pathEditorPage, layersTab, designTab }) => {
     const { overlayComp } = pathEditorPage;
     const [first, second, third] = await drawThreeNodes(
       pathEditorPage,
@@ -87,7 +87,7 @@ pathTest(
     await pathTest.step('Check the selection of the new path', async () => {
       await layersTab.selectLayer('Path');
       await mainPage.waitForResizeHandlerVisible();
-      await workspacePage.rightSidebar.designTab.measures.checkSize({
+      await designTab.measures.checkSize({
         width: '700',
         height: '500',
       });
@@ -129,9 +129,9 @@ pathTest(
     [490, 499],
     'Create Path (Shortcut P) - opened, then edit and delete its stroke',
   ),
-  async ({ mainPage, workspacePage, pathEditorPage, layersTab }) => {
+  async ({ mainPage, pathEditorPage, layersTab, designTab }) => {
     const { overlayComp } = pathEditorPage;
-    const { stroke } = workspacePage.rightSidebar.designTab;
+    const { stroke } = designTab;
     await pathTest.step('(490) Create Path (Shortcut P) - opened', async () => {
       let first: Point;
       let second: Point;
@@ -216,14 +216,8 @@ pathTest(
 
 pathTest(
   qase([501], 'Add, edit and remove Stroke Caps to Path (arrow, marker)'),
-  async ({
-    mainPage,
-    workspacePage,
-    pathEditorPage,
-    layersTab,
-    designPanelPage,
-  }) => {
-    const { stroke } = workspacePage.rightSidebar.designTab;
+  async ({ mainPage, pathEditorPage, layersTab, designPanelPage, designTab }) => {
+    const { stroke } = designTab;
 
     await pathTest.step(
       'Press P, click on three areas of the viewport and press Enter twice',

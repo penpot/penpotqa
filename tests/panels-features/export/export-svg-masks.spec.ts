@@ -17,16 +17,12 @@ exportTest(
     [3937],
     'SVG export of masked groups uses alpha masks, including soft masks and masks with shadows',
   ),
-  async ({ workspacePage, layersPanelPage, exportedSvgPage }) => {
-    const exportSection = workspacePage.rightSidebar.designTab.export;
-
+  async ({ layersPanelPage, exportedSvgPage, designTab, layersTab }) => {
     await exportTest.step('Export "Masked" as SVG', async () => {
       await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Masked);
-      await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
-        ExporterLayer.Masked,
-      );
-      await exportSection.addExportWithFormat(ExportFormat.SVG);
-      const { download } = await exportSection.exportElement();
+      await layersTab.checkLayerWithNameIsSelected(ExporterLayer.Masked);
+      await designTab.export.addExportWithFormat(ExportFormat.SVG);
+      const { download } = await designTab.export.exportElement();
       await exportedSvgPage.open(download);
       exportedSvgPage.checkFileName('Masked.svg');
     });
@@ -54,11 +50,9 @@ exportTest(
 
     await exportTest.step('Export "Soft mask" as SVG', async () => {
       await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.SoftMask);
-      await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
-        ExporterLayer.SoftMask,
-      );
-      await exportSection.addExportWithFormat(ExportFormat.SVG);
-      const { download } = await exportSection.exportElement();
+      await layersTab.checkLayerWithNameIsSelected(ExporterLayer.SoftMask);
+      await designTab.export.addExportWithFormat(ExportFormat.SVG);
+      const { download } = await designTab.export.exportElement();
       await exportedSvgPage.open(download);
       exportedSvgPage.checkFileName('Soft mask.svg');
     });
@@ -81,11 +75,9 @@ exportTest(
 
     await exportTest.step('Export "Masked shadow" as SVG', async () => {
       await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.MaskedShadow);
-      await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
-        ExporterLayer.MaskedShadow,
-      );
-      await exportSection.addExportWithFormat(ExportFormat.SVG);
-      const { download } = await exportSection.exportElement();
+      await layersTab.checkLayerWithNameIsSelected(ExporterLayer.MaskedShadow);
+      await designTab.export.addExportWithFormat(ExportFormat.SVG);
+      const { download } = await designTab.export.exportElement();
       await exportedSvgPage.open(download);
       exportedSvgPage.checkFileName('Masked shadow.svg');
     });

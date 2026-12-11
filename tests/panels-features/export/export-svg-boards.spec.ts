@@ -13,16 +13,18 @@ exportTest(
     [3933],
     'SVG export of a board keeps clipping, group opacity and blend mode, and extends bounds when unclipped',
   ),
-  async ({ workspacePage, designPanelPage, layersPanelPage, exportedSvgPage }) => {
-    const exportSection = workspacePage.rightSidebar.designTab.export;
-
+  async ({
+    designPanelPage,
+    layersPanelPage,
+    exportedSvgPage,
+    designTab,
+    layersTab,
+  }) => {
     await exportTest.step('Export the "Basic" board as SVG', async () => {
       await layersPanelPage.clickLayerOnLayersTab(ExporterLayer.Basic);
-      await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
-        ExporterLayer.Basic,
-      );
-      await exportSection.addExportWithFormat(ExportFormat.SVG);
-      const { download } = await exportSection.exportElement();
+      await layersTab.checkLayerWithNameIsSelected(ExporterLayer.Basic);
+      await designTab.export.addExportWithFormat(ExportFormat.SVG);
+      const { download } = await designTab.export.exportElement();
       await exportedSvgPage.open(download);
       exportedSvgPage.checkFileName('Basic.svg');
     });
@@ -62,7 +64,7 @@ exportTest(
       'Disable "Clip content" for the "Basic" board and export it again',
       async () => {
         await designPanelPage.clickOnClipContentButton();
-        const { download } = await exportSection.exportElement();
+        const { download } = await designTab.export.exportElement();
         await exportedSvgPage.open(download);
         exportedSvgPage.checkFileName('Basic.svg');
       },
@@ -90,9 +92,7 @@ exportTest(
     [3934],
     'Export selection of several elements as SVG downloads a ZIP with one SVG per element',
   ),
-  async ({ workspacePage, layersPanelPage }) => {
-    const exportSection = workspacePage.rightSidebar.designTab.export;
-
+  async ({ layersPanelPage, designTab, layersTab }) => {
     const layers = [ExporterLayer.Rect, ExporterLayer.Basic, ExporterLayer.Fills];
 
     await exportTest.step(
@@ -100,30 +100,30 @@ exportTest(
       async () => {
         await layersPanelPage.ctrlSelectLayersOnLayersTabByName(layers);
         for (const layer of layers) {
-          await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
-            layer,
-          );
+          await layersTab.checkLayerWithNameIsSelected(layer);
         }
       },
     );
 
     await exportTest.step('Add an SVG export to the selection', async () => {
-      await exportSection.addExportWithFormat(ExportFormat.SVG);
+      await designTab.export.addExportWithFormat(ExportFormat.SVG);
     });
 
     await exportTest.step(
       'Export the 3 elements from the "Export selection" dialog',
       async () => {
-        const result = await exportSection.exportElementsFromDialog(layers.length);
-        exportSection.checkDownloadedFileName(
+        const result = await designTab.export.exportElementsFromDialog(
+          layers.length,
+        );
+        designTab.export.checkDownloadedFileName(
           result.download,
           `${ExporterPage.Boards}.zip`,
         );
-        await exportSection.checkZipFileNames(
+        await designTab.export.checkZipFileNames(
           result.download,
           layers.map((layer) => `${layer}.svg`),
         );
-        exportSection.checkExportedInBrowser(result);
+        designTab.export.checkExportedInBrowser(result);
       },
     );
   },

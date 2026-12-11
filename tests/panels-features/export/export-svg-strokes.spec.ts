@@ -17,9 +17,13 @@ exportTest(
     [3942],
     'SVG export of inner, center and outer solid strokes keeps stroke alignment',
   ),
-  async ({ workspacePage, designPanelPage, layersPanelPage, exportedSvgPage }) => {
-    const exportSection = workspacePage.rightSidebar.designTab.export;
-
+  async ({
+    designPanelPage,
+    layersPanelPage,
+    exportedSvgPage,
+    designTab,
+    layersTab,
+  }) => {
     for (const layer of [
       ExporterLayer.Inner,
       ExporterLayer.Center,
@@ -29,11 +33,9 @@ exportTest(
 
       await exportTest.step(`Export "${layer}" as SVG`, async () => {
         await layersPanelPage.clickLayerOnLayersTab(layer);
-        await workspacePage.leftSidebar.layersTab.checkLayerWithNameIsSelected(
-          layer,
-        );
-        await exportSection.addExportWithFormat(ExportFormat.SVG);
-        const { download } = await exportSection.exportElement();
+        await layersTab.checkLayerWithNameIsSelected(layer);
+        await designTab.export.addExportWithFormat(ExportFormat.SVG);
+        const { download } = await designTab.export.exportElement();
         await exportedSvgPage.open(download);
         exportedSvgPage.checkFileName(`${layer}.svg`);
       });
@@ -61,7 +63,7 @@ exportTest(
     );
 
     await exportTest.step(`Export "${ExporterLayer.Outer}" again`, async () => {
-      const { download } = await exportSection.exportElement();
+      const { download } = await designTab.export.exportElement();
       await exportedSvgPage.open(download);
       exportedSvgPage.checkFileName(`${ExporterLayer.Outer}.svg`);
     });
