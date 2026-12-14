@@ -91,10 +91,11 @@ needed.
 
 #### Outputs
 
-| Output   | Description                                        |
-| -------- | -------------------------------------------------- |
-| `passed` | Number of tests that passed (flaky ones included). |
-| `failed` | Number of tests that failed.                       |
+| Output         | Description                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| `passed`       | Number of tests that passed (flaky ones included).                                                  |
+| `failed`       | Number of tests that failed.                                                                        |
+| `new-failures` | Failed tests labelled 🔴 new: not failing on the latest daily PRE run and not known as flaky there. |
 
 The step fails when any test fails, like a normal test step.
 
@@ -139,7 +140,13 @@ affect the QA dashboards.
 When the run finishes, you get:
 
 1. **A summary on the run page**: passed, failed, flaky and skipped counts, the
-   URL tested and the tests selected.
+   URL and Penpot version tested and the tests selected. When something failed
+   or was flaky, a table labels each test, compared with the latest daily run
+   on PRE: 🔴 new failure (probably your change), 🔵 also fails on PRE,
+   🟠 known flaky (fails now and then on PRE) or 🟡 flaky (passed on retry).
+   PRE runs another Penpot version, so a new failure can also come from code
+   already in develop: the summary shows both versions and links the commits
+   between them.
 2. **An "Open the report" link** at the end of that summary (manual workflow
    only): the full Playwright report, opened directly in your browser with
    traces and videos. The link is public, like the daily reports, and
