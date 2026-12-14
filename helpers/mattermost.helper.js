@@ -49,7 +49,13 @@ async function generateMessage(
     ? `run-${process.env.GITHUB_RUN_ID}-${reportSuffix}`
     : `run-${process.env.GITHUB_RUN_ID}`;
 
-  const messageWithLink = `**Total Tests** : **${
+  // Short run number (#856) first, so the post can be matched with the report index and the triage.
+  const runLine = `**[Run #${process.env.GITHUB_RUN_NUMBER}](https://github.com/penpot/penpotqa/actions/runs/${
+    process.env.GITHUB_RUN_ID
+  }) · ${reportSuffix || browserName}**`;
+
+  const messageWithLink = `${runLine}
+**Total Tests** : **${
     results.Passed + results.Failed + results.Flaky
   }**   :person_doing_cartwheel:   **Success Percentage:** **${roundNumber(
     results.PercentPassed,
@@ -57,9 +63,6 @@ async function generateMessage(
        :white_check_mark: Success: ${results.Passed}
        :x: Failure: ${results.Failed}
        :ballot_box_with_check: Flaky: ${results.Flaky}
-       :cat2: GitRun: https://github.com/penpot/penpotqa/actions/runs/${
-         process.env.GITHUB_RUN_ID
-       }
        :stopwatch: Duration: ${formatDuration(results.Duration)}
        :computer: Browser: ${browserName}
        :herb: Branch: ${process.env.GITHUB_REF_NAME || 'N/A'}${folderLine}${repeatEachLine}${userMentionLine}${testdinoLine}

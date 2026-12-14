@@ -61,6 +61,9 @@ const APP_VERSION = arg('app-version', ''); // optional: deployed app version th
 // REPORT_URL (every report URL this repo builds embeds it as /run-<id>/) so old callers that only
 // pass --report-url still get it for free.
 const RUN_ID = arg('run-id', '') || REPORT_URL.match(/run-(\d+)/)?.[1] || '';
+const RUN_NUMBER = arg('run-number', ''); // the run's short number in the Actions tab (#856)
+const RUN_DATE = arg('run-date', '');
+const ENTERPRISE_REPORT_URL = arg('enterprise-report-url', '');
 const DRY_RUN = process.env.DRY_RUN === '1';
 
 // --close-ref: bypass the whole parse/cluster/create pipeline and force-close specific Taiga task
@@ -743,6 +746,16 @@ async function main() {
 
   const acknowledged = new Map<string, string>(); // fingerprint -> 'triaged' (task closed per team convention)
 
+  // A missing results file (e.g. the enterprise suite didn't upload) would make every task of
+  // that suite look fixed and get auto-closed.
+  const missingResults = RESULTS_PATHS.filter((p) => !fs.existsSync(p));
+  if (missingResults.length && resolved.length) {
+    console.log(
+      `⚠️  Missing results: ${missingResults.join(', ')}. Not resolving ${resolved.length} entries this run.`,
+    );
+    resolved.length = 0;
+  }
+
   // Snapshot resolved entries now — closing may delete them from state below.
   const resolvedInfo = resolved.map((fp) => {
     // Every task tracked against this entry: the single taskId (release/cluster mode, file mode)
@@ -827,8 +840,7 @@ async function main() {
           `Triage of daily test failures for release **${RELEASE}**.`,
           '',
           `Run date: ${today}`,
-          RUN_ID ? `Run: ${RUN_ID}` : '',
-          REPORT_URL ? `[HTML report](${REPORT_URL})` : '',
+          runRef(),
           '',
           'Each task below is one failure cluster (one root cause). Classify each as real bug or test to update.',
           ...(changelog
@@ -903,8 +915,7 @@ async function main() {
                   `**Failing tests (${tests.length}):**`,
                   ...lines,
                   '',
-                  RUN_ID ? `Run: ${RUN_ID}` : '',
-                  REPORT_URL ? `[HTML report](${REPORT_URL})` : '',
+                  runRef(),
                 ].join('\n'),
               );
               if (state[fileKey]) {
@@ -1008,8 +1019,7 @@ async function main() {
                   '',
                   ...fileSections,
                   '',
-                  RUN_ID ? `Run: ${RUN_ID}` : '',
-                  REPORT_URL ? `[HTML report](${REPORT_URL})` : '',
+                  runRef(),
                 ].join('\n'),
               );
               if (state[folderKey]) {
@@ -1064,7 +1074,7 @@ async function main() {
       if (taiga && storyId && knownClusters.length) {
         await taiga.commentStory(
           storyId,
-          `Re-run on ${today}${RUN_ID ? ` (run ${RUN_ID})` : ''}: ${knownClusters.length} cluster(s) still failing, ${newClusters.length} new. Report: ${REPORT_URL}`,
+          `Re-run on ${today}: ${knownClusters.length} cluster(s) still failing, ${newClusters.length} new. ${runRef()}`,
         );
       }
       // Team convention: closing a task (with a result comment) = TRIAGED.
@@ -1167,7 +1177,7 @@ async function main() {
         if (taiga && entry.taigaId) {
           await taiga.commentStory(
             entry.taigaId,
-            `Still failing on ${today}${RUN_ID ? ` (run ${RUN_ID})` : ''} (${c.tests.length} tests, ${entry.consecutiveRuns} consecutive runs). Report: ${REPORT_URL}`,
+            `Still failing on ${today} (${c.tests.length} tests, ${entry.consecutiveRuns} consecutive runs). ${runRef()}`,
           );
         }
       }
@@ -1256,6 +1266,7 @@ async function main() {
     `## Triage${RELEASE ? ` — release ${RELEASE}` : ' — daily'}${CLOSE_ONLY ? ' (close-only sweep)' : ''} — ${today}`,
     '',
   ];
+  if (runRef()) digest.push(`**Triaged:** ${runRef()}`, '');
   digest.push(
     `**${hardFailures.length} failures** in **${clusters.size} clusters** · ${flakyTests.length} flaky · ${resolved.length} resolved`,
   );
@@ -1265,8 +1276,6 @@ async function main() {
       `App changes since last triage: **${changelog.total} commits** — [compare](${changelog.compareUrl})`,
     );
   }
-  if (RUN_ID) digest.push(`Run: \`${RUN_ID}\``);
-  if (REPORT_URL) digest.push(`[Full HTML report](${REPORT_URL})`);
   if (CLOSE_ONLY)
     digest.push(
       '',
@@ -1318,7 +1327,7 @@ async function main() {
     ? ((state as any)['__release_story__'] as StateEntry | undefined)?.taigaRef
     : undefined;
   const mm: string[] = [];
-  const verdict = `**:mag: Triage${RELEASE ? ` release ${RELEASE}` : ''}${CLOSE_ONLY ? ' (close-only sweep)' : ''}** — ${CLOSE_ONLY ? `${newClusters.length + knownClusters.length} cluster(s) left untouched` : `${newClusters.length} new · ${knownClusters.length} known${acknowledged.size ? ` (${acknowledged.size} triaged)` : ''}`} · ${resolved.length} resolved${releaseStoryRef ? ` · ${taigaLink(releaseStoryRef)}` : ''}${APP_VERSION ? `\napp \`${APP_VERSION}\`${versionChanged ? ` :warning: changed from \`${prevVersion!.version}\`${changelog ? ` ([${changelog.total} commits](${changelog.compareUrl}))` : ''}` : ''}` : ''}`;
+  const verdict = `**:mag: Triage${RELEASE ? ` release ${RELEASE}` : ''}${CLOSE_ONLY ? ' (close-only sweep)' : ''}**${runRef() ? ` · ${runRef()}` : ''}\n${CLOSE_ONLY ? `${newClusters.length + knownClusters.length} cluster(s) left untouched` : `${newClusters.length} new · ${knownClusters.length} known${acknowledged.size ? ` (${acknowledged.size} triaged)` : ''}`} · ${resolved.length} resolved${releaseStoryRef ? ` · ${taigaLink(releaseStoryRef)}` : ''}${APP_VERSION ? `\napp \`${APP_VERSION}\`${versionChanged ? ` :warning: changed from \`${prevVersion!.version}\`${changelog ? ` ([${changelog.total} commits](${changelog.compareUrl}))` : ''}` : ''}` : ''}`;
   mm.push(verdict);
   if (newClusters.length && !CLOSE_ONLY) {
     mm.push('', '**New:**');
@@ -1342,14 +1351,11 @@ async function main() {
         `**Resolved — close manually:** ${manual.map((r) => (r.taskRefs.length ? r.taskRefs.map((ref) => taigaTaskLink(ref)).join(', ') : taigaLink(r.storyRef))).join(', ')}`,
       );
   }
-  mm.push(
-    '',
-    `${hardFailures.length} failures · ${flakyTests.length} flaky${RUN_ID ? ` · run \`${RUN_ID}\`` : ''}${REPORT_URL ? ` · [HTML report](${REPORT_URL})` : ''}`,
-  );
+  mm.push('', `${hardFailures.length} failures · ${flakyTests.length} flaky`);
   const nothingChanged =
     newClusters.length === 0 && resolved.length === 0 && knownClusters.length > 0;
   const mmText = nothingChanged
-    ? `**:mag: Triage${RELEASE ? ` release ${RELEASE}` : ''}** — re-run: nothing new, ${knownClusters.length} known cluster${knownClusters.length > 1 ? 's' : ''} still failing${acknowledged.size ? ` (${acknowledged.size} triaged)` : ''}.${releaseStoryRef ? ` ${taigaLink(releaseStoryRef)}` : ''}`
+    ? `**:mag: Triage${RELEASE ? ` release ${RELEASE}` : ''}**${runRef() ? ` · ${runRef()}` : ''}\nre-run: nothing new, ${knownClusters.length} known cluster${knownClusters.length > 1 ? 's' : ''} still failing${acknowledged.size ? ` (${acknowledged.size} triaged)` : ''}.${releaseStoryRef ? ` ${taigaLink(releaseStoryRef)}` : ''}`
     : mm.join('\n');
 
   const mmWebhook = process.env.MATTERMOST_WEBHOOK_URL;
@@ -1483,6 +1489,21 @@ async function fetchChangelog(
   }
 }
 
+/** The triaged run as `[Daily #856](run) (2026-12-11) · reports: [standard](…) · [enterprise](…)`. */
+function runRef(): string {
+  const reports = [
+    REPORT_URL && `[standard](${REPORT_URL})`,
+    ENTERPRISE_REPORT_URL && `[enterprise](${ENTERPRISE_REPORT_URL})`,
+  ].filter(Boolean);
+  const repo = process.env.GITHUB_REPOSITORY || 'penpot/penpotqa';
+  const run = RUN_ID
+    ? `[Daily #${RUN_NUMBER || RUN_ID}](https://github.com/${repo}/actions/runs/${RUN_ID})${RUN_DATE ? ` (${RUN_DATE})` : ''}`
+    : '';
+  return [run, reports.length ? `reports: ${reports.join(' · ')}` : '']
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function taigaTaskLink(ref?: number): string {
   if (!ref) return 'Taiga task #?';
   const base = process.env.TAIGA_PUBLIC_URL || process.env.TAIGA_URL;
@@ -1532,8 +1553,7 @@ function clusterDescription(c: Cluster): string {
     c.errorSample,
     '```',
     '',
-    RUN_ID ? `Run: ${RUN_ID}` : '',
-    REPORT_URL ? `[HTML report](${REPORT_URL})` : '',
+    runRef(),
     `_Cluster \`${c.fingerprint}\` — auto-created by daily triage. Classify: real bug vs test to update._`,
   ];
   return lines.join('\n');

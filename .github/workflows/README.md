@@ -27,7 +27,7 @@ Manual GitHub Action that triages QA failures for a release and files them in Ta
 
 ### When to run it
 
-During **freeze week / release promotion**, once there's a scheduled daily PRE run you want triaged for the upcoming release. Typical flow: run it once early in freeze week to open the story, then re-run as needed (e.g. after new daily runs) to pick up newly appearing failures — old ones already triaged won't be touched again.
+During **freeze week / release promotion**, once there's a daily PRE run you want triaged for the upcoming release. Typical flow: run it once early in freeze week to open the story, then re-run as needed (e.g. after new daily runs) to pick up newly appearing failures — old ones already triaged won't be touched again.
 
 **You don't need to prepare anything in Taiga first** — the story and every task in it are created for you the first time you run this for a given `release_tag`. Just fill in `release_tag` and hit run; everything else has a sane default.
 
@@ -35,11 +35,11 @@ During **freeze week / release promotion**, once there's a scheduled daily PRE r
 
 ### What it does
 
-1. **Finds the report to triage** — either the run ID you give it, or (default) the last completed _scheduled_ daily run on `main` from the `playwright_pre_daily.yml` workflow.
+1. **Finds the report to triage** — either the run ID you give it, or (default) the newest completed daily run on `main` from the `playwright_pre_daily.yml` workflow whose report is in S3, scheduled or launched by hand (the cron often starts hours late, so manual runs count too). If a newer daily run is still running, the job summary says so. The summary starts with the run, its date and the app version that were triaged.
 2. **Downloads** that run's `results.json` and app version from S3, plus the enterprise suite's `results.json` if that run has one (the daily workflow's `tests_enterprise` job, added later — older runs won't have it, and that's fine, see below).
 3. **Loads previous triage state** for this release tag from S3 (if any exists) — this is how it knows which failures it's already seen.
 4. **Runs `scripts/triage.ts`**, which:
-   - Parses the Playwright results — standard and enterprise together when both are available, merged into one clustering pass so they land in the same release story instead of two separate triages stepping on each other's state — and separates real failures from flaky tests (failed then passed on retry — flaky ones are counted in the digest but not filed). Tasks made up entirely of enterprise specs get an `[enterprise]` prefix in their subject so they're distinguishable from the rest of the story. If the enterprise report is missing for this run, it just triages the standard suite — no error.
+   - Parses the Playwright results — standard and enterprise together when both are available, merged into one clustering pass so they land in the same release story instead of two separate triages stepping on each other's state — and separates real failures from flaky tests (failed then passed on retry — flaky ones are counted in the digest but not filed). Tasks made up entirely of enterprise specs get an `[enterprise]` prefix in their subject so they're distinguishable from the rest of the story. If the enterprise report is missing for this run, it triages the standard suite only and closes no task in that run (otherwise every enterprise task would look fixed); the job summary warns about it.
    - **Clusters failures by root cause**, not by test: it normalizes each error message (strips timestamps, ids, line numbers, etc.) so the same underlying bug filed from different tests/runs hashes to the same cluster. Screenshot/visual-diff failures are clustered **strictly per spec file** instead — the error text (snapshot name, diff stats) is never part of that fingerprint, so every `toHaveScreenshot` failure in one file collapses into a single cluster/task no matter how many different diffs it covers.
    - Creates the release story in Taiga if it doesn't exist yet (subject `[release <tag>] Daily failures triage`, tagged `needs-triage` + `release-<tag>`, optionally linked under `epic_ref`).
    - Adds **one task per new cluster** (or per file with `group_by: file`, or per folder for screenshot failures with `group_by: folder` — functional bugs still get their own task) — see "What's in a task" below.
@@ -98,7 +98,7 @@ In `group_by: folder` mode, **screenshot/visual-diff failures** are bundled into
 | Input           | Required | What it does                                                                                                                                      |
 | --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `release_tag`   | ✅       | Release tag, e.g. `2.18` — **not** the full build string. Taiga story gets tagged `release-2.18`. See the callout above.                          |
-| `report_run_id` | ❌       | Only set if you want to triage a specific run instead of the latest scheduled daily run.                                                          |
+| `report_run_id` | ❌       | Only set if you want to triage a specific run instead of the newest daily run with a report.                                                      |
 | `group_by`      | ❌       | `cluster` (default), `file`, or `folder` — controls task granularity in the story. See "What's in a task" for what `folder` mode does.            |
 | `epic_ref`      | ❌       | Taiga epic number to link the story under.                                                                                                        |
 | `reset_state`   | ❌       | `true` to forget all prior triage state for this tag (treats every failure as new). The old Taiga story is deleted for you automatically.         |
@@ -109,7 +109,7 @@ In `group_by: folder` mode, **screenshot/visual-diff failures** are bundled into
 - Requires the **PRE** environment (grants access to the Mattermost webhook secret).
 - Needs `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` and Taiga secrets configured in repo settings — nothing to set up per run.
 - Resolved tasks in Taiga are auto-assigned to `qa.integrations.bot`.
-- If no completed scheduled daily run exists on `main`, the job fails early with a clear error.
+- If no daily run on `main` has a report in S3, the job ends green with a notice in the summary and Taiga is unchanged. A `report_run_id` without a report still fails, as it's usually a typo.
 - `reset_state` deletes the old release story in Taiga itself (best-effort — if that call fails, e.g. the story was already gone, it logs and carries on rather than blocking the reset). You never need to delete it by hand first.
 
 ---
