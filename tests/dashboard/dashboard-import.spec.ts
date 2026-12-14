@@ -71,7 +71,7 @@ demoAccountApiFixture(
       'documents/hand-made-icons-by-cocomaterial.penpot',
     );
     await dashboardPage.isImportErrorDisplayed(
-      "The following files have errors:Hand-Made Icons by cocomaterialWe couldn't verify this file.",
+      'The following files have errors:Hand-Made Icons by cocomaterialSomething went wrong while processing this file.',
     );
     await dashboardPage.clickOnModalAcceptButton();
   },
