@@ -50,6 +50,11 @@ outputs:
   failed:
     description: 'Number of tests that failed'
     value: ${{ steps.summary.outputs.failed }}
+  new-failures:
+    description: >-
+      Number of failed tests labelled as new: not failing on the latest daily
+      PRE run and not known as flaky there
+    value: ${{ steps.summary.outputs.new-failures }}
 
 runs:
   using: 'composite'
@@ -163,6 +168,30 @@ runs:
         echo "📋 npx playwright test ${ARGS[*]}"
         npx playwright test "${ARGS[@]}"
 
+    - name: Fetch latest PRE results
+      id: pre
+      if: always()
+      continue-on-error: true
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        IDS=$(gh run list --repo penpot/penpotqa \
+          --workflow playwright_pre_daily.yml --branch main --event schedule \
+          --status completed --limit 5 --json databaseId --jq '.[].databaseId')
+        for ID in $IDS; do
+          if curl -fsS -o "$RUNNER_TEMP/pre-results.json" \
+            "https://kaleidos-qa-reports.s3.amazonaws.com/run-$ID/results.json"; then
+            echo "run-id=$ID" >> "$GITHUB_OUTPUT"
+            VERSION=$(curl -fsS "https://kaleidos-qa-reports.s3.amazonaws.com/run-$ID/app-version.txt" || true)
+            echo "version=$(echo "$VERSION" | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+            echo "✅ Comparing with PRE run $ID"
+            exit 0
+          fi
+        done
+        rm -f "$RUNNER_TEMP/pre-results.json"
+        echo "⚠️ No PRE results found to compare with"
+
     - name: Write summary
       id: summary
       if: always()
@@ -173,6 +202,9 @@ runs:
         TESTS: ${{ inputs.tests }}
         GREP: ${{ inputs.grep }}
         ARTIFACT: ${{ inputs.artifact-name }}
+        PRE_RUN_ID: ${{ steps.pre.outputs.run-id }}
+        PRE_VERSION: ${{ steps.pre.outputs.version }}
+        BASE_URL: ${{ inputs.base-url }}
       run: |
         RESULTS=playwright-report/results.json
         if [ ! -f "$RESULTS" ]; then
@@ -183,8 +215,12 @@ runs:
           const s = require(process.argv[1]).stats;
           console.log(s.expected + s.flaky, s.unexpected, s.flaky, s.skipped);
         ' "$PWD/$RESULTS")
+        TESTED_VERSION=$(curl -sL --max-time 20 "$BASE_URL" \
+          | grep -oE 'penpotVersion = "[^"]+"' | head -1 \
+          | sed 's/penpotVersion = "//; s/"$//' | tr -cd 'A-Za-z0-9._+-' | cut -c1-64 || true)
         echo "passed=$PASSED" >> "$GITHUB_OUTPUT"
         echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
+        if [ "$FAILED" = "0" ]; then echo "new-failures=0" >> "$GITHUB_OUTPUT"; fi
         {
           [ "$FAILED" = "0" ] && echo "### ✅ Penpot QA suite" || echo "### ❌ Penpot QA suite"
           echo ""
@@ -192,11 +228,23 @@ runs:
           echo "|---|---|---|---|"
           echo "| $PASSED | $FAILED | $FLAKY | $SKIPPED |"
           echo ""
-          echo "- Penpot: \`$LABEL\`"
+          echo "- Penpot: \`$LABEL\`${TESTED_VERSION:+ · \`$TESTED_VERSION\`}"
           echo "- Tests: \`${TESTS:-all}\`${GREP:+ · grep \`$GREP\`}"
           echo "- Tests tagged \`@external\` (Gmail, SSO) were skipped."
           echo "- Download the **$ARTIFACT** artifact and open \`index.html\` for traces, videos and screenshots."
         } >> "$GITHUB_STEP_SUMMARY"
+        if [ "$FAILED" != "0" ] || [ "$FLAKY" != "0" ]; then
+          npx tsx scripts/any-env/classify-failures.ts \
+            --results "$RESULTS" \
+            --pre-results "$RUNNER_TEMP/pre-results.json" \
+            --pre-run-id "$PRE_RUN_ID" \
+            --pre-version "$PRE_VERSION" \
+            --tested-version "$TESTED_VERSION" \
+            --out "$RUNNER_TEMP/failure-labels.md" \
+            --github-output "$GITHUB_OUTPUT" \
+            && cat "$RUNNER_TEMP/failure-labels.md" >> "$GITHUB_STEP_SUMMARY" \
+            || echo "⚠️ Could not label the failures"
+        fi
 
     - name: Upload report
       if: always()
