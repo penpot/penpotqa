@@ -134,15 +134,19 @@ Daily Mattermost digest for the pirate: what's ready to review for the next rele
    - have Status **Ready for QA**,
    - are of type **Feature** or **Enhancement**,
    - are on that milestone.
-3. Posts the full list to the **qa-notifications-digest** channel, through the general `MATTERMOST_GH_ACTIONS_WEBHOOK` webhook (the channel is set in the workflow's `MATTERMOST_CHANNEL`). Items that weren't in the last posted list are marked :new:.
-4. Saves the list to `s3://kaleidos-qa-reports/ready-for-qa/state.json` for the next run.
+3. Makes sure each issue has its task in Taiga, in the release epic for the milestone (`2.21.0` → **Release 2.21**):
+   - Enhancements go in the "Enhancements 2.21: …" story and features in "Features 2.21: …". A missing story is created ("Enhancements 2.21: Design test cases").
+   - A task whose subject ends in `#<issue number>` counts as existing, including tasks created by hand. Missing ones are created as `<title> #<number>`, unassigned, in New, tagged `from-ready-for-qa-digest`.
+   - If the epic doesn't exist, nothing is created and the post says so. Tasks are never changed or closed. If Taiga fails, the post still goes out with a warning.
+4. Posts the full list to the **qa-notifications-digest** channel, through the general `MATTERMOST_GH_ACTIONS_WEBHOOK` webhook (the channel is set in the workflow's `MATTERMOST_CHANNEL`). Items that weren't in the last posted list are marked :new:, and each one links to its Taiga task.
+5. Saves the list to `s3://kaleidos-qa-reports/ready-for-qa/state.json` for the next run.
 
 ### How to run it
 
 It runs on weekdays at 07:00 UTC. To run it by hand: **Actions → Ready for QA issues daily digest → Run workflow**.
 
 - `milestone`: use another milestone for this run only, e.g. `2.22.0`, instead of `READY_FOR_QA_MILESTONE`. A run with an override doesn't update the saved list, so the next daily run still compares against the last normal run.
-- `dry_run`: write the message to the job summary only; nothing is posted or saved.
+- `dry_run`: write the message to the job summary only; nothing is posted, saved or created in Taiga (the log lists the tasks it would create).
 
 Locally:
 
@@ -150,11 +154,11 @@ Locally:
 GITHUB_TOKEN=$(gh auth token) npx tsx scripts/ready-for-qa/ready-for-qa.ts --dry-run --milestone 2.21.0
 ```
 
-The token needs the `read:project` scope (`gh auth refresh -s read:project`).
+The token needs the `read:project` scope (`gh auth refresh -s read:project`). Taiga is skipped unless the `TAIGA_*` variables are set (see `.env.example`).
 
 ### Good to know
 
-- Requires the **PRE** environment and two secrets:
+- Requires the **PRE** environment, the Taiga secrets and variables the release triage uses (`TAIGA_URL`, `TAIGA_USERNAME`, `TAIGA_PASSWORD`, `TAIGA_PROJECT`, `TAIGA_PUBLIC_URL`), and two secrets:
   - `MATTERMOST_GH_ACTIONS_WEBHOOK`: a general incoming webhook, not locked to one channel, created by someone who is a member of `qa-notifications-digest`.
   - `QA_GH_PROJECT_TOKEN`: a classic PAT with `read:project`, which the GitHub dashboard already uses.
 - Issue titles are escaped in the message, so Markdown or `@channel`/`@all` in a title can't format the post or ping the channel.

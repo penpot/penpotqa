@@ -67,6 +67,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.QA_GH_PROJECT_TOKEN }}
           MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_GH_ACTIONS_WEBHOOK }}
           MATTERMOST_CHANNEL: qa-notifications-digest
+          TAIGA_URL: ${{ secrets.TAIGA_URL }}
+          TAIGA_PUBLIC_URL: ${{ vars.TAIGA_PUBLIC_URL }}
+          TAIGA_USERNAME: ${{ secrets.TAIGA_USERNAME }}
+          TAIGA_PASSWORD: ${{ secrets.TAIGA_PASSWORD }}
+          TAIGA_PROJECT: ${{ vars.TAIGA_PROJECT }}
           MILESTONE: ${{ inputs.milestone || vars.READY_FOR_QA_MILESTONE }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: |

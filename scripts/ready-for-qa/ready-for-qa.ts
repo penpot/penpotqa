@@ -17,10 +17,15 @@
  *   MILESTONE               Milestone, when --milestone isn't given
  *   MATTERMOST_WEBHOOK_URL  Incoming webhook; required unless --dry-run
  *   MATTERMOST_CHANNEL      Channel to post to (optional)
+ *   TAIGA_URL, TAIGA_USERNAME, TAIGA_PASSWORD, TAIGA_PROJECT
+ *                           Taiga access to create the tasks (skipped if not set)
+ *   TAIGA_PUBLIC_URL        Web host for task links (default https://tree.taiga.io)
  */
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { syncTaigaTasks, TaigaResult } from './taiga';
+import { ReadyIssue } from './types';
 
 const GH_ORG = 'penpot';
 const GH_REPO = 'penpot/penpot';
@@ -36,17 +41,6 @@ interface Options {
   statePath: string | null;
   digestPath: string | null;
   dryRun: boolean;
-}
-
-interface ReadyIssue {
-  number: number;
-  repo: string;
-  title: string;
-  url: string;
-  type: string;
-  milestone: string;
-  readySince: string;
-  isNew: boolean;
 }
 
 interface State {
@@ -239,24 +233,66 @@ function escapeText(text: string): string {
 }
 
 /**
+ * Builds the Markdown link to a Taiga task.
+ * @param ref - Task ref.
+ * @returns The link.
+ */
+function taigaTaskLink(ref: number): string {
+  const base = process.env.TAIGA_PUBLIC_URL || 'https://tree.taiga.io';
+  return `[Taiga #${ref}](${base}/project/${process.env.TAIGA_PROJECT}/task/${ref})`;
+}
+
+/**
+ * Runs the Taiga sync without stopping the digest if Taiga fails.
+ * @param issues - Issues of the digest.
+ * @param milestone - Milestone of the digest.
+ * @param dryRun - Don't create anything.
+ * @returns The Taiga result, with a warning if it failed.
+ */
+async function runTaiga(
+  issues: ReadyIssue[],
+  milestone: string,
+  dryRun: boolean,
+): Promise<TaigaResult> {
+  try {
+    return await syncTaigaTasks(issues, milestone, dryRun);
+  } catch (err) {
+    console.warn(err instanceof Error ? err.message : String(err));
+    return {
+      taskRefs: new Map(),
+      created: 0,
+      warning: 'Taiga failed, tasks not checked. See the run log.',
+    };
+  }
+}
+
+/**
  * Builds the Mattermost message.
  * @param milestone - Milestone of the list.
  * @param issues - Issues to list, already marked as new or not.
+ * @param taiga - Taiga task refs and warning, if Taiga ran.
  * @returns The message in Mattermost markdown.
  */
-function buildMessage(milestone: string, issues: ReadyIssue[]): string {
+function buildMessage(
+  milestone: string,
+  issues: ReadyIssue[],
+  taiga: TaigaResult | null,
+): string {
   const newCount = issues.filter((i) => i.isNew).length;
   const header =
     `**🏴‍☠️ Ready for QA – milestone ${milestone}** ` +
     `(${issues.length} total, ${newCount} new) · [project](${PROJECT_URL})`;
+  const warning = taiga?.warning ? `\n\n:warning: ${taiga.warning}` : '';
   if (issues.length === 0)
-    return `${header}\n\nNothing Ready for QA for ${milestone} today.`;
+    return `${header}\n\nNothing Ready for QA for ${milestone} today.${warning}`;
   const lines = issues.map((i) => {
     const ref = i.repo === GH_REPO ? `#${i.number}` : `${i.repo}#${i.number}`;
     const mark = i.isNew ? ':new: ' : '';
-    return `- ${mark}[${ref}](${i.url}) ${escapeText(i.title)} · ${i.type} · ${i.milestone} · ${readySinceText(i.readySince)}`;
+    const taskRef = taiga?.taskRefs.get(i.url);
+    const task = taskRef ? ` · ${taigaTaskLink(taskRef)}` : '';
+    return `- ${mark}[${ref}](${i.url}) ${escapeText(i.title)} · ${i.type} · ${i.milestone} · ${readySinceText(i.readySince)}${task}`;
   });
-  return `${header}\n\n${lines.join('\n')}`;
+  return `${header}\n\n${lines.join('\n')}${warning}`;
 }
 
 /**
@@ -305,7 +341,8 @@ async function main(): Promise<void> {
       Number(b.isNew) - Number(a.isNew) || a.readySince.localeCompare(b.readySince),
   );
 
-  const message = buildMessage(milestone, issues);
+  const taiga = await runTaiga(issues, milestone, options.dryRun);
+  const message = buildMessage(milestone, issues, taiga);
   console.log(`\n${message}\n`);
   if (options.digestPath) writeFile(options.digestPath, `${message}\n`);
 
