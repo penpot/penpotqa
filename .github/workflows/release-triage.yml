@@ -51,16 +51,13 @@ jobs:
   triage:
     runs-on: ubuntu-latest
     environment: PRE # grants access to MATTERMOST_WEBHOOK_DAILY_REPORT (environment secret)
+    env:
+      STATE_S3: s3://kaleidos-qa-reports/triage/state-release-${{ inputs.release_tag }}.json
     steps:
-      - name: Reject reset_state + close_only together
-        if: ${{ inputs.reset_state == true && inputs.close_only == true }}
+      - name: Check release_tag
+        env:
+          TAG: ${{ inputs.release_tag }}
         run: |
-          echo "reset_state wipes triage state right before close_only would need it to find what's resolved — pick one." >&2
-          exit 1
-
-      - name: Sanity-check release_tag
-        run: |
-          TAG="${{ inputs.release_tag }}"
           if [[ "$TAG" =~ -g[0-9a-f]{7,40}$ ]]; then
             {
               echo "### :warning: release_tag looks like a full build string"
@@ -91,33 +88,13 @@ jobs:
 
       - name: Pull per-release triage state
         if: steps.report.outputs.found == 'true'
-        uses: ./.github/actions/triage-state
-        with:
-          mode: pull
-          release-tag: ${{ inputs.release_tag }}
-
-      - name: Reset per-release triage state
-        if: ${{ inputs.reset_state == true && steps.report.outputs.found == 'true' }}
-        uses: ./.github/actions/triage-state
-        with:
-          mode: reset
-          release-tag: ${{ inputs.release_tag }}
-          taiga-url: ${{ secrets.TAIGA_URL }}
-          taiga-username: ${{ secrets.TAIGA_USERNAME }}
-          taiga-password: ${{ secrets.TAIGA_PASSWORD }}
+        run: |
+          mkdir -p .triage
+          aws s3 cp "$STATE_S3" .triage/state.json || echo "First triage for this release."
 
       - name: Run report triage
         if: steps.report.outputs.found == 'true'
         run: |
-          CLOSE_ONLY_FLAG=""
-          if [ "${{ inputs.close_only }}" = "true" ]; then
-            CLOSE_ONLY_FLAG="--close-only"
-            echo "Close-only sweep: closing resolved tasks, filing nothing new."
-          fi
-          ENTERPRISE_REPORT_FLAG=""
-          if [ -n "${{ steps.report.outputs.enterprise-report-url }}" ]; then
-            ENTERPRISE_REPORT_FLAG="--enterprise-report-url ${{ steps.report.outputs.enterprise-report-url }}"
-          fi
           npx tsx scripts/triage.ts \
             --results results.json \
             --results results-enterprise.json \
@@ -130,13 +107,12 @@ jobs:
             --run-number "${{ steps.report.outputs.run-number }}" \
             --run-date "${{ steps.report.outputs.run-date }}" \
             --report-url "${{ steps.report.outputs.report-url }}" \
-            $ENTERPRISE_REPORT_FLAG \
-            $CLOSE_ONLY_FLAG
+            --enterprise-report-url "${{ steps.report.outputs.enterprise-report-url }}" \
+            ${{ inputs.reset_state && '--reset' || '' }} \
+            ${{ inputs.close_only && '--close-only' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }} # raises GitHub API rate limit for the app-repo changelog fetch
-          # APP_REPO: penpot/penpot                            # default; override if the app repo moves
           TAIGA_CLOSE_ASSIGNEE: qa.integrations.bot # resolved tasks are assigned to this user when auto-closed
-          # TAIGA_CLOSED_STATUS: Closed                       # default; override if the project's closed task status is named differently
           TAIGA_URL: ${{ secrets.TAIGA_URL }} # https://api.taiga.io on Taiga cloud
           TAIGA_PUBLIC_URL: ${{ vars.TAIGA_PUBLIC_URL }} # https://tree.taiga.io — used for links in the digest
           TAIGA_USERNAME: ${{ secrets.TAIGA_USERNAME }}
@@ -144,18 +120,7 @@ jobs:
           TAIGA_PROJECT: ${{ vars.TAIGA_PROJECT }}
           TAIGA_TAGS: 'needs-triage' # release-<tag> is added automatically
           MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_WEBHOOK_DAILY_REPORT }} # PRE environment secret -> Autotests Reports channel
-          # DRY_RUN: "1"
 
       - name: Push per-release triage state
-        if: always() && steps.report.outputs.found == 'true'
-        uses: ./.github/actions/triage-state
-        with:
-          mode: push
-          release-tag: ${{ inputs.release_tag }}
-
-      - name: Digest to job summary
-        if: always()
-        run: |
-          if [ -f .triage/digest.md ]; then
-            cat .triage/digest.md >> "$GITHUB_STEP_SUMMARY"
-          fi
+        if: always() && hashFiles('.triage/state.json') != ''
+        run: aws s3 cp .triage/state.json "$STATE_S3"

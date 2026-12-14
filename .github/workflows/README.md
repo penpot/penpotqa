@@ -107,12 +107,9 @@ In `group_by: folder` mode, **screenshot/visual-diff failures** are bundled into
 
 ### How it's built
 
-The workflow is a list of steps; the shell work lives in two composite actions, each with its own README:
-
-- [`triage-resolve-report`](../actions/triage-resolve-report/README.md): picks the daily run and downloads its results and app version (steps 1–2 above).
-- [`triage-state`](../actions/triage-state/README.md): pulls, resets or pushes the per-release state in S3 (steps 3 and 5, and `reset_state`).
-
-The triage itself is `scripts/triage.ts`.
+- [`triage-resolve-report`](../actions/triage-resolve-report/README.md) (composite action): picks the daily run and downloads its results and app version (steps 1–2 above).
+- `scripts/triage.ts`: everything else, including `reset_state` (`--reset`) and the digest in the job summary. Its header lists the environment variables it reads.
+- The state is pulled and pushed with one `aws s3 cp` each, in the workflow. It's pushed even if the triage fails, so tasks already created aren't filed again.
 
 ### Good to know
 
@@ -154,15 +151,6 @@ GITHUB_TOKEN=$(gh auth token) npx tsx scripts/ready-for-qa/ready-for-qa.ts --dry
 ```
 
 The token needs the `read:project` scope (`gh auth refresh -s read:project`).
-
-### How it's built
-
-The workflow is a list of steps; the shell work lives in two composite actions, each with its own README:
-
-- [`triage-resolve-report`](../actions/triage-resolve-report/README.md): picks the daily run and downloads its results and app version (steps 1–2 above).
-- [`triage-state`](../actions/triage-state/README.md): pulls, resets or pushes the per-release state in S3 (steps 3 and 5, and `reset_state`).
-
-The triage itself is `scripts/triage.ts`.
 
 ### Good to know
 
