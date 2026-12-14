@@ -37,7 +37,6 @@ jobs:
       pull-requests: write
       issues: write
     env:
-      GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.issue.number || inputs.pr }}
       MODEL: opencode-go/${{ vars.OPENCODE_MODEL || 'deepseek-v4.1-flash' }}
       EFFORT: ${{ vars.OPENCODE_EFFORT || 'high' }}
@@ -62,6 +61,8 @@ jobs:
 
       - name: Acknowledge the request
         if: github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: >-
           gh api "repos/$GITHUB_REPOSITORY/issues/comments/${{ github.event.comment.id }}/reactions"
           -f content=eyes --silent
@@ -84,6 +85,8 @@ jobs:
       # reasoning and wrote nothing, at any effort, and parts of 20-30 KB still
       # failed now and then. Over 150 KB, the PR is not reviewed.
       - name: Build the review prompts
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid \
             > "$REVIEW_DIR/head"
@@ -124,6 +127,8 @@ jobs:
       # merges them, adds the header and publishes it.
       - name: Post the review
         if: env.SKIP != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           head=$(cat "$REVIEW_DIR/head")
           failed=$(find "$REVIEW_DIR/parts" -name 'part-*.failed' | wc -l)
@@ -150,6 +155,8 @@ jobs:
 
       - name: Report a failed review
         if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: >-
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body
           "OpenCode review failed. See the [run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
