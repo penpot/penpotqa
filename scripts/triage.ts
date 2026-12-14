@@ -570,7 +570,10 @@ async function main() {
     : {};
 
   // Missing version = state predates this check entirely (schema v1, the original scheme).
-  const storedFingerprintVersion = (state as any)['__fingerprint_version__'] ?? 1;
+  // An empty state (first triage of a release, or after reset_state) has nothing to compare.
+  const storedFingerprintVersion = Object.keys(state).length
+    ? ((state as any)['__fingerprint_version__'] ?? 1)
+    : FINGERPRINT_SCHEMA_VERSION;
   const fingerprintSchemaChanged =
     storedFingerprintVersion !== FINGERPRINT_SCHEMA_VERSION;
   if (fingerprintSchemaChanged) {
