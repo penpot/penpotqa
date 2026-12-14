@@ -4,6 +4,8 @@ Finds the daily regression run that the [Report triage](../../workflows/README.m
 
 ## Usage
 
+The job sets `AWS_S3_BUCKET` (the `AWS_S3_BUCKET` repository variable) and configures AWS credentials first.
+
 ```yaml
 - uses: aws-actions/configure-aws-credentials@v6 # needed first: it reads from S3
   with: ...

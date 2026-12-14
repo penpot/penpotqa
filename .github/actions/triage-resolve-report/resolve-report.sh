@@ -1,10 +1,10 @@
 #!/bin/bash
-# Called by action.yml, which sets GH_TOKEN, REPORT_RUN_ID, DAILY_WORKFLOW and DAILY_URL.
+# Called by action.yml, which sets GH_TOKEN, REPORT_RUN_ID, DAILY_WORKFLOW and DAILY_URL; AWS_S3_BUCKET comes from the job.
 set -eo pipefail
 
-S3=s3://kaleidos-qa-reports
+S3="s3://${AWS_S3_BUCKET:?AWS_S3_BUCKET is not set (repository variable)}"
 # Region-less host: GitHub masks the AWS_REGION secret in the regional one.
-REPORTS=https://kaleidos-qa-reports.s3.amazonaws.com
+REPORTS="https://$AWS_S3_BUCKET.s3.amazonaws.com"
 if [ -n "$REPORT_RUN_ID" ]; then
   if ! aws s3 cp "$S3/run-$REPORT_RUN_ID/results.json" results.json; then
     echo "::error::No results.json in S3 for run $REPORT_RUN_ID. Double-check the id at $DAILY_URL, or its report may have expired."

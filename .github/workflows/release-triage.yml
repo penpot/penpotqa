@@ -52,7 +52,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: PRE
     env:
-      STATE_S3: s3://kaleidos-qa-reports/triage/state-release-${{ inputs.release_tag }}.json
+      AWS_S3_BUCKET: ${{ vars.AWS_S3_BUCKET }}
+      STATE_S3: s3://${{ vars.AWS_S3_BUCKET }}/triage/state-release-${{ inputs.release_tag }}.json
     steps:
       - name: Check release_tag
         env:
