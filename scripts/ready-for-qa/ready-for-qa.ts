@@ -16,6 +16,7 @@
  *   GITHUB_TOKEN            Token that can read the organization's Projects v2
  *   MILESTONE               Milestone, when --milestone isn't given
  *   MATTERMOST_WEBHOOK_URL  Incoming webhook; required unless --dry-run
+ *   MATTERMOST_CHANNEL      Channel to post to (optional)
  */
 
 import * as fs from 'node:fs';
@@ -265,12 +266,14 @@ function buildMessage(milestone: string, issues: ReadyIssue[]): string {
 async function postToMattermost(text: string): Promise<void> {
   const url = process.env.MATTERMOST_WEBHOOK_URL;
   if (!url) die('MATTERMOST_WEBHOOK_URL is not set (use --dry-run to only print)');
+  const channel = process.env.MATTERMOST_CHANNEL?.trim();
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       username: 'Ready for QA',
       text,
+      ...(channel && { channel }),
     }),
   });
   if (!res.ok) die(`Mattermost: HTTP ${res.status} ${await res.text()}`);

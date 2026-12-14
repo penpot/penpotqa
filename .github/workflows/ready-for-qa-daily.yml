@@ -65,7 +65,8 @@ jobs:
       - name: Build and post the digest
         env:
           GITHUB_TOKEN: ${{ secrets.QA_GH_PROJECT_TOKEN }}
-          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_WEBHOOK_DAILY_REPORT }}
+          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_GH_ACTIONS_WEBHOOK }}
+          MATTERMOST_CHANNEL: qa-notifications-digest
           MILESTONE: ${{ inputs.milestone || vars.READY_FOR_QA_MILESTONE }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: |
