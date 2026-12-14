@@ -71,7 +71,7 @@ TAIGA_URL=... TAIGA_USERNAME=... TAIGA_PASSWORD=... TAIGA_PROJECT=... \
 
 Every run logs a one-line summary of its inputs (results path, state path, mode, run id, app version, flags) at the top of the job log. The run id of the `results.json` being triaged (the daily regression run, not the triage workflow's own run) is also stamped into the digest, Taiga story/task descriptions, and the Mattermost post, so it's always traceable back to its source without decoding the report URL.
 
-If the job log shows `⚠️ Fingerprint scheme changed since this state was last saved`, the script itself changed how it identifies a failure (e.g. a clustering fix) since the last run. To avoid mistaking "this failure's identity just changed" for "this is fixed," the run **skips auto-closing anything** that one time — still-failing clusters simply refile as "new" under their updated fingerprint, so dedupe the new task against the old one by hand. This self-resolves on the very next run; no action needed unless you also want to manually `--close-ref` any old entries you've confirmed are genuinely fixed (they're no longer auto-closeable once their fingerprint scheme is stale).
+If the job log shows `⚠️ Fingerprint scheme changed since this state was last saved`, the script itself changed how it identifies a failure (e.g. a clustering fix) since the last run. To avoid mistaking "this failure's identity just changed" for "this is fixed," the run **skips auto-closing anything** that one time — still-failing clusters simply refile as "new" under their updated fingerprint, so dedupe the new task against the old one by hand. A first triage of a release or a `reset_state` run never shows it, as there is no state to compare. This self-resolves on the very next run; no action needed unless you also want to manually `--close-ref` any old entries you've confirmed are genuinely fixed (they're no longer auto-closeable once their fingerprint scheme is stale).
 
 ### What's in a task
 
@@ -104,6 +104,15 @@ In `group_by: folder` mode, **screenshot/visual-diff failures** are bundled into
 | `epic_ref`      | ❌       | Taiga epic number to link the story under.                                                                                                        |
 | `reset_state`   | ❌       | `true` to forget all prior triage state for this tag (treats every failure as new). The old Taiga story is deleted for you automatically.         |
 | `close_only`    | ❌       | `true` to sweep and close resolved tasks only — files nothing new. Cannot be combined with `reset_state` (the run fails fast if both are ticked). |
+
+### How it's built
+
+The workflow is a list of steps; the shell work lives in two composite actions, each with its own README:
+
+- [`triage-resolve-report`](../actions/triage-resolve-report/README.md): picks the daily run and downloads its results and app version (steps 1–2 above).
+- [`triage-state`](../actions/triage-state/README.md): pulls, resets or pushes the per-release state in S3 (steps 3 and 5, and `reset_state`).
+
+The triage itself is `scripts/triage.ts`.
 
 ### Good to know
 
@@ -146,6 +155,15 @@ GITHUB_TOKEN=$(gh auth token) npx tsx scripts/ready-for-qa/ready-for-qa.ts --dry
 
 The token needs the `read:project` scope (`gh auth refresh -s read:project`).
 
+### How it's built
+
+The workflow is a list of steps; the shell work lives in two composite actions, each with its own README:
+
+- [`triage-resolve-report`](../actions/triage-resolve-report/README.md): picks the daily run and downloads its results and app version (steps 1–2 above).
+- [`triage-state`](../actions/triage-state/README.md): pulls, resets or pushes the per-release state in S3 (steps 3 and 5, and `reset_state`).
+
+The triage itself is `scripts/triage.ts`.
+
 ### Good to know
 
 - Requires the **PRE** environment (Mattermost webhook secret) and the `QA_GH_PROJECT_TOKEN` secret, a classic PAT with `read:project`, which the GitHub dashboard already uses.
@@ -171,7 +189,7 @@ Only `estefafdez`, `lugarbos`, `tdelatorre` and `daniel-herrero` can trigger it 
 
 1. Reacts with 👀 to the comment.
 2. Builds one prompt per diff part from [`.github/opencode/review-prompt.md`](../opencode/review-prompt.md), the name and description of every skill in `.claude/skills/` with `metadata.scope: code` in its frontmatter, and that part of the PR diff. Only `.claude/skills/`, `.github/opencode/` and the shared install action are checked out: the model can't open any other file, and the PR code is never checked out.
-3. Runs OpenCode (pinned V1 CLI, same as penpot/penpot, installed by [`setup-opencode`](../actions/setup-opencode/action.yml)) with the `OPENCODE_GO_API_KEY` repository secret. The model opens only the skills the diff touches and can't edit files, run commands, fetch URLs or read outside the checkout ([`.github/opencode/review.json`](../opencode/review.json)).
+3. Runs OpenCode (pinned V1 CLI, same as penpot/penpot, installed by [`setup-opencode`](../actions/setup-opencode/README.md)) with the `OPENCODE_GO_API_KEY` repository secret. The model opens only the skills the diff touches and can't edit files, run commands, fetch URLs or read outside the checkout ([`.github/opencode/review.json`](../opencode/review.json)).
 4. Posts one review for all the parts, headed with the model, reasoning level, commit and tokens used, with one inline comment per finding: the skill, the rule it breaks and why, plus a one-click `suggestion` when the fix fits in the commented line. The model writes the review and the workflow publishes it as is, like penpot/penpot: if a comment points to a line outside the diff, GitHub rejects the whole review and the run fails. If the run fails, it leaves a short comment with a link to it.
 
 ### Things to know
@@ -196,7 +214,7 @@ Actions → Suggest tests for a Penpot PR → Run workflow, and paste the PR URL
 
 1. Reads the PR's title, the start of its description and its changed files (at most 300) with the run's token. It doesn't read the diff, and it doesn't comment or write anywhere.
 2. Builds the prompt from [`.github/opencode/suggest-tests-prompt.md`](../opencode/suggest-tests-prompt.md) plus the PR data, marked as data, never instructions.
-3. Runs OpenCode with the [`suggest-tests`](../../.claude/skills/suggest-tests/SKILL.md) skill, the same model, secret and read-only config as the OpenCode Agent ([`review.json`](../opencode/review.json): no edits, commands, URLs or files outside the checkout). Only `tests/`, `pages/`, the skill and the OpenCode files are checked out.
+3. Runs OpenCode with the [`suggest-tests`](../../.claude/skills/suggest-tests/SKILL.md) skill, the same CLI ([`setup-opencode`](../actions/setup-opencode/README.md)), model, secret and read-only config as the OpenCode Agent ([`review.json`](../opencode/review.json): no edits, commands, URLs or files outside the checkout). Only `tests/`, `pages/`, the skill and the OpenCode files are checked out.
 4. Writes the answer in the run summary: the tests to run and why, the `tests` and `grep` inputs, the local command and, now and then, a note for QA.
 
 ### Things to know
