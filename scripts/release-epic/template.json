@@ -1,0 +1,26 @@
+{
+  "epic": {
+    "subject": "Release {version}",
+    "tags": ["release-{version}"]
+  },
+  "stories": [
+    { "subject": "Release planning" },
+    {
+      "subject": "Features {version}: Design test cases",
+      "match": "^Features {version}:"
+    },
+    {
+      "subject": "Enhancements {version}: Design test cases",
+      "match": "^Enhancements {version}:"
+    },
+    { "subject": "Create the test plans/test runs" },
+    {
+      "subject": "<Smoke/regression> test runs",
+      "match": "^(<?smoke|regression).*test runs$"
+    },
+    { "subject": "Decide what test cases to automate" },
+    { "subject": "Fix test cases marked \"to review\"" },
+    { "subject": "Automate the release features" },
+    { "subject": "Review and update dependencies if needed" }
+  ]
+}

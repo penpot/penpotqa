@@ -1,6 +1,6 @@
 # Workflows
 
-GitHub Actions used in this repo. Detailed docs are filled in as we need them — for now **Report triage**, **Ready for QA issues daily digest**, **OpenCode Agent** and **Suggest tests for a Penpot PR** are documented below.
+GitHub Actions used in this repo. Detailed docs are filled in as we need them — for now **Report triage**, **Ready for QA issues daily digest**, **Create release epic**, **OpenCode Agent** and **Suggest tests for a Penpot PR** are documented below.
 
 | Workflow                                       | File                               | Trigger                    | Docs                                                     |
 | ---------------------------------------------- | ---------------------------------- | -------------------------- | -------------------------------------------------------- |
@@ -12,6 +12,7 @@ GitHub Actions used in this repo. Detailed docs are filled in as we need them �
 | Manual Penpot Tests on any environment         | `playwright_any_env_manual.yml`    | Manual                     | [run-penpotqa README](../actions/run-penpotqa/README.md) |
 | GitHub dashboard                               | `github-dashboard.yml`             | ?                          | _TBD_                                                    |
 | Ready for QA issues daily digest               | `ready-for-qa-daily.yml`           | Scheduled + manual         | ⬇️ [see below](#ready-for-qa-issues-daily-digest)        |
+| Create release epic                            | `release-epic.yml`                 | Manual                     | ⬇️ [see below](#create-release-epic)                     |
 | OpenCode Agent                                 | `opencode-agent.yml`               | PR comment + manual        | ⬇️ [see below](#opencode-agent)                          |
 | Suggest tests for a Penpot PR                  | `suggest-tests.yml`                | Manual                     | ⬇️ [see below](#suggest-tests-for-a-penpot-pr)           |
 | CodeQL                                         | `github-code-scanning/codeql`      | Scheduled (GitHub-managed) | —                                                        |
@@ -163,6 +164,44 @@ The token needs the `read:project` scope (`gh auth refresh -s read:project`). Ta
   - `QA_GH_PROJECT_TOKEN`: a classic PAT with `read:project`, which the GitHub dashboard already uses.
 - Issue titles are escaped in the message, so Markdown or `@channel`/`@all` in a title can't format the post or ping the channel.
 - Each item shows since when it's Ready for QA: the last time its Status changed in the project, and how many days ago. New items come first, then the ones waiting longest.
+
+---
+
+## Create release epic
+
+Creates the Taiga epic of a release and its recurring stories, so every release starts with the same list.
+
+**File:** `release-epic.yml` · **Script:** `scripts/release-epic/create-release-epic.ts` · **Template:** `scripts/release-epic/template.json`
+
+### What it does
+
+1. Finds the **Release X.Y** epic, or creates it tagged `release-X.Y`.
+2. Creates each story of the template in that epic, unassigned and without tags. A story counts as existing if it has the same name (case and spaces ignored) or matches the entry's `match` pattern, so stories added by hand or renamed are kept:
+   - "Features X.Y: …" and "Enhancements X.Y: …" match by prefix (older releases used "Add new test cases").
+   - "\<Smoke/regression\> test runs" also matches once renamed to "Smoke …" or "Regression … test runs".
+3. Posts a summary with the links to **qa-notifications-digest** and the job summary. Running it again creates nothing new.
+
+The daily triage story ("[release X.Y] Daily failures triage") is created by **Report triage**, not by this workflow.
+
+### How to run it
+
+**Actions → Create release epic → Run workflow**, with `version` as major.minor (e.g. `2.22`). Use `dry_run` first to see what it would create; it only reads Taiga.
+
+Locally (with `TAIGA_*` in `.env`):
+
+```bash
+set -a; . ./.env; set +a
+npx tsx scripts/release-epic/create-release-epic.ts --version 2.22 --dry-run
+```
+
+### Changing the list
+
+Edit `scripts/release-epic/template.json`: one entry per story, with `{version}` replaced by the release version. Each entry takes `subject`, and optionally `description` and `match` (a case-insensitive regular expression for existing stories with another name).
+
+### Good to know
+
+- Requires the **PRE** environment, the Taiga secrets and variables the release triage uses and the `MATTERMOST_GH_ACTIONS_WEBHOOK` secret.
+- In CI everything is created as the `TAIGA_USERNAME` account (`qa.integrations.bot`).
 
 ---
 
