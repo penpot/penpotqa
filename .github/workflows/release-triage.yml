@@ -18,7 +18,7 @@ on:
         description: 'Release tag, e.g. "2.18" — not the full build string. Same tag every day = same story.'
         required: true
       report_run_id:
-        description: 'Override: specific run id to triage (default: last scheduled daily run on main)'
+        description: 'Override: specific run id to triage (default: newest daily run on main with a report)'
         required: false
       group_by:
         description: 'Task grouping: cluster (default, one per bug), file, or folder (snapshot diffs bundled per folder)'
@@ -73,7 +73,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version-file: .nvmrc
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
@@ -85,70 +85,87 @@ jobs:
       - name: Resolve report to triage
         id: report
         run: |
-          if [ -n "${{ inputs.report_run_id }}" ]; then
-            RUN_ID="${{ inputs.report_run_id }}"
-            if ! aws s3 cp "s3://kaleidos-qa-reports/run-$RUN_ID/results.json" results.json; then
-              echo "::error::No results.json in S3 for run $RUN_ID — double-check the id at https://github.com/${{ github.repository }}/actions/workflows/playwright_pre_daily.yml, or its report may have expired."
+          S3=s3://kaleidos-qa-reports
+          if [ -n "$REPORT_RUN_ID" ]; then
+            if ! aws s3 cp "$S3/run-$REPORT_RUN_ID/results.json" results.json; then
+              echo "::error::No results.json in S3 for run $REPORT_RUN_ID — double-check the id at $DAILY_URL, or its report may have expired."
               exit 1
             fi
-            echo "Using manually provided run: $RUN_ID"
+            RUN_ID="$REPORT_RUN_ID"
+            RUN_DATE=$(gh run view "$RUN_ID" --json createdAt --jq '.createdAt[:10]')
           else
-            # Last finished *scheduled* daily runs on main (completed, not success:
-            # the test step fails the workflow on failing nights by design), newest
-            # first. Walk them until one whose report is actually still in S3 —
-            # `gh run list`'s answer has been seen to lag behind reality by several
-            # runs when read with the workflow's own GITHUB_TOKEN, and even without
-            # that, an old report can simply have expired from the bucket.
-            CANDIDATES=$(gh run list \
-              --workflow "$DAILY_WORKFLOW" \
-              --branch main \
-              --event schedule \
-              --status completed \
-              --limit 1 \
-              --json databaseId \
-              --jq '.[].databaseId')
-            if [ -z "$CANDIDATES" ]; then
-              echo "::error::No completed scheduled daily run found on main. Has 'Daily Penpot Regression Tests on PRE' ever run there?"
-              exit 1
-            fi
+            # Scheduled and manual daily runs on main, newest first. The cron starts hours late
+            # (or is skipped) when GitHub is busy, so the team also launches it by hand: both count.
+            RUNS=$(gh run list --workflow "$DAILY_WORKFLOW" --branch main --limit 30 \
+              --json databaseId,createdAt,event,status \
+              --jq '[.[] | select(.event == "schedule" or .event == "workflow_dispatch")]')
+            CANDIDATES=$(jq -r '.[] | select(.status == "completed") | "\(.databaseId) \(.createdAt)"' <<<"$RUNS")
             RUN_ID=""
-            for CANDIDATE in $CANDIDATES; do
-              if aws s3 cp "s3://kaleidos-qa-reports/run-$CANDIDATE/results.json" results.json 2>/dev/null; then
+            while read -r CANDIDATE CREATED; do
+              [ -n "$CANDIDATE" ] || continue
+              if aws s3 cp "$S3/run-$CANDIDATE/results.json" results.json 2>/dev/null; then
                 RUN_ID="$CANDIDATE"
-                echo "Using last scheduled daily run on main with a report in S3: $RUN_ID"
+                RUN_DATE="${CREATED:0:10}"
                 break
               fi
               echo "Run $CANDIDATE has no report in S3 (expired, or failed before upload) — trying the next one."
-            done
+            done <<<"$CANDIDATES"
             if [ -z "$RUN_ID" ]; then
-              CANDIDATE_COUNT=$(echo "$CANDIDATES" | grep -c .)
-              echo "::error::None of the last $CANDIDATE_COUNT completed scheduled daily run(s) on main have a report in S3 — the report may have expired, or the run failed before uploading it. Find an earlier run at https://github.com/${{ github.repository }}/actions/workflows/playwright_pre_daily.yml and re-run 'Report triage' with its id in report_run_id, or wait for tonight's run."
-              exit 1
+              {
+                echo "### :information_source: No daily report to triage"
+                echo "No completed daily run on main has a report in S3, so nothing was triaged and Taiga is unchanged. Pick a run at $DAILY_URL and pass its id in report_run_id, or wait for the next daily run."
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "found=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            NEWER=$(jq --arg c "$CREATED" '[.[] | select(.status != "completed" and .createdAt > $c)] | length' <<<"$RUNS")
+            if [ "$NEWER" -gt 0 ]; then
+              {
+                echo "### :warning: A newer daily run is still running"
+                echo "This triage uses the previous report. Run it again when the newer run at $DAILY_URL has finished."
+              } >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
-          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
-          aws s3 cp "s3://kaleidos-qa-reports/run-$RUN_ID-enterprise/results.json" results-enterprise.json 2>/dev/null \
-            && echo "Found enterprise results for this run — will be triaged alongside the standard suite." \
-            || echo "No enterprise results for this run (older run, or the enterprise job didn't run/upload) — triaging standard suite only."
+          {
+            echo "found=true"
+            echo "run_id=$RUN_ID"
+            echo "run_date=$RUN_DATE"
+          } >> "$GITHUB_OUTPUT"
+          if ! aws s3 cp "$S3/run-$RUN_ID-enterprise/results.json" results-enterprise.json 2>/dev/null; then
+            {
+              echo "### :warning: No enterprise results for this run"
+              echo "Only the standard suite is triaged, and no task is auto-closed in this run: without the enterprise results, its tasks would look fixed."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
+          REPORT_RUN_ID: ${{ inputs.report_run_id }}
           DAILY_WORKFLOW: playwright_pre_daily.yml # "Daily Penpot Regression Tests on PRE"
+          DAILY_URL: https://github.com/${{ github.repository }}/actions/workflows/playwright_pre_daily.yml
 
       - name: Fetch app version for this run
         id: appver
+        if: steps.report.outputs.found == 'true'
         run: |
-          VERSION=$(aws s3 cp "s3://kaleidos-qa-reports/run-${{ steps.report.outputs.run_id }}/app-version.txt" - 2>/dev/null || echo "")
+          VERSION=$(aws s3 cp "s3://kaleidos-qa-reports/run-$RUN_ID/app-version.txt" - 2>/dev/null || echo "")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "App version for this run: ${VERSION:-<not recorded>}"
+          {
+            echo "### Triaging daily run [$RUN_ID](https://github.com/${{ github.repository }}/actions/runs/$RUN_ID) of $RUN_DATE"
+            echo "App version: \`${VERSION:-not recorded}\` · [report](https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/run-$RUN_ID/index.html)"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          RUN_ID: ${{ steps.report.outputs.run_id }}
+          RUN_DATE: ${{ steps.report.outputs.run_date }}
 
       - name: Pull per-release triage state
+        if: steps.report.outputs.found == 'true'
         run: |
           mkdir -p .triage
           aws s3 cp "s3://kaleidos-qa-reports/triage/state-release-${{ inputs.release_tag }}.json" \
             .triage/state.json || echo "first triage for this release"
 
       - name: Reset per-release triage state
-        if: ${{ inputs.reset_state == true }}
+        if: ${{ inputs.reset_state == true && steps.report.outputs.found == 'true' }}
         env:
           TAIGA_URL: ${{ secrets.TAIGA_URL }}
           TAIGA_USERNAME: ${{ secrets.TAIGA_USERNAME }}
@@ -174,19 +191,16 @@ jobs:
           echo "State for release ${{ inputs.release_tag }} reset — every failure will be treated as new."
 
       - name: Run report triage
+        if: steps.report.outputs.found == 'true'
         run: |
           CLOSE_ONLY_FLAG=""
           if [ "${{ inputs.close_only }}" = "true" ]; then
             CLOSE_ONLY_FLAG="--close-only"
             echo "Close-only sweep: closing resolved tasks, filing nothing new."
           fi
-          ENTERPRISE_RESULTS_FLAG=""
-          if [ -f results-enterprise.json ]; then
-            ENTERPRISE_RESULTS_FLAG="--results results-enterprise.json"
-          fi
           npx tsx scripts/triage.ts \
             --results results.json \
-            $ENTERPRISE_RESULTS_FLAG \
+            --results results-enterprise.json \
             --state .triage/state.json \
             --release "${{ inputs.release_tag }}" \
             --group-by "${{ inputs.group_by || 'cluster' }}" \
@@ -210,7 +224,7 @@ jobs:
           # DRY_RUN: "1"
 
       - name: Push per-release triage state
-        if: always()
+        if: always() && steps.report.outputs.found == 'true'
         run: |
           if [ -f .triage/state.json ]; then
             aws s3 cp .triage/state.json \
@@ -221,4 +235,7 @@ jobs:
 
       - name: Digest to job summary
         if: always()
-        run: cat .triage/digest.md >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          if [ -f .triage/digest.md ]; then
+            cat .triage/digest.md >> "$GITHUB_STEP_SUMMARY"
+          fi
