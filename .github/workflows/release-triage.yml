@@ -50,9 +50,10 @@ permissions:
 jobs:
   triage:
     runs-on: ubuntu-latest
-    environment: PRE # grants access to MATTERMOST_WEBHOOK_DAILY_REPORT (environment secret)
+    environment: PRE
     env:
-      STATE_S3: s3://kaleidos-qa-reports/triage/state-release-${{ inputs.release_tag }}.json
+      AWS_S3_BUCKET: ${{ vars.AWS_S3_BUCKET }}
+      STATE_S3: s3://${{ vars.AWS_S3_BUCKET }}/triage/state-release-${{ inputs.release_tag }}.json
     steps:
       - name: Check release_tag
         env:
@@ -119,7 +120,8 @@ jobs:
           TAIGA_PASSWORD: ${{ secrets.TAIGA_PASSWORD }}
           TAIGA_PROJECT: ${{ vars.TAIGA_PROJECT }}
           TAIGA_TAGS: 'needs-triage' # release-<tag> is added automatically
-          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_WEBHOOK_DAILY_REPORT }} # PRE environment secret -> Autotests Reports channel
+          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_GH_ACTIONS_WEBHOOK }}
+          MATTERMOST_CHANNEL: qa-triage
 
       - name: Push per-release triage state
         if: always() && hashFiles('.triage/state.json') != ''

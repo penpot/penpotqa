@@ -23,6 +23,7 @@
  *   APP_REPO         app repo for the changelog (default penpot/penpot)
  *   GITHUB_TOKEN     optional, raises the GitHub API rate limit for the changelog
  *   MATTERMOST_WEBHOOK_URL  optional, posts the digest
+ *   MATTERMOST_CHANNEL      optional, channel to post to (default: the webhook's)
  *   GITHUB_STEP_SUMMARY     set by GitHub Actions: the digest is appended to the job summary
  *   DRY_RUN=1        parse + cluster + digest only, no Taiga calls
  *
@@ -1393,6 +1394,7 @@ async function main() {
     : mm.join('\n');
 
   const mmWebhook = process.env.MATTERMOST_WEBHOOK_URL;
+  const mmChannel = process.env.MATTERMOST_CHANNEL?.trim();
   if (mmWebhook && !DRY_RUN) {
     const r = await fetch(mmWebhook, {
       method: 'POST',
@@ -1401,6 +1403,7 @@ async function main() {
         username: 'Daily Triage',
         icon_emoji: ':test_tube:',
         text: mmText,
+        ...(mmChannel && { channel: mmChannel }),
       }),
     });
     if (!r.ok)

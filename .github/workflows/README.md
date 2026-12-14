@@ -47,7 +47,7 @@ During **freeze week / release promotion**, once there's a daily PRE run you wan
    - For clusters already known and still failing, comments on the story instead of creating a new task, so it doesn't spam duplicates.
    - **Auto-closes tasks for clusters whose error is no longer seen in the next triaged run** — closed status, assigned to `qa.integrations.bot`, with a comment explaining why. If someone already closed the task manually (see "Triage convention" below), it just adds a verification comment instead. This tracks every task it creates in all three `group_by` modes so nothing is silently un-closeable — see "Ad-hoc closing" below for sweeping a backlog or fixing a stray task by hand.
 5. **Saves the updated state** back to S3 so the next run knows what's open, closed, and how many consecutive runs each cluster has failed/passed. State is saved even if the run throws partway through (a Taiga hiccup, a network blip), so a failed run doesn't strand already-created tasks out of state and cause duplicates on the next run.
-6. **Posts a digest** (new clusters / still-failing clusters / resolved clusters, plus flaky count, run id, and app version) to the job summary and to Mattermost.
+6. **Posts a digest** (new clusters / still-failing clusters / resolved clusters, plus flaky count, run id, and app version) to the job summary and to the **QA Triage** Mattermost channel (`qa-triage`), through the general `MATTERMOST_GH_ACTIONS_WEBHOOK` webhook (the channel is set in the workflow's `MATTERMOST_CHANNEL`).
 
 **Re-running is safe.** Run it again with the same tag and it only adds _new_ clusters and closes _resolved_ ones — nothing gets duplicated.
 
@@ -114,7 +114,7 @@ In `group_by: folder` mode, **screenshot/visual-diff failures** are bundled into
 ### Good to know
 
 - Requires the **PRE** environment (grants access to the Mattermost webhook secret).
-- Needs `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` and Taiga secrets configured in repo settings — nothing to set up per run.
+- Needs `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` and Taiga secrets, plus the `AWS_S3_BUCKET` repository variable (the reports bucket), configured in repo settings — nothing to set up per run.
 - Resolved tasks in Taiga are auto-assigned to `qa.integrations.bot`.
 - If no daily run on `main` has a report in S3, the job ends green with a notice in the summary and Taiga is unchanged. A `report_run_id` without a report still fails, as it's usually a typo.
 - `reset_state` deletes the old release story in Taiga itself (best-effort — if that call fails, e.g. the story was already gone, it logs and carries on rather than blocking the reset). You never need to delete it by hand first.
