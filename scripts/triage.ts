@@ -743,6 +743,16 @@ async function main() {
 
   const acknowledged = new Map<string, string>(); // fingerprint -> 'triaged' (task closed per team convention)
 
+  // A missing results file (e.g. the enterprise suite didn't upload) would make every task of
+  // that suite look fixed and get auto-closed.
+  const missingResults = RESULTS_PATHS.filter((p) => !fs.existsSync(p));
+  if (missingResults.length && resolved.length) {
+    console.log(
+      `⚠️  Missing results: ${missingResults.join(', ')}. Not resolving ${resolved.length} entries this run.`,
+    );
+    resolved.length = 0;
+  }
+
   // Snapshot resolved entries now — closing may delete them from state below.
   const resolvedInfo = resolved.map((fp) => {
     // Every task tracked against this entry: the single taskId (release/cluster mode, file mode)
