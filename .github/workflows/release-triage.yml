@@ -153,7 +153,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           {
             echo "### Triaging daily run [#$RUN_NUMBER](https://github.com/${{ github.repository }}/actions/runs/$RUN_ID) of $RUN_DATE"
-            echo "App version: \`${VERSION:-not recorded}\` · [report](https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/run-$RUN_ID/index.html)"
+            echo "App version: \`${VERSION:-not recorded}\` · [report](https://kaleidos-qa-reports.s3.amazonaws.com/run-$RUN_ID/index.html)"
           } >> "$GITHUB_STEP_SUMMARY"
         env:
           RUN_ID: ${{ steps.report.outputs.run_id }}
@@ -201,7 +201,7 @@ jobs:
             CLOSE_ONLY_FLAG="--close-only"
             echo "Close-only sweep: closing resolved tasks, filing nothing new."
           fi
-          REPORTS=https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/run-${{ steps.report.outputs.run_id }}
+          REPORTS=https://kaleidos-qa-reports.s3.amazonaws.com/run-${{ steps.report.outputs.run_id }}
           ENTERPRISE_REPORT_FLAG=""
           if [ -f results-enterprise.json ]; then
             ENTERPRISE_REPORT_FLAG="--enterprise-report-url $REPORTS-enterprise/index.html"
