@@ -51,16 +51,13 @@ jobs:
   triage:
     runs-on: ubuntu-latest
     environment: PRE # grants access to MATTERMOST_WEBHOOK_DAILY_REPORT (environment secret)
+    env:
+      STATE_S3: s3://kaleidos-qa-reports/triage/state-release-${{ inputs.release_tag }}.json
     steps:
-      - name: Reject reset_state + close_only together
-        if: ${{ inputs.reset_state == true && inputs.close_only == true }}
+      - name: Check release_tag
+        env:
+          TAG: ${{ inputs.release_tag }}
         run: |
-          echo "reset_state wipes triage state right before close_only would need it to find what's resolved — pick one." >&2
-          exit 1
-
-      - name: Sanity-check release_tag
-        run: |
-          TAG="${{ inputs.release_tag }}"
           if [[ "$TAG" =~ -g[0-9a-f]{7,40}$ ]]; then
             {
               echo "### :warning: release_tag looks like a full build string"
@@ -84,128 +81,20 @@ jobs:
 
       - name: Resolve report to triage
         id: report
-        run: |
-          S3=s3://kaleidos-qa-reports
-          if [ -n "$REPORT_RUN_ID" ]; then
-            if ! aws s3 cp "$S3/run-$REPORT_RUN_ID/results.json" results.json; then
-              echo "::error::No results.json in S3 for run $REPORT_RUN_ID — double-check the id at $DAILY_URL, or its report may have expired."
-              exit 1
-            fi
-            RUN_ID="$REPORT_RUN_ID"
-            read -r RUN_NUMBER RUN_DATE < <(gh run view "$RUN_ID" --json number,createdAt --jq '"\(.number) \(.createdAt[:10])"')
-          else
-            # Scheduled and manual daily runs on main, newest first. The cron starts hours late
-            # (or is skipped) when GitHub is busy, so the team also launches it by hand: both count.
-            RUNS=$(gh run list --workflow "$DAILY_WORKFLOW" --branch main --limit 30 \
-              --json databaseId,number,createdAt,event,status \
-              --jq '[.[] | select(.event == "schedule" or .event == "workflow_dispatch")]')
-            CANDIDATES=$(jq -r '.[] | select(.status == "completed") | "\(.databaseId) \(.number) \(.createdAt)"' <<<"$RUNS")
-            RUN_ID=""
-            while read -r CANDIDATE NUMBER CREATED; do
-              [ -n "$CANDIDATE" ] || continue
-              if aws s3 cp "$S3/run-$CANDIDATE/results.json" results.json 2>/dev/null; then
-                RUN_ID="$CANDIDATE"
-                RUN_NUMBER="$NUMBER"
-                RUN_DATE="${CREATED:0:10}"
-                break
-              fi
-              echo "Run $CANDIDATE has no report in S3 (expired, or failed before upload) — trying the next one."
-            done <<<"$CANDIDATES"
-            if [ -z "$RUN_ID" ]; then
-              {
-                echo "### :information_source: No daily report to triage"
-                echo "No completed daily run on main has a report in S3, so nothing was triaged and Taiga is unchanged. Pick a run at $DAILY_URL and pass its id in report_run_id, or wait for the next daily run."
-              } >> "$GITHUB_STEP_SUMMARY"
-              echo "found=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            NEWER=$(jq --arg c "$CREATED" '[.[] | select(.status != "completed" and .createdAt > $c)] | length' <<<"$RUNS")
-            if [ "$NEWER" -gt 0 ]; then
-              {
-                echo "### :warning: A newer daily run is still running"
-                echo "This triage uses the previous report. Run it again when the newer run at $DAILY_URL has finished."
-              } >> "$GITHUB_STEP_SUMMARY"
-            fi
-          fi
-          {
-            echo "found=true"
-            echo "run_id=$RUN_ID"
-            echo "run_number=$RUN_NUMBER"
-            echo "run_date=$RUN_DATE"
-          } >> "$GITHUB_OUTPUT"
-          if ! aws s3 cp "$S3/run-$RUN_ID-enterprise/results.json" results-enterprise.json 2>/dev/null; then
-            {
-              echo "### :warning: No enterprise results for this run"
-              echo "Only the standard suite is triaged, and no task is auto-closed in this run: without the enterprise results, its tasks would look fixed."
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPORT_RUN_ID: ${{ inputs.report_run_id }}
-          DAILY_WORKFLOW: playwright_pre_daily.yml # "Daily Penpot Regression Tests on PRE"
-          DAILY_URL: https://github.com/${{ github.repository }}/actions/workflows/playwright_pre_daily.yml
-
-      - name: Fetch app version for this run
-        id: appver
-        if: steps.report.outputs.found == 'true'
-        run: |
-          VERSION=$(aws s3 cp "s3://kaleidos-qa-reports/run-$RUN_ID/app-version.txt" - 2>/dev/null || echo "")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          {
-            echo "### Triaging daily run [#$RUN_NUMBER](https://github.com/${{ github.repository }}/actions/runs/$RUN_ID) of $RUN_DATE"
-            echo "App version: \`${VERSION:-not recorded}\` · [report](https://kaleidos-qa-reports.s3.amazonaws.com/run-$RUN_ID/index.html)"
-          } >> "$GITHUB_STEP_SUMMARY"
-        env:
-          RUN_ID: ${{ steps.report.outputs.run_id }}
-          RUN_NUMBER: ${{ steps.report.outputs.run_number }}
-          RUN_DATE: ${{ steps.report.outputs.run_date }}
+        uses: ./.github/actions/triage-resolve-report
+        with:
+          report-run-id: ${{ inputs.report_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Pull per-release triage state
         if: steps.report.outputs.found == 'true'
         run: |
           mkdir -p .triage
-          aws s3 cp "s3://kaleidos-qa-reports/triage/state-release-${{ inputs.release_tag }}.json" \
-            .triage/state.json || echo "first triage for this release"
-
-      - name: Reset per-release triage state
-        if: ${{ inputs.reset_state == true && steps.report.outputs.found == 'true' }}
-        env:
-          TAIGA_URL: ${{ secrets.TAIGA_URL }}
-          TAIGA_USERNAME: ${{ secrets.TAIGA_USERNAME }}
-          TAIGA_PASSWORD: ${{ secrets.TAIGA_PASSWORD }}
-        run: |
-          STORY_ID=""
-          [ -f .triage/state.json ] && STORY_ID=$(jq -r '.__release_story__.taigaId // empty' .triage/state.json)
-          if [ -n "$STORY_ID" ]; then
-            echo "Deleting old Taiga story $STORY_ID for release ${{ inputs.release_tag }}..."
-            TOKEN=$(curl -sf -X POST "$TAIGA_URL/api/v1/auth" \
-              -H 'Content-Type: application/json' \
-              -d "{\"type\":\"normal\",\"username\":\"$TAIGA_USERNAME\",\"password\":\"$TAIGA_PASSWORD\"}" \
-              | jq -r '.auth_token')
-            curl -sf -X DELETE "$TAIGA_URL/api/v1/userstories/$STORY_ID" \
-              -H "Authorization: Bearer $TOKEN" \
-              -H "User-Agent: qa-triage/1.0 (+github-actions)" \
-              && echo "Deleted old story $STORY_ID." \
-              || echo "Could not delete story $STORY_ID (already gone, or a permissions issue) — continuing anyway."
-          else
-            echo "No stored story for release ${{ inputs.release_tag }} yet — nothing to delete."
-          fi
-          rm -f .triage/state.json
-          echo "State for release ${{ inputs.release_tag }} reset — every failure will be treated as new."
+          aws s3 cp "$STATE_S3" .triage/state.json || echo "First triage for this release."
 
       - name: Run report triage
         if: steps.report.outputs.found == 'true'
         run: |
-          CLOSE_ONLY_FLAG=""
-          if [ "${{ inputs.close_only }}" = "true" ]; then
-            CLOSE_ONLY_FLAG="--close-only"
-            echo "Close-only sweep: closing resolved tasks, filing nothing new."
-          fi
-          REPORTS=https://kaleidos-qa-reports.s3.amazonaws.com/run-${{ steps.report.outputs.run_id }}
-          ENTERPRISE_REPORT_FLAG=""
-          if [ -f results-enterprise.json ]; then
-            ENTERPRISE_REPORT_FLAG="--enterprise-report-url $REPORTS-enterprise/index.html"
-          fi
           npx tsx scripts/triage.ts \
             --results results.json \
             --results results-enterprise.json \
@@ -213,18 +102,17 @@ jobs:
             --release "${{ inputs.release_tag }}" \
             --group-by "${{ inputs.group_by || 'cluster' }}" \
             --epic-ref "${{ inputs.epic_ref }}" \
-            --app-version "${{ steps.appver.outputs.version }}" \
-            --run-id "${{ steps.report.outputs.run_id }}" \
-            --run-number "${{ steps.report.outputs.run_number }}" \
-            --run-date "${{ steps.report.outputs.run_date }}" \
-            --report-url "$REPORTS/index.html" \
-            $ENTERPRISE_REPORT_FLAG \
-            $CLOSE_ONLY_FLAG
+            --app-version "${{ steps.report.outputs.app-version }}" \
+            --run-id "${{ steps.report.outputs.run-id }}" \
+            --run-number "${{ steps.report.outputs.run-number }}" \
+            --run-date "${{ steps.report.outputs.run-date }}" \
+            --report-url "${{ steps.report.outputs.report-url }}" \
+            --enterprise-report-url "${{ steps.report.outputs.enterprise-report-url }}" \
+            ${{ inputs.reset_state && '--reset' || '' }} \
+            ${{ inputs.close_only && '--close-only' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }} # raises GitHub API rate limit for the app-repo changelog fetch
-          # APP_REPO: penpot/penpot                            # default; override if the app repo moves
           TAIGA_CLOSE_ASSIGNEE: qa.integrations.bot # resolved tasks are assigned to this user when auto-closed
-          # TAIGA_CLOSED_STATUS: Closed                       # default; override if the project's closed task status is named differently
           TAIGA_URL: ${{ secrets.TAIGA_URL }} # https://api.taiga.io on Taiga cloud
           TAIGA_PUBLIC_URL: ${{ vars.TAIGA_PUBLIC_URL }} # https://tree.taiga.io — used for links in the digest
           TAIGA_USERNAME: ${{ secrets.TAIGA_USERNAME }}
@@ -232,21 +120,7 @@ jobs:
           TAIGA_PROJECT: ${{ vars.TAIGA_PROJECT }}
           TAIGA_TAGS: 'needs-triage' # release-<tag> is added automatically
           MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_WEBHOOK_DAILY_REPORT }} # PRE environment secret -> Autotests Reports channel
-          # DRY_RUN: "1"
 
       - name: Push per-release triage state
-        if: always() && steps.report.outputs.found == 'true'
-        run: |
-          if [ -f .triage/state.json ]; then
-            aws s3 cp .triage/state.json \
-              "s3://kaleidos-qa-reports/triage/state-release-${{ inputs.release_tag }}.json"
-          else
-            echo "No state file to push (dry run leaves no trace)"
-          fi
-
-      - name: Digest to job summary
-        if: always()
-        run: |
-          if [ -f .triage/digest.md ]; then
-            cat .triage/digest.md >> "$GITHUB_STEP_SUMMARY"
-          fi
+        if: always() && hashFiles('.triage/state.json') != ''
+        run: aws s3 cp .triage/state.json "$STATE_S3"
