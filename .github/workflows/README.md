@@ -134,7 +134,7 @@ Daily Mattermost digest for the pirate: what's ready to review for the next rele
    - have Status **Ready for QA**,
    - are of type **Feature** or **Enhancement**,
    - are on that milestone.
-3. Posts the full list to the Autotests Reports channel. Items that weren't in the last posted list are marked :new:.
+3. Posts the full list to the **qa-notifications-digest** channel, through the general `MATTERMOST_GH_ACTIONS_WEBHOOK` webhook (the channel is set in the workflow's `MATTERMOST_CHANNEL`). Items that weren't in the last posted list are marked :new:.
 4. Saves the list to `s3://kaleidos-qa-reports/ready-for-qa/state.json` for the next run.
 
 ### How to run it
@@ -154,7 +154,9 @@ The token needs the `read:project` scope (`gh auth refresh -s read:project`).
 
 ### Good to know
 
-- Requires the **PRE** environment (Mattermost webhook secret) and the `QA_GH_PROJECT_TOKEN` secret, a classic PAT with `read:project`, which the GitHub dashboard already uses.
+- Requires the **PRE** environment and two secrets:
+  - `MATTERMOST_GH_ACTIONS_WEBHOOK`: a general incoming webhook, not locked to one channel, created by someone who is a member of `qa-notifications-digest`.
+  - `QA_GH_PROJECT_TOKEN`: a classic PAT with `read:project`, which the GitHub dashboard already uses.
 - Issue titles are escaped in the message, so Markdown or `@channel`/`@all` in a title can't format the post or ping the channel.
 - Each item shows since when it's Ready for QA: the last time its Status changed in the project, and how many days ago. New items come first, then the ones waiting longest.
 
