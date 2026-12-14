@@ -1,0 +1,73 @@
+name: 'Triage state'
+description: 'Pull, reset or push the per-release triage state (.triage/state.json) in S3'
+
+# Needs AWS credentials configured first. What the state is: README.md.
+
+inputs:
+  mode:
+    description: 'pull (download, or start empty on the first triage), reset (delete the release story in Taiga and forget the state) or push (upload)'
+    required: true
+  release-tag:
+    description: 'Release tag the state belongs to, e.g. 2.18'
+    required: true
+  taiga-url:
+    description: 'Taiga API URL. Only for reset'
+    required: false
+  taiga-username:
+    description: 'Taiga user that deletes the story. Only for reset'
+    required: false
+  taiga-password:
+    description: 'Its password. Only for reset'
+    required: false
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Pull, reset or push the triage state
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        TAG: ${{ inputs.release-tag }}
+        TAIGA_URL: ${{ inputs.taiga-url }}
+        TAIGA_USERNAME: ${{ inputs.taiga-username }}
+        TAIGA_PASSWORD: ${{ inputs.taiga-password }}
+      run: |
+        STATE_S3="s3://kaleidos-qa-reports/triage/state-release-$TAG.json"
+        STATE=.triage/state.json
+        mkdir -p .triage
+        case "$MODE" in
+          pull)
+            aws s3 cp "$STATE_S3" "$STATE" || echo "First triage for release $TAG."
+            ;;
+          reset)
+            # Delete the story before the state, or the next run opens a second one.
+            STORY_ID=""
+            [ -f "$STATE" ] && STORY_ID=$(jq -r '.__release_story__.taigaId // empty' "$STATE")
+            if [ -n "$STORY_ID" ]; then
+              TOKEN=$(jq -n --arg u "$TAIGA_USERNAME" --arg p "$TAIGA_PASSWORD" \
+                  '{type: "normal", username: $u, password: $p}' |
+                curl -sf -X POST "$TAIGA_URL/api/v1/auth" -H 'Content-Type: application/json' -d @- |
+                jq -r '.auth_token')
+              curl -sf -X DELETE "$TAIGA_URL/api/v1/userstories/$STORY_ID" \
+                -H "Authorization: Bearer $TOKEN" \
+                -H "User-Agent: qa-triage/1.0 (+github-actions)" \
+                && echo "Deleted the old Taiga story $STORY_ID." \
+                || echo "Could not delete story $STORY_ID (already gone, or a permissions issue). Continuing."
+            else
+              echo "No stored story for release $TAG: nothing to delete."
+            fi
+            rm -f "$STATE"
+            echo "State for release $TAG reset: every failure will be treated as new."
+            ;;
+          push)
+            if [ -f "$STATE" ]; then
+              aws s3 cp "$STATE" "$STATE_S3"
+            else
+              echo "No state file to push (a dry run leaves no trace)."
+            fi
+            ;;
+          *)
+            echo "::error::Unknown mode '$MODE': use pull, reset or push."
+            exit 1
+            ;;
+        esac
