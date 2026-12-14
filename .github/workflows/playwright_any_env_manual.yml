@@ -69,7 +69,7 @@ jobs:
           fi
           DIR="any-env/run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           aws s3 sync playwright-report/ "s3://kaleidos-qa-reports/$DIR/" --only-show-errors
-          URL="https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$DIR/index.html"
+          URL="https://kaleidos-qa-reports.s3.amazonaws.com/$DIR/index.html"
           echo "🔗 Report: $URL"
           {
             echo ""
