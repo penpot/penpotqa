@@ -57,6 +57,7 @@ jobs:
           sparse-checkout: |
             /.claude/skills/
             /.github/opencode/
+            /.github/actions/setup-opencode/
           sparse-checkout-cone-mode: false
 
       - name: Acknowledge the request
@@ -65,19 +66,13 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/issues/comments/${{ github.event.comment.id }}/reactions"
           -f content=eyes --silent
 
-      # Same pinned V1 CLI as penpot/penpot: the opencode-go provider and
-      # `opencode run --pure` are known to work there.
       - name: Install OpenCode
+        uses: ./.github/actions/setup-opencode
+
+      - name: Prepare the review folder
         run: |
-          REVIEW_DIR="$RUNNER_TEMP/review"
-          echo "REVIEW_DIR=$REVIEW_DIR" >> "$GITHUB_ENV"
-          mkdir -p "$REVIEW_DIR/bin"
-          curl -fsSL --retry 3 -o "$REVIEW_DIR/cli.tgz" \
-            https://registry.npmjs.org/opencode-linux-x64/-/opencode-linux-x64-1.19.5.tgz
-          sha=8b5aa1ed5a282c630bf715fab9df77cb4240f23ff568f7836112a3b26617ac95f54e32161e004132411b1093d9b61a566ec260fff5df06047a29befe34f68989
-          printf '%s  %s\n' "$sha" "$REVIEW_DIR/cli.tgz" | sha512sum --check
-          tar -xzf "$REVIEW_DIR/cli.tgz" -C "$REVIEW_DIR/bin" --strip-components=2 package/bin/opencode
-          echo "$REVIEW_DIR/bin" >> "$GITHUB_PATH"
+          echo "REVIEW_DIR=$OPENCODE_DIR/review" >> "$GITHUB_ENV"
+          mkdir -p "$OPENCODE_DIR/review"
 
       # Each prompt lists each skill's name and description, so the model opens
       # only the skills the diff touches, the PR title, files and description
@@ -158,4 +153,3 @@ jobs:
         run: >-
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body
           "OpenCode review failed. See the [run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
-

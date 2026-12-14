@@ -1,6 +1,6 @@
 # Workflows
 
-GitHub Actions used in this repo. Detailed docs are filled in as we need them — for now **Report triage**, **Ready for QA issues daily digest** and **OpenCode Agent** are documented below.
+GitHub Actions used in this repo. Detailed docs are filled in as we need them — for now **Report triage**, **Ready for QA issues daily digest**, **OpenCode Agent** and **Suggest tests for a Penpot PR** are documented below.
 
 | Workflow                                       | File                               | Trigger                    | Docs                                                     |
 | ---------------------------------------------- | ---------------------------------- | -------------------------- | -------------------------------------------------------- |
@@ -13,6 +13,7 @@ GitHub Actions used in this repo. Detailed docs are filled in as we need them �
 | GitHub dashboard                               | `github-dashboard.yml`             | ?                          | _TBD_                                                    |
 | Ready for QA issues daily digest               | `ready-for-qa-daily.yml`           | Scheduled + manual         | ⬇️ [see below](#ready-for-qa-issues-daily-digest)        |
 | OpenCode Agent                                 | `opencode-agent.yml`               | PR comment + manual        | ⬇️ [see below](#opencode-agent)                          |
+| Suggest tests for a Penpot PR                  | `suggest-tests.yml`                | Manual                     | ⬇️ [see below](#suggest-tests-for-a-penpot-pr)           |
 | CodeQL                                         | `github-code-scanning/codeql`      | Scheduled (GitHub-managed) | —                                                        |
 | Copilot code review                            | `copilot-pull-request-reviewer/*`  | On PR (GitHub-managed)     | —                                                        |
 | pages-build-deployment                         | `pages/pages-build-deployment`     | On push (GitHub-managed)   | —                                                        |
@@ -169,8 +170,8 @@ Only `estefafdez`, `lugarbos`, `tdelatorre` and `daniel-herrero` can trigger it 
 ### What it does
 
 1. Reacts with 👀 to the comment.
-2. Builds one prompt per diff part from [`.github/opencode/review-prompt.md`](../opencode/review-prompt.md), the name and description of every skill in `.claude/skills/` with `metadata.scope: code` in its frontmatter, and that part of the PR diff. Only `.claude/skills/` and `.github/opencode/` are checked out: the model can't open any other file, and the PR code is never checked out.
-3. Runs OpenCode (pinned V1 CLI, same as penpot/penpot) with the `OPENCODE_GO_API_KEY` repository secret. The model opens only the skills the diff touches and can't edit files, run commands or fetch URLs ([`.github/opencode/review.json`](../opencode/review.json)).
+2. Builds one prompt per diff part from [`.github/opencode/review-prompt.md`](../opencode/review-prompt.md), the name and description of every skill in `.claude/skills/` with `metadata.scope: code` in its frontmatter, and that part of the PR diff. Only `.claude/skills/`, `.github/opencode/` and the shared install action are checked out: the model can't open any other file, and the PR code is never checked out.
+3. Runs OpenCode (pinned V1 CLI, same as penpot/penpot, installed by [`setup-opencode`](../actions/setup-opencode/action.yml)) with the `OPENCODE_GO_API_KEY` repository secret. The model opens only the skills the diff touches and can't edit files, run commands, fetch URLs or read outside the checkout ([`.github/opencode/review.json`](../opencode/review.json)).
 4. Posts one review for all the parts, headed with the model, reasoning level, commit and tokens used, with one inline comment per finding: the skill, the rule it breaks and why, plus a one-click `suggestion` when the fix fits in the commented line. The model writes the review and the workflow publishes it as is, like penpot/penpot: if a comment points to a line outside the diff, GitHub rejects the whole review and the run fails. If the run fails, it leaves a short comment with a link to it.
 
 ### Things to know
@@ -178,3 +179,28 @@ Only `estefafdez`, `lugarbos`, `tdelatorre` and `daniel-herrero` can trigger it 
 - **Skills and prompt come from the branch the workflow runs on**: `main` for comments, the chosen branch for manual runs. A new skill in `.claude/skills/` is picked up with no workflow change, as long as it has `scope: code`; skills with `scope: workflow`, or without the field, are not reviewed against.
 - **Model:** `deepseek-v4.1-flash` with `high` reasoning by default. Set the `OPENCODE_MODEL` Actions variable to change the model (OpenCode Go model ID without the `opencode-go/` prefix, e.g. `hy4-flash-free` or `minimax-m3.1-flash`) and `OPENCODE_EFFORT` to change the reasoning level.
 - **Diff size:** the model gets the diff without removed lines, split into parts of at most 15 KB (`.github/opencode/split-diff.py`, whole hunks, file header repeated in each part). Each part is a separate model call ([`.github/opencode/review-part.sh`](../opencode/review-part.sh)), three at a time. When the model gives no answer (it can spend its whole output budget reasoning), the part is split into parts of about half its size and those are reviewed, at most twice (~7 KB, then ~3.5 KB); a part that still has no answer is named in the review summary. All comments are posted as one review. Over 150 KB, the PR is not reviewed and the workflow leaves a comment saying so. The review step stops after 40 minutes.
+
+---
+
+## Suggest tests for a Penpot PR
+
+For Penpot devs without Claude Code: suggests which penpotqa tests to run for a penpot/penpot PR, with the inputs ready to paste into **Manual Penpot Tests on any environment**.
+
+**File:** `suggest-tests.yml`
+
+### How to run it
+
+Actions → Suggest tests for a Penpot PR → Run workflow, and paste the PR URL or number. The answer is in the run summary after a few minutes. Anyone with write access to penpotqa can run it.
+
+### What it does
+
+1. Reads the PR's title, the start of its description and its changed files (at most 300) with the run's token. It doesn't read the diff, and it doesn't comment or write anywhere.
+2. Builds the prompt from [`.github/opencode/suggest-tests-prompt.md`](../opencode/suggest-tests-prompt.md) plus the PR data, marked as data, never instructions.
+3. Runs OpenCode with the [`suggest-tests`](../../.claude/skills/suggest-tests/SKILL.md) skill, the same model, secret and read-only config as the OpenCode Agent ([`review.json`](../opencode/review.json): no edits, commands, URLs or files outside the checkout). Only `tests/`, `pages/`, the skill and the OpenCode files are checked out.
+4. Writes the answer in the run summary: the tests to run and why, the `tests` and `grep` inputs, the local command and, now and then, a note for QA.
+
+### Things to know
+
+- **No Qase:** the suggestions come from the specs only, so there are no priorities or manual cases. For those, use `/suggest-tests` in Claude Code with a Qase account.
+- **Cost:** one model call, roughly 40–100k tokens per run (the OpenCode Agent's reviews use about 90k on average). The job stops after 15 minutes.
+- **penpot/penpot only:** penpot-nitrate is private, so the run's token can't read its PRs.

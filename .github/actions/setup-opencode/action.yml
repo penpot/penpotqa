@@ -1,0 +1,21 @@
+name: 'Set up OpenCode'
+description: >-
+  Installs the pinned OpenCode V1 CLI (same version as penpot/penpot), checks
+  its sha512 and adds it to the PATH. Exports OPENCODE_DIR, a temporary folder
+  for the run's files.
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install OpenCode
+      shell: bash
+      run: |
+        OPENCODE_DIR="$RUNNER_TEMP/opencode"
+        echo "OPENCODE_DIR=$OPENCODE_DIR" >> "$GITHUB_ENV"
+        mkdir -p "$OPENCODE_DIR/bin"
+        curl -fsSL --retry 3 -o "$OPENCODE_DIR/cli.tgz" \
+          https://registry.npmjs.org/opencode-linux-x64/-/opencode-linux-x64-1.19.5.tgz
+        sha=8b5aa1ed5a282c630bf715fab9df77cb4240f23ff568f7836112a3b26617ac95f54e32161e004132411b1093d9b61a566ec260fff5df06047a29befe34f68989
+        printf '%s  %s\n' "$sha" "$OPENCODE_DIR/cli.tgz" | sha512sum --check
+        tar -xzf "$OPENCODE_DIR/cli.tgz" -C "$OPENCODE_DIR/bin" --strip-components=2 package/bin/opencode
+        echo "$OPENCODE_DIR/bin" >> "$GITHUB_PATH"
