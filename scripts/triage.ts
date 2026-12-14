@@ -17,6 +17,13 @@
  *   TAIGA_USERNAME
  *   TAIGA_PASSWORD
  *   TAIGA_PROJECT    project slug, e.g. "penpot-qa"
+ *   TAIGA_TAGS       story tags, comma-separated (default "daily,needs-triage")
+ *   TAIGA_CLOSE_ASSIGNEE  user auto-closed tasks are assigned to (default qa.integrations.bot)
+ *   TAIGA_CLOSED_STATUS   closed task status name (default "Closed")
+ *   APP_REPO         app repo for the changelog (default penpot/penpot)
+ *   GITHUB_TOKEN     optional, raises the GitHub API rate limit for the changelog
+ *   MATTERMOST_WEBHOOK_URL  optional, posts the digest
+ *   GITHUB_STEP_SUMMARY     set by GitHub Actions: the digest is appended to the job summary
  *   DRY_RUN=1        parse + cluster + digest only, no Taiga calls
  *
  * Node 18+, no dependencies (uses global fetch).
@@ -79,6 +86,9 @@ const CLOSE_COMMENT = arg(
 // created, no "new clusters" Mattermost post. Lets a backlog of resolved tasks be swept and closed
 // on demand without needing to run (and file) a full triage.
 const CLOSE_ONLY = process.argv.includes('--close-only');
+
+// --reset: delete the release story in Taiga and start from an empty state, so every failure is new.
+const RESET = process.argv.includes('--reset');
 
 // ---------- Types ----------
 
@@ -415,6 +425,18 @@ class Taiga {
     await this.patch(`/api/v1/tasks/${taskId}`, { version: task.version, comment });
   }
 
+  /** Delete a story. Returns false if it was already gone or Taiga refused. */
+  async deleteUserStory(storyId: number): Promise<boolean> {
+    const r = await this.request(
+      'DELETE',
+      `/api/v1/userstories/${storyId}`,
+      undefined,
+      true,
+      true,
+    );
+    return r.ok;
+  }
+
   /** Verify a story still exists (someone may have deleted it in Taiga). */
   async storyExists(storyId: number): Promise<boolean> {
     const r = await this.request(
@@ -507,6 +529,12 @@ class Taiga {
 // ---------- Main ----------
 
 async function main() {
+  if (RESET && CLOSE_ONLY) {
+    console.error(
+      "--reset wipes the state that --close-only needs to find what's resolved: pick one.",
+    );
+    process.exit(1);
+  }
   if (CLOSE_REFS.length) {
     console.log(
       `[close-ref] Closing ${CLOSE_REFS.length} task(s) directly: ${CLOSE_REFS.join(', ')}`,
@@ -565,9 +593,10 @@ async function main() {
   const flakyTests = failures.filter((f) => f.flaky);
   const clusters = cluster(hardFailures);
 
-  const state: State = fs.existsSync(STATE_PATH)
+  let state: State = fs.existsSync(STATE_PATH)
     ? JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'))
     : {};
+  if (RESET) state = await resetState(state);
 
   // Missing version = state predates this check entirely (schema v1, the original scheme).
   // An empty state (first triage of a release, or after reset_state) has nothing to compare.
@@ -1324,6 +1353,8 @@ async function main() {
   console.log('\n' + digestText);
   fs.mkdirSync('.triage', { recursive: true });
   fs.writeFileSync('.triage/digest.md', digestText);
+  if (process.env.GITHUB_STEP_SUMMARY)
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, digestText + '\n');
 
   // ----- Mattermost (compressed: verdict + new clusters + resolved; details live in Taiga) -----
   const releaseStoryRef = RELEASE
@@ -1569,6 +1600,36 @@ function requiredEnv(name: string): string {
     process.exit(1);
   }
   return v;
+}
+
+/**
+ * --reset: deletes the release story stored in the state (best effort: a story that is
+ * already gone doesn't block the reset) and returns an empty state.
+ */
+async function resetState(state: State): Promise<State> {
+  const storyId = (state as any)['__release_story__']?.taigaId as number | undefined;
+  if (!storyId)
+    console.log(
+      `[reset] No stored story for release ${RELEASE}: nothing to delete.`,
+    );
+  else if (DRY_RUN) console.log(`[dry-run] Would delete story ${storyId}.`);
+  else {
+    const taiga = new Taiga(requiredEnv('TAIGA_URL'));
+    await taiga.login(
+      requiredEnv('TAIGA_USERNAME'),
+      requiredEnv('TAIGA_PASSWORD'),
+      requiredEnv('TAIGA_PROJECT'),
+    );
+    console.log(
+      (await taiga.deleteUserStory(storyId))
+        ? `[reset] Deleted the old Taiga story ${storyId}.`
+        : `[reset] Could not delete story ${storyId} (already gone, or a permissions issue). Continuing.`,
+    );
+  }
+  console.log(
+    `[reset] State for release ${RELEASE} reset: every failure will be treated as new.`,
+  );
+  return {};
 }
 
 main().catch((e) => {
