@@ -139,7 +139,7 @@ Daily Mattermost digest for the pirate: what's ready to review for the next rele
    - A task whose subject ends in `#<issue number>` counts as existing, including tasks created by hand. Missing ones are created as `<title> #<number>`, unassigned, in New, tagged `from-ready-for-qa-digest`.
    - If the epic doesn't exist, nothing is created and the post says so. Tasks are never changed or closed. If Taiga fails, the post still goes out with a warning.
 4. Posts the full list to the **qa-notifications-digest** channel, through the general `MATTERMOST_GH_ACTIONS_WEBHOOK` webhook (the channel is set in the workflow's `MATTERMOST_CHANNEL`). Items that weren't in the last posted list are marked :new:, and each one links to its Taiga task.
-5. Saves the list to `s3://kaleidos-qa-reports/ready-for-qa/state.json` for the next run.
+5. Saves the list to `ready-for-qa/state.json` in the reports bucket (the `AWS_S3_BUCKET` repository variable) for the next run.
 
 ### How to run it
 

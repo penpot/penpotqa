@@ -38,6 +38,9 @@ jobs:
   digest:
     runs-on: ubuntu-latest
     environment: PRE
+    env:
+      AWS_S3_BUCKET: ${{ vars.AWS_S3_BUCKET }}
+      STATE_S3: s3://${{ vars.AWS_S3_BUCKET }}/ready-for-qa/state.json
     steps:
       - uses: actions/checkout@v6
 
@@ -58,9 +61,9 @@ jobs:
 
       - name: Pull previous list
         run: |
+          : "${AWS_S3_BUCKET:?AWS_S3_BUCKET is not set (repository variable)}"
           mkdir -p .ready-for-qa
-          aws s3 cp s3://kaleidos-qa-reports/ready-for-qa/state.json \
-            .ready-for-qa/state.json || echo "No previous list: every item is new."
+          aws s3 cp "$STATE_S3" .ready-for-qa/state.json || echo "No previous list: every item is new."
 
       - name: Build and post the digest
         env:
@@ -82,8 +85,7 @@ jobs:
       - name: Push the list
         if: ${{ success() && !inputs.dry_run && !inputs.milestone }}
         run: |
-          aws s3 cp .ready-for-qa/state.json \
-            s3://kaleidos-qa-reports/ready-for-qa/state.json
+          aws s3 cp .ready-for-qa/state.json "$STATE_S3"
 
       - name: Digest to job summary
         if: always()
