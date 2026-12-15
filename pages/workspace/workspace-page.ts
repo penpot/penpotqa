@@ -1,4 +1,5 @@
 import { BasePage } from '@pages/base-page';
+import { ViewModePage } from '@pages/view-mode/view-mode-page';
 import { ColorPickerComponent } from '@pages/components/color-picker-component';
 import { ContextMenuComponent } from '@pages/components/context-menu-component';
 import { ExportModalComponent } from '@pages/components/export-modal-component';
@@ -116,6 +117,27 @@ export class WorkspacePage extends BasePage {
     // Leaving the file
     this.mainPage = new MainPage(page);
     this.filesGrid = new FilesGridComponent(page);
+  }
+
+  /**
+   * Opens the file in view mode, which the workspace opens in a new tab, and waits
+   * until the viewer has loaded.
+   * @param via 'button' for the header's View mode button, 'shortcut' for G V.
+   *   Defaults to 'shortcut'.
+   * @returns The viewer, in its new tab.
+   */
+  async openViewMode(
+    via: 'button' | 'shortcut' = 'shortcut',
+  ): Promise<ViewModePage> {
+    const popup = this.page.waitForEvent('popup');
+    if (via === 'button') {
+      await this.page.getByRole('button', { name: 'View mode (G V)' }).click();
+    } else {
+      await this.page.keyboard.press('G+V');
+    }
+    const viewModePage = new ViewModePage(await popup);
+    await viewModePage.waitForLoaded();
+    return viewModePage;
   }
 
   /**

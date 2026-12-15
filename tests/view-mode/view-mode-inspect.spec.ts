@@ -1,45 +1,56 @@
+import { ViewModePage } from '@pages/view-mode/view-mode-page';
 import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { InspectPanelPage } from '@pages/workspace/inspect-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
-import { ViewModePage } from '@pages/workspace/view-mode-page';
+import { ViewModePage as LegacyViewModePage } from '@pages/workspace/view-mode-page';
 import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
-let viewModePage: ViewModePage;
+let viewModePage: LegacyViewModePage;
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
-  viewModePage = new ViewModePage(page);
+  viewModePage = new LegacyViewModePage(page);
   designPanelPage = new DesignPanelPage(page);
   layersPanelPage = new LayersPanelPage(page);
   await demoAccountFileTest.slow();
 });
 
-demoAccountFileTest(qase([706], 'Switch to Inspect view'), async ({ mainPage }) => {
-  await demoAccountFileTest.step('Create board and open view mode', async () => {
-    await mainPage.createDefaultBoardByCoordinates(300, 300);
-    await layersPanelPage.isNumLayerNameVisible('Board', 1);
-    const newPage = await viewModePage.clickViewModeShortcut();
-    viewModePage = new ViewModePage(newPage);
-    await viewModePage.waitForViewerSection(45000);
-  });
+demoAccountFileTest(
+  qase([706], 'Switch to Inspect view'),
+  async ({ mainPage, workspacePage }) => {
+    let viewer: ViewModePage;
 
-  await demoAccountFileTest.step('Open Inspect tab and verify', async () => {
-    await viewModePage.openInspectTab();
-    await expect(viewModePage.viewerLayoutSection).toHaveScreenshot(
-      'view-mode-inspect-page-image.png',
-    );
-  });
+    await demoAccountFileTest.step('Create board and open view mode', async () => {
+      await mainPage.createDefaultBoardByCoordinates(300, 300);
+      await layersPanelPage.isNumLayerNameVisible('Board', 1);
+      viewer = await workspacePage.openViewMode();
+    });
 
-  await demoAccountFileTest.step('Open Interactions tab and verify', async () => {
-    await viewModePage.openInteractionsTab();
-    await expect(viewModePage.viewerLayoutSection).toHaveScreenshot(
-      'view-mode-interactions-page-image.png',
-    );
-  });
-});
+    await demoAccountFileTest.step('Open Inspect tab and verify', async () => {
+      await viewer.viewerHeader.openSection('Inspect');
+      await viewer.viewerHeader.checkSectionIsSelected('Inspect');
+      await viewer.checkInspectSidebarIsVisible();
+      await viewer.inspectTab.checkLayerInfo('Board', 'Board');
+      await viewer.inspectTab.checkSelectedViews('HEX', 'Styles');
+      await expect(viewer.layout).toHaveScreenshot(
+        'view-mode-inspect-page-image.png',
+      );
+    });
+
+    await demoAccountFileTest.step('Open Interactions tab and verify', async () => {
+      await viewer.viewerHeader.openSection('Interactions');
+      await viewer.viewerHeader.checkSectionIsSelected('Interactions');
+      await viewer.checkInspectSidebarIsVisible(false);
+      await viewer.checkCurrentBoardIs({ name: 'Board', index: 1, total: 1 });
+      await expect(viewer.layout).toHaveScreenshot(
+        'view-mode-interactions-page-image.png',
+      );
+    });
+  },
+);
 
 demoAccountFileTest(
   qase([717], 'Inspect functionality - Export'),
@@ -64,7 +75,7 @@ demoAccountFileTest(
       'Open view mode and Inspect > Computed tab',
       async () => {
         const newPage = await viewModePage.clickViewModeShortcut();
-        viewModePage = new ViewModePage(newPage);
+        viewModePage = new LegacyViewModePage(newPage);
         await viewModePage.waitForViewerSection(45000);
         await viewModePage.openInspectTab();
         inspectPanelPage = new InspectPanelPage(newPage);
@@ -132,7 +143,7 @@ demoAccountFileTest(
 
     await demoAccountFileTest.step('Open view mode and Inspect tab', async () => {
       const newPage = await viewModePage.clickViewModeShortcut();
-      viewModePage = new ViewModePage(newPage);
+      viewModePage = new LegacyViewModePage(newPage);
       await viewModePage.waitForViewerSection(45000);
       layersPanelPage = new LayersPanelPage(newPage);
       inspectPanelPage = new InspectPanelPage(newPage);
@@ -187,7 +198,7 @@ demoAccountFileTest(qase([1787], 'Copy layout and paste'), async ({ mainPage }) 
     'Open view mode and Inspect > Computed tab',
     async () => {
       const newPage = await viewModePage.clickViewModeShortcut();
-      viewModePage = new ViewModePage(newPage);
+      viewModePage = new LegacyViewModePage(newPage);
       await viewModePage.waitForViewerSection(45000);
       layersPanelPage = new LayersPanelPage(newPage);
       await viewModePage.openInspectTab();
