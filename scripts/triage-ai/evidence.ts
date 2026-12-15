@@ -16,6 +16,7 @@
  * Reads GitHub with GITHUB_TOKEN (or GH_TOKEN) when set.
  */
 
+import { execFileSync } from 'node:child_process';
 import {
   calledMethods,
   codeAround,
@@ -24,6 +25,7 @@ import {
 } from '../lib/code-snippet';
 
 const PENPOT_REPO = 'penpot/penpot';
+const PENPOTQA_REPO = 'penpot/penpotqa';
 const MAX_UI_COMMITS = 20;
 const MAX_PO_COMMITS = 6;
 const PO_FILE = 'frontend/translations/en.po';
@@ -75,7 +77,8 @@ export interface RuleVerdict {
 
 // ---------- Pre-classification, no AI ----------
 
-const ENV_PATTERNS: Array<[RegExp, string]> = [
+/** Error patterns of environment failures; `setupOnly` ones count only in the test setup. */
+const ENV_PATTERNS: Array<[RegExp, string, { setupOnly?: boolean }?]> = [
   [
     /\b5\d\d\b[^\n]*(Bad Gateway|Service Unavailable|Gateway Time-?out|Internal Server Error)/i,
     'the server answered a 5xx error page',
@@ -91,6 +94,12 @@ const ENV_PATTERNS: Array<[RegExp, string]> = [
   [/net::ERR_[A-Z_]+/, 'the browser could not reach the environment'],
   [/Too Many Requests|rate limit|quota exceeded/i, 'a rate limit or quota was hit'],
   [/cloudflare|cf-ray/i, 'Cloudflare answered instead of Penpot'],
+  // Penpotqa #983: the demo account API calls timed out when PRE was under load.
+  [
+    /apiRequestContext\.\w+: (Timeout|Request timed out|Request context disposed)/,
+    'a Penpot API call of the test setup timed out',
+    { setupOnly: true },
+  ],
 ];
 
 const SETUP_LOCATION =
@@ -106,14 +115,14 @@ export function preClassify(
   knownFlaky: Set<string> | undefined,
 ): RuleVerdict | undefined {
   const error = cluster.errorSample;
-  for (const [pattern, why] of ENV_PATTERNS) {
+  const inSetup =
+    SETUP_LOCATION.test(error) ||
+    cluster.tests.some((t) => SETUP_LOCATION.test(t.snippet));
+  for (const [pattern, why, options] of ENV_PATTERNS) {
     const match = error.match(pattern);
-    if (!match) continue;
+    if (!match || (options?.setupOnly && !inSetup)) continue;
     const evidence = [`Error matches \`${match[0].slice(0, 80)}\`: ${why}.`];
-    if (
-      SETUP_LOCATION.test(error) ||
-      cluster.tests.some((t) => SETUP_LOCATION.test(t.snippet))
-    )
+    if (inSetup)
       evidence.push(
         'It fails in the test setup (API helper or fixture), before the test body runs.',
       );
@@ -135,26 +144,73 @@ export function preClassify(
         (t) => `${t.title}: passed on retry ${t.retries}.`,
       ),
     };
-  const ids = cluster.tests.map((t) => t.qaseId);
-  if (knownFlaky && ids.length && ids.every((id) => id && knownFlaky.has(id)))
+  // A known flaky test that fails on every attempt isn't behaving as a flaky
+  // test (penpot/penpot#13084 broke one): only a retry that passed decides it
+  // here; otherwise the history goes to the model as a hint.
+  if (
+    knownFlaky &&
+    allKnownFlaky(cluster, knownFlaky) &&
+    cluster.tests.some((t) => t.flaky)
+  )
     return {
       verdict: 'flaky',
       confidence: 'medium',
       summary:
-        'Every test of the cluster is a known flaky test on PRE (flaky-history.json).',
+        'The tests are known flaky tests on PRE (flaky-history.json), and some passed on retry.',
       evidence: [
-        `Qase ${[...new Set(ids)].join(', ')} failed and passed on PRE at least twice before.`,
+        `Qase ${[...new Set(cluster.tests.map((t) => t.qaseId))].join(', ')} failed and passed on PRE at least twice before.`,
       ],
     };
   return undefined;
 }
 
+function allKnownFlaky(cluster: ClusterInput, knownFlaky: Set<string>): boolean {
+  const ids = cluster.tests.map((t) => t.qaseId);
+  return !!ids.length && ids.every((id) => id && knownFlaky.has(id));
+}
+
+/**
+ * Error shapes seen in the flaky and legit-change fixes of penpotqa (2.20):
+ * hints for the model, never a verdict.
+ */
+const ERROR_HINTS: Array<[RegExp, string]> = [
+  [
+    /intercepts pointer events/,
+    'Another element covered the click target (a tooltip, overlay or animation). Penpotqa #972: a tooltip that stayed open after a right click covered the context menu. Usually fixed in the test.',
+  ],
+  [
+    /element is not stable|element was detached|not attached to the DOM/,
+    'The element moved or was re-rendered during the action: usually a timing problem in the test.',
+  ],
+  [
+    /clipboard|paste/i,
+    'Copy and paste involved: Penpot writes the clipboard asynchronously, and acting before the selection or the clipboard is ready is a known timing problem (penpotqa #1054).',
+  ],
+  [
+    /strict mode violation/,
+    'The locator now matches more than one element: Penpot added a similar element (another button with the same name, a tooltip with the same text). Usually a legit change that needs a more precise locator.',
+  ],
+  [
+    /getByTitle\(|\[title[\^*$]?=|svg\[class[^\]]*icon|svg\.icon-|\[class\*=/,
+    'The locator relies on a title attribute, an icon class or a partial CSS class. UI refactors (the design-system migration of 2.20 moved titles to aria-label with a tooltip, and replaced svg.icon-* icons) break these locators without changing what the user sees: look for refactor or design-system commits in the area.',
+  ],
+  [
+    /waitForResponse|waitForRequest|\/api\/[\w/-]+/,
+    'The test waits for a backend request. Penpot sometimes moves work to the browser (2.20 exports with the WebGL renderer no longer call /api/export/jobs, penpotqa #990): look for commits that change where the action runs.',
+  ],
+];
+
 /** Hints for the model that don't decide anything by themselves. */
 export function signals(
   cluster: ClusterInput,
   changes: ChangesInput | null,
+  knownFlaky?: Set<string>,
 ): string[] {
   const out: string[] = [];
+  if (knownFlaky && allKnownFlaky(cluster, knownFlaky))
+    out.push(
+      'These tests are known flaky tests on PRE (they failed and passed before), but this time they failed on every attempt: a real change or bug is still possible.',
+    );
   if (changes?.reason === 'unchanged')
     out.push(
       'Penpot did not change since the last triage: a Penpot change can not explain a new failure; a flaky test, the environment or a test change is more likely.',
@@ -167,8 +223,10 @@ export function signals(
   if (flaky) out.push(`${flaky} of ${cluster.tests.length} tests passed on retry.`);
   else if (cluster.tests.length && cluster.tests.every((t) => t.retries > 0))
     out.push(
-      `All ${cluster.tests.length} test(s) failed the same way on every retry (${Math.min(...cluster.tests.map((t) => t.retries)) + 1}+ attempts each): not a timing problem.`,
+      `All ${cluster.tests.length} test(s) failed the same way on every retry (${Math.min(...cluster.tests.map((t) => t.retries)) + 1}+ attempts each): not an intermittent problem.`,
     );
+  for (const [pattern, hint] of ERROR_HINTS)
+    if (pattern.test(cluster.errorSample)) out.push(hint);
   if (cluster.isSnapshotError)
     out.push(
       'Visual comparison failure: the evidence holds no image, judge by the changed UI files.',
@@ -201,6 +259,25 @@ export function locators(error: string): string[] {
       ),
     ),
   ];
+}
+
+/**
+ * The names and texts a locator looks for: getByRole name, getByText,
+ * getByTitle, getByLabel, getByPlaceholder, hasText and [title="…"].
+ */
+export function locatorTexts(error: string): string[] {
+  const patterns = [
+    /name:\s*(['"`])(.+?)\1/g,
+    /getBy(?:Text|Title|Label|Placeholder|AltText)\(\s*(['"`])(.+?)\1/g,
+    /hasText:\s*(['"`])(.+?)\1/g,
+    /\[(?:title|aria-label)[\^*$]?=\s*(["'])(.+?)\1\]/g,
+  ];
+  const out = new Set<string>();
+  for (const line of locators(error))
+    for (const pattern of patterns)
+      for (const match of line.matchAll(pattern))
+        if (match[2].trim().length >= 3) out.add(match[2].trim());
+  return [...out].slice(0, 6);
 }
 
 /** CSS-module classes (main_ui_dashboard_import__import-error-disclaimer). */
@@ -350,37 +427,89 @@ function enPo(sha: string): Promise<PoEntry[]> {
 
 export interface TranslationMatch {
   key: string;
+  /** Text at the version tested, or at the base if the key was removed. */
   text: string;
-  side: 'expected' | 'received' | 'both';
+  side: 'expected' | 'received' | 'both' | 'locator';
+  /** How the key changed in the range (unknown without the base en.po). */
+  status: 'unchanged' | 'changed' | 'added' | 'removed' | 'unknown';
+  /** Text at the base, when it changed. */
+  before?: string;
 }
 
-/** en.po entries whose text is inside the expected or the received text. */
+/**
+ * en.po entries whose text, at the version tested or at the base of the range,
+ * is inside the expected or the received text, or is the name a locator looks
+ * for. A text that only exists at the base means the test still looks for an
+ * old text.
+ */
 export function translationMatches(
-  entries: PoEntry[],
+  head: PoEntry[],
+  base: PoEntry[] | undefined,
   texts: { expected?: string; received?: string },
+  locatorTexts: string[],
 ): TranslationMatch[] {
   const expected = normalizeText(texts.expected ?? '');
   const received = normalizeText(texts.received ?? '');
+  const wanted = locatorTexts.map((t) => normalizeText(t).toLowerCase());
+  const headMap = new Map(head.map((e) => [e.key, e.text]));
+  const baseMap = new Map((base ?? []).map((e) => [e.key, e.text]));
   const out: TranslationMatch[] = [];
-  for (const { key, text } of entries) {
-    if (text.length < 10) continue;
-    const inExpected = expected.includes(text);
-    const inReceived = received.includes(text);
-    if (!inExpected && !inReceived) continue;
+  const perLocatorText = new Map<string, number>();
+  for (const key of new Set([...headMap.keys(), ...baseMap.keys()])) {
+    const after = headMap.get(key);
+    const before = baseMap.get(key);
+    const candidates = [after, before].filter((t): t is string => !!t);
+    const inExpected = candidates.some(
+      (t) => t.length >= 10 && expected.includes(t),
+    );
+    const inReceived = candidates.some(
+      (t) => t.length >= 10 && received.includes(t),
+    );
+    const locatorText = wanted.find((w) =>
+      candidates.some((t) => t.toLowerCase() === w),
+    );
+    if (!inExpected && !inReceived && !locatorText) continue;
+    if (!inExpected && !inReceived && locatorText) {
+      // A short name (Create, Close) is the text of many keys: keep a few.
+      const seen = perLocatorText.get(locatorText) ?? 0;
+      if (seen >= 3) continue;
+      perLocatorText.set(locatorText, seen + 1);
+    }
+    const status: TranslationMatch['status'] = !base
+      ? 'unknown'
+      : before === undefined
+        ? 'added'
+        : after === undefined
+          ? 'removed'
+          : before === after
+            ? 'unchanged'
+            : 'changed';
     out.push({
       key,
-      text,
-      side: inExpected && inReceived ? 'both' : inExpected ? 'expected' : 'received',
+      text: after ?? before!,
+      side:
+        inExpected && inReceived
+          ? 'both'
+          : inExpected
+            ? 'expected'
+            : inReceived
+              ? 'received'
+              : 'locator',
+      status,
+      ...(status === 'changed' && { before }),
     });
   }
-  // The texts that differ first, longest first: they are what changed.
+  // What changed in the range first, then the texts that differ, longest first.
+  const changed = (m: TranslationMatch) =>
+    m.status === 'changed' || m.status === 'removed' || m.status === 'added' ? 0 : 1;
   return out
     .sort(
       (a, b) =>
+        changed(a) - changed(b) ||
         Number(a.side === 'both') - Number(b.side === 'both') ||
         b.text.length - a.text.length,
     )
-    .slice(0, 6);
+    .slice(0, 8);
 }
 
 // ---------- Commits ----------
@@ -558,6 +687,236 @@ async function openIssues(
   }));
 }
 
+// ---------- Files that use a translation key ----------
+
+/**
+ * Penpot source files that use a translation key, from GitHub code search
+ * (default branch: a key rarely moves between files).
+ */
+async function filesUsingKey(key: string): Promise<string[]> {
+  const q = encodeURIComponent(`"${key}" repo:${PENPOT_REPO} path:frontend/src`);
+  const res = await gh<{ items?: Array<{ path: string }> }>(
+    `search/code?q=${q}&per_page=5`,
+  );
+  return (res?.items ?? [])
+    .map((i) => i.path)
+    .filter((path) => /\.(cljs|cljc)$/.test(path));
+}
+
+// ---------- Commits by title ----------
+
+const AREA_STOP_WORDS = new Set(
+  // Test words and generic UI verbs: they don't say which part of Penpot it is.
+  'spec tests page main pages png chrome linux snapshots snapshot expected actual should match screenshot error timeout locator exceeded waiting with without after before into using your enable disable delete create edit add remove open close change update show hide select visible item menu sub this await click hover fill press wait name names value values data one per several first last other some all'.split(
+    ' ',
+  ),
+);
+
+function stem(word: string): string {
+  let w = word;
+  if (w.length > 5 && w.endsWith('ing')) w = w.slice(0, -3);
+  else if (w.length > 4 && w.endsWith('ed')) w = w.slice(0, -2);
+  else if (w.length > 4 && w.endsWith('ies')) w = `${w.slice(0, -3)}y`;
+  else if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) w = w.slice(0, -1);
+  // wrapping → wrapp → wrap; renamed and rename → renam.
+  if (/([b-df-hj-np-tv-z])\1$/.test(w)) w = w.slice(0, -1);
+  if (w.length > 4 && w.endsWith('e')) w = w.slice(0, -1);
+  return w;
+}
+
+/**
+ * Words that name the area of a failure, with a weight: the locator's texts
+ * and the line of the error say most, then the spec name and the page object
+ * method, then the test title, then the spec folders.
+ */
+function areaWords(
+  cluster: ClusterInput,
+  methods: string[],
+  strong: string[],
+): Map<string, number> {
+  const camel = (text: string) =>
+    text
+      .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+      .replace(/([a-z\d])([A-Z])/g, '$1 $2');
+  const out = new Map<string, number>();
+  const add = (texts: string[], weight: number) => {
+    for (const w of texts.flatMap((t) => words(camel(t)))) {
+      if (AREA_STOP_WORDS.has(w) || /^\d+$/.test(w)) continue;
+      const key = stem(w);
+      out.set(key, Math.max(out.get(key) ?? 0, weight));
+    }
+  };
+  // Folders say less than the spec's own name (your-account/integrations/mcp-server).
+  add(
+    cluster.files.flatMap((f) => f.split('/').slice(0, -1)),
+    0.5,
+  );
+  add(
+    cluster.tests.map((t) => t.title),
+    1,
+  );
+  add(
+    cluster.files.map((f) =>
+      f
+        .split('/')
+        .pop()!
+        .replace(/\.spec\.[jt]s$/, ''),
+    ),
+    1.5,
+  );
+  add(methods, 1.5);
+  add(strong, 2);
+  return out;
+}
+
+interface TitleMatch {
+  sha: string;
+  title: string;
+  pr?: number;
+  words: string[];
+}
+
+/**
+ * Commits of the range whose title names the area, ranked by the weight of
+ * the words they share with it (rarer words break ties). Words in more than 8% of the
+ * titles say nothing and are skipped.
+ */
+function commitsByTitle(
+  commits: Array<{ sha: string; title: string; pr?: number }>,
+  area: Map<string, number>,
+): TitleMatch[] {
+  if (!commits.length || !area.size) return [];
+  const titleWords = commits.map(
+    (c) =>
+      new Set(
+        c.title
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .map(stem),
+      ),
+  );
+  const rarity = new Map<string, number>();
+  for (const word of area.keys()) {
+    const count = titleWords.filter((t) => t.has(word)).length;
+    if (count > 0 && count <= Math.max(3, commits.length * 0.08))
+      rarity.set(word, 1 / count);
+  }
+  return commits
+    .map((c, i) => {
+      const shared = [...rarity.keys()].filter((w) => titleWords[i].has(w));
+      const score = shared.reduce(
+        (sum, w) => sum + area.get(w)! + 0.1 * rarity.get(w)!,
+        0,
+      );
+      return { sha: c.sha, title: c.title, pr: c.pr, words: shared, score };
+    })
+    .filter((m) => m.words.length)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8)
+    .map(({ score: _score, ...m }) => m);
+}
+
+// ---------- penpotqa history ----------
+
+export interface HistoryEntry {
+  sha: string;
+  date: string;
+  subject: string;
+  why?: string;
+}
+
+function git(args: string[]): string {
+  try {
+    return execFileSync('git', args, {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The problem and cause of a penpotqa PR, from its Description section: the
+ * lines about this test (its Qase IDs or spec) and the cause lines first.
+ */
+function prSummary(body: string, focus: string[]): string {
+  const description = body.replace(/\r/g, '').split(/^## How to test/m)[0];
+  const section =
+    description.match(/## Description\s*\n([\s\S]*?)(?=\n## |$)/)?.[1] ??
+    description;
+  const lines = section
+    .split('\n')
+    .map((l) => l.replace(/<img[^>]*>/g, '').trim())
+    .filter((l) => l && !/^(_|#|\[Taiga|https?:\/\/tree\.taiga)/.test(l));
+  const escaped = focus.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const about = escaped.length
+    ? new RegExp(`\\b(${escaped.join('|')})\\b`)
+    : undefined;
+  const cause = /\bCause\b|penpot\/penpot(-nitrate)?(#|\s|`)|`[0-9a-f]{9,}`/;
+  const picked = new Set<number>();
+  lines.forEach((line, i) => {
+    if (about?.test(line))
+      for (let j = i; j < Math.min(lines.length, i + 4); j++) picked.add(j);
+    if (cause.test(line)) picked.add(i);
+  });
+  const chosen = picked.size
+    ? [
+        lines[0],
+        ...[...picked]
+          .sort((a, b) => a - b)
+          .filter((i) => i > 0)
+          .map((i) => lines[i]),
+      ]
+    : lines;
+  return chosen.join(' ').replace(/\s+/g, ' ').trim().slice(0, 600);
+}
+
+/**
+ * The penpotqa commits of the last 90 days that changed the lines of the
+ * failing test and of its page object method (git log -L), read at `codeRef`
+ * so later fixes don't leak in, with the description of their PR: a test
+ * already updated for a Penpot change, a flaky fix, or a recent test change
+ * that may be the cause.
+ * @param focus - Qase IDs and spec names, to pick the PR lines about this test.
+ */
+async function penpotqaHistory(
+  blocks: TestBlock[],
+  codeRef: string,
+  focus: string[],
+): Promise<HistoryEntry[]> {
+  const ref = codeRef || 'HEAD';
+  const refDate = git(['log', '-1', '--format=%cI', ref]);
+  if (!refDate || !blocks.length) return [];
+  const since = new Date(Date.parse(refDate) - 90 * 86_400_000).toISOString();
+  const ranges = blocks.flatMap((b) => {
+    const first = Number(b.code.match(/^\D*(\d+) \|/)?.[1] ?? b.line);
+    const last = first + b.code.split('\n').length - 1;
+    return ['-L', `${first},${last}:${b.path}`];
+  });
+  const lines = git([
+    'log',
+    ref,
+    `--since=${since}`,
+    '-s',
+    '--format=%h%x09%cs%x09%s',
+    ...ranges,
+  ])
+    .split('\n')
+    .filter((l) => /^[0-9a-f]{7,}\t/.test(l))
+    .slice(0, 6);
+  const out: HistoryEntry[] = [];
+  for (const line of lines) {
+    const [sha, date, subject] = line.split('\t');
+    const pr = subject.match(/\(#(\d+)\)\s*$/)?.[1];
+    const body = pr
+      ? (await gh<{ body?: string }>(`repos/${PENPOTQA_REPO}/pulls/${pr}`))?.body
+      : undefined;
+    out.push({ sha, date, subject, ...(body && { why: prSummary(body, focus) }) });
+  }
+  return out;
+}
+
 // ---------- Everything together ----------
 
 export interface Evidence {
@@ -568,29 +927,37 @@ export interface Evidence {
     receivedDiff?: string;
   };
   locators: string[];
+  locatorTexts: string[];
   uiFiles: string[];
+  keyFiles: string[];
   translations: TranslationMatch[];
   matchedCommits: CommitEvidence[];
   otherCommits: CommitEvidence[];
+  titleCommits: TitleMatch[];
   commitsChecked: number;
   changelog: string[];
   issues: Array<{ number: number; title: string; url: string }>;
   issueQuery: string[];
   code: TestBlock[];
+  history: HistoryEntry[];
   signals: string[];
 }
 
 /**
  * Collects the evidence of a cluster.
- * @param codeRef - penpotqa commit to read the test code from (empty: working tree).
+ * @param codeRef - penpotqa commit to read the test code and its history from
+ *   (empty: the working tree and HEAD).
+ * @param knownFlaky - Qase IDs of the known flaky tests, for a hint.
  */
 export async function collectEvidence(
   cluster: ClusterInput,
   changes: ChangesInput | null,
   codeRef = '',
+  knownFlaky?: Set<string>,
 ): Promise<Evidence> {
   const error = cluster.errorSample;
   const texts = errorTexts(error);
+  const named = locatorTexts(error);
   const expectedDiff =
     texts.expected && texts.received
       ? differingPart(texts.expected, texts.received)
@@ -602,13 +969,29 @@ export async function collectEvidence(
   const files = uiFiles(error, changes?.files ?? []);
 
   const headSha = changes?.head ? await fullSha(changes.head) : undefined;
-  const translations = headSha ? translationMatches(await enPo(headSha), texts) : [];
+  const baseSha = changes?.base ? await fullSha(changes.base) : undefined;
+  const translations = headSha
+    ? translationMatches(
+        await enPo(headSha),
+        baseSha ? await enPo(baseSha) : undefined,
+        texts,
+        named,
+      )
+    : [];
+  const telling = translations.filter((t) => t.side !== 'both');
+
+  // Without CSS-module classes (getByRole, getByTitle…), the files that use the
+  // keys of the locator's texts are the UI files to look at.
+  const keyFiles: string[] = [];
+  if (!files.length)
+    for (const t of telling.slice(0, 2))
+      for (const path of await filesUsingKey(t.key))
+        if (!keyFiles.includes(path)) keyFiles.push(path);
 
   const classNames = [...new Set(cssModuleClasses(error).map((c) => c.name))].filter(
     (n) => n.length >= 8,
   );
-  const keyTails = translations
-    .filter((t) => t.side !== 'both')
+  const keyTails = telling
     .map((t) => t.key.split('.').pop() ?? '')
     .filter((tail) => tail.length >= 8);
   // What each term is, so the model can weigh a match: a CSS class alone
@@ -627,21 +1010,37 @@ export async function collectEvidence(
   const inRange = new Map((changes?.commits ?? []).map((c) => [c.sha, c]));
   const candidateFiles = [
     ...files,
-    ...(translations.some((t) => t.side !== 'both') ? [PO_FILE] : []),
+    ...keyFiles,
+    ...(telling.length ? [PO_FILE] : []),
   ];
-  const touched =
-    headSha && inRange.size
-      ? await commitsTouching(headSha, candidateFiles, inRange)
-      : new Map();
+  const touched: Map<string, Set<string>> = headSha && inRange.size
+    ? await commitsTouching(headSha, candidateFiles, inRange)
+    : new Map();
 
   // Translation updates are frequent and rarely the cause: the commits that only
   // touched en.po get their own cap, and are listed only when their diff matches.
-  const entries = [...touched.entries()] as Array<[string, Set<string>]>;
+  const entries = [...touched.entries()];
   const poOnly = (files: Set<string>) => files.size === 1 && files.has(PO_FILE);
   const ordered = [
     ...entries.filter(([, f]) => !poOnly(f)).slice(0, MAX_UI_COMMITS),
     ...entries.filter(([, f]) => poOnly(f)).slice(0, MAX_PO_COMMITS),
   ];
+
+  // Plan B for failures with no UI file (role locators, snapshots): the
+  // commits whose title names the area. Their diffs are checked too.
+  const code = testCode(cluster, codeRef);
+  const methods = code
+    .filter((c) => c.path.startsWith('pages/'))
+    .map((c) => c.code.match(/^\s*\d+ \|\s*(?:async\s+)?(\w+)\s*\(/)?.[1] ?? '');
+  // The line of the error's code frame (> 1909 | await this.createAnnotationTick.click()).
+  const frameLine = error.match(/^>\s*\d+ \|(.*)$/m)?.[1] ?? '';
+  const area = areaWords(cluster, methods, [...named, frameLine]);
+  const byTitle = commitsByTitle(changes?.commits ?? [], area).filter(
+    (m) => !touched.has(m.sha),
+  );
+  if (!files.length && !keyFiles.length)
+    for (const m of byTitle.slice(0, 4)) ordered.push([m.sha, new Set<string>()]);
+
   const checked: CommitEvidence[] = [];
   for (const [sha, touchedFiles] of ordered) {
     const info = inRange.get(sha)!;
@@ -665,21 +1064,55 @@ export async function collectEvidence(
       score,
     });
   }
+  // Title commits whose diff matched are listed with the matched ones.
+  const shown = new Set(checked.filter((c) => c.matches.length).map((c) => c.sha));
 
-  const area = [
-    ...new Set([
-      ...files.map((f) =>
+  const issueQuery = words(cluster.tests[0]?.title ?? '').slice(0, 3);
+
+  return {
+    texts: { ...texts, expectedDiff, receivedDiff },
+    locators: locators(error),
+    locatorTexts: named,
+    uiFiles: files,
+    keyFiles,
+    translations,
+    matchedCommits: checked
+      .filter((c) => c.matches.length)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, MAX_MATCHED_COMMITS),
+    otherCommits: checked
+      .filter(
+        (c) => !c.matches.length && c.files.length && !poOnly(new Set(c.files)),
+      )
+      .slice(0, MAX_OTHER_COMMITS),
+    titleCommits: byTitle.filter((m) => !shown.has(m.sha.slice(0, 10))).slice(0, 6),
+    commitsChecked: checked.length,
+    changelog: headSha
+      ? await changelogLines(headSha, changes?.base, [...area.keys()])
+      : [],
+    issues: await openIssues(issueQuery),
+    issueQuery,
+    code,
+    history: await penpotqaHistory(code, codeRef, [
+      ...new Set(
+        cluster.tests
+          .flatMap((t) => (t.qaseId ?? '').split(/[,\s]+/))
+          .filter(Boolean),
+      ),
+      ...cluster.files.map((f) =>
         f
           .split('/')
           .pop()!
-          .replace(/\.(cljs|scss)$/, '')
-          .replace(/s$/, ''),
+          .replace(/\.spec\.[jt]s$/, ''),
       ),
-      ...cluster.tests.flatMap((t) => words(t.title)),
     ]),
-  ].filter((w) => w.length > 3);
-  const issueQuery = words(cluster.tests[0]?.title ?? '').slice(0, 3);
+    signals: signals(cluster, changes, knownFlaky),
+  };
+}
 
+/** The test blocks, the page object method each calls, and the error location. */
+function testCode(cluster: ClusterInput, codeRef: string): TestBlock[] {
+  const error = cluster.errorSample;
   const code: TestBlock[] = [];
   const matcher = error.match(/expect\([^)]*\)\.(?:not\.)?(\w+)/)?.[1];
   for (const test of cluster.tests.slice(0, 2)) {
@@ -708,29 +1141,7 @@ export async function collectEvidence(
     if (around)
       code.push({ path: location[1], line: Number(location[2]), code: around });
   }
-
-  return {
-    texts: { ...texts, expectedDiff, receivedDiff },
-    locators: locators(error),
-    uiFiles: files,
-    translations,
-    matchedCommits: checked
-      .filter((c) => c.matches.length)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, MAX_MATCHED_COMMITS),
-    otherCommits: checked
-      .filter(
-        (c) =>
-          !c.matches.length && !(c.files.length === 1 && c.files[0] === PO_FILE),
-      )
-      .slice(0, MAX_OTHER_COMMITS),
-    commitsChecked: checked.length,
-    changelog: headSha ? await changelogLines(headSha, changes?.base, area) : [],
-    issues: await openIssues(issueQuery),
-    issueQuery,
-    code,
-    signals: signals(cluster, changes),
-  };
+  return code;
 }
 
 export { MAX_ERROR_CHARS };

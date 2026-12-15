@@ -146,6 +146,20 @@ function buildPrompt(
       out.push('', `${block.path}:${block.line}`, fence(block.code, 'ts'));
   }
 
+  if (ev.history.length) {
+    out.push(
+      '',
+      '## Recent penpotqa changes to this test and its page objects',
+      '',
+      'Newest first. A fix for an earlier Penpot change is already done; a recent test change can itself be the cause.',
+      '',
+    );
+    for (const h of ev.history.slice(0, level >= 3 ? 3 : 6))
+      out.push(
+        `- ${h.date} \`${h.sha}\` ${h.subject}${h.why && level < 4 ? `\n  ${h.why}` : ''}`,
+      );
+  }
+
   out.push('', '## Penpot changes', '');
   if (!changes) {
     out.push(
@@ -159,16 +173,30 @@ function buildPrompt(
       out.push(
         `Penpot UI files behind the locator's CSS classes: ${ev.uiFiles.map((f) => `\`${f}\``).join(', ')}.`,
       );
-    if (ev.translations.length) {
+    if (ev.keyFiles.length)
       out.push(
-        '',
-        '### Translation texts in the error (en.po of the version tested)',
-        '',
+        `Penpot files that use the translation keys of the locator's texts: ${ev.keyFiles.map((f) => `\`${f}\``).join(', ')}.`,
       );
+    if (ev.translations.length) {
+      out.push('', '### Translation texts in the error and the locator (en.po)', '');
+      const where = (side: string) =>
+        side === 'both'
+          ? 'in the expected and received text'
+          : side === 'locator'
+            ? 'the name the locator looks for'
+            : `in the ${side} text`;
+      const how = (t: (typeof ev.translations)[number]) =>
+        t.status === 'changed'
+          ? `, changed in the range from "${t.before}"`
+          : t.status === 'removed'
+            ? ', removed in the range'
+            : t.status === 'added'
+              ? ', added in the range'
+              : t.status === 'unchanged'
+                ? ', unchanged in the range'
+                : '';
       for (const t of ev.translations)
-        out.push(
-          `- \`${t.key}\` = "${t.text}" (in the ${t.side === 'both' ? 'expected and received' : t.side} text)`,
-        );
+        out.push(`- \`${t.key}\` = "${t.text}" (${where(t.side)}${how(t)})`);
     }
     out.push(
       '',
@@ -190,10 +218,18 @@ function buildPrompt(
           `- ${commitLine(c)} (${c.files.map((f) => f.split('/').pop()).join(', ')})`,
         );
     }
-    out.push(
-      '',
-      `${ev.commitsChecked} commit(s) of the range touched these files and were checked.`,
-    );
+    out.push('', `${ev.commitsChecked} commit(s) of the range were checked.`);
+    if (level < 3 && ev.titleCommits.length) {
+      out.push(
+        '',
+        '### Commits whose title names the area (title only, may be unrelated)',
+        '',
+      );
+      for (const c of ev.titleCommits)
+        out.push(
+          `- ${commitLine({ ...c, sha: c.sha.slice(0, 10) })} (${c.words.join(', ')})`,
+        );
+    }
     if (level < 2 && ev.changelog.length)
       out.push(
         '',
@@ -389,7 +425,11 @@ function applyHardRule(
   answer: Answer,
   ev: Evidence,
 ): { answer: Answer; checks: string[] } {
-  const known = [...ev.matchedCommits, ...ev.otherCommits];
+  const known = [
+    ...ev.matchedCommits,
+    ...ev.otherCommits,
+    ...ev.titleCommits.map((c) => ({ ...c, sha: c.sha.slice(0, 10) })),
+  ];
   const inEvidence = (c: SuspectedCommit) =>
     known.some(
       (k) =>
@@ -464,7 +504,7 @@ async function main() {
       verdicts.push({ ...base, ...rule, suspectedCommits: [], source: 'rule' });
       continue;
     }
-    const ev = await collectEvidence(cluster, input.changes, CODE_REF);
+    const ev = await collectEvidence(cluster, input.changes, CODE_REF, knownFlaky);
     const prompt = fitPrompt(rules, cluster, input.changes, ev);
     const promptBytes = Buffer.byteLength(prompt);
     fs.writeFileSync(
