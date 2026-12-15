@@ -32,6 +32,9 @@ npm run updateSnapshots
 
 # Format code
 npm run prettier
+
+# Type-check (tsc --noEmit)
+npm run typecheck
 ```
 
 ## Architecture
