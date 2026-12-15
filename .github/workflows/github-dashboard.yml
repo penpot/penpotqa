@@ -8,8 +8,8 @@
 # branch — that is the mechanism to verify changes before merging to main.
 #
 # Stable URLs after each run:
-#   https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/github-dashboard/latest/github-dashboard.html
-#   https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/github-dashboard/latest/github-dashboard.zip
+#   https://<AWS_S3_BUCKET>.s3.amazonaws.com/github-dashboard/latest/github-dashboard.html
+#   https://<AWS_S3_BUCKET>.s3.amazonaws.com/github-dashboard/latest/github-dashboard.zip
 
 name: GitHub dashboard
 
@@ -25,6 +25,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  AWS_S3_BUCKET: ${{ vars.AWS_S3_BUCKET }}
 
 jobs:
   build-and-publish:
@@ -68,18 +71,18 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          aws-region: ${{ vars.AWS_REGION }}
 
       - name: Update run history
         run: |
           PREFIX="${{ inputs.s3_prefix || 'github-dashboard' }}"
           STAMP=$(date -u +%F)
-          DASHBOARD_URL="https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$PREFIX/$STAMP/$STAMP-github-dashboard.html"
-          ZIP_URL="https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$PREFIX/$STAMP/$STAMP-github-dashboard.zip"
+          DASHBOARD_URL="https://$AWS_S3_BUCKET.s3.amazonaws.com/$PREFIX/$STAMP/$STAMP-github-dashboard.html"
+          ZIP_URL="https://$AWS_S3_BUCKET.s3.amazonaws.com/$PREFIX/$STAMP/$STAMP-github-dashboard.zip"
           # No listing UI in S3 without a bucket we don't have access to browse,
           # so this file is how the dashboard's "past runs" dropdown finds every
           # previous week (fetched at page-load time, see dashboard_template.html).
-          aws s3 cp "s3://kaleidos-qa-reports/$PREFIX/latest/history.json" /tmp/history.json \
+          aws s3 cp "s3://$AWS_S3_BUCKET/$PREFIX/latest/history.json" /tmp/history.json \
             || echo '[]' > /tmp/history.json
           jq --arg date "$STAMP" --arg url "$DASHBOARD_URL" --arg zip "$ZIP_URL" \
             '(map(select(.date != $date))) + [{date: $date, url: $url, zip: $zip}] | sort_by(.date)' \
@@ -94,14 +97,14 @@ jobs:
           # dated snapshot (keeps history for trend-over-time analysis; the
           # dashboard/zip filenames are already date-prefixed by github_dashboard
           # and the "Create dashboard bundle zip" step)
-          aws s3 sync scripts/github-dashboard/out/ "s3://kaleidos-qa-reports/$PREFIX/$STAMP/"
+          aws s3 sync scripts/github-dashboard/out/ "s3://$AWS_S3_BUCKET/$PREFIX/$STAMP/"
           # stable pointers: CSVs keep their names, but the dated dashboard and
           # zip are also republished under fixed names so bookmarked/embedded
           # URLs never change
-          aws s3 sync scripts/github-dashboard/out/ "s3://kaleidos-qa-reports/$PREFIX/latest/" --delete --exclude "$DASHBOARD" --exclude "$ZIP"
-          aws s3 cp "scripts/github-dashboard/out/$DASHBOARD" "s3://kaleidos-qa-reports/$PREFIX/latest/github-dashboard.html"
-          aws s3 cp "scripts/github-dashboard/out/$ZIP" "s3://kaleidos-qa-reports/$PREFIX/latest/github-dashboard.zip"
-          echo "Published: https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$PREFIX/latest/github-dashboard.html"
+          aws s3 sync scripts/github-dashboard/out/ "s3://$AWS_S3_BUCKET/$PREFIX/latest/" --delete --exclude "$DASHBOARD" --exclude "$ZIP"
+          aws s3 cp "scripts/github-dashboard/out/$DASHBOARD" "s3://$AWS_S3_BUCKET/$PREFIX/latest/github-dashboard.html"
+          aws s3 cp "scripts/github-dashboard/out/$ZIP" "s3://$AWS_S3_BUCKET/$PREFIX/latest/github-dashboard.zip"
+          echo "Published: https://$AWS_S3_BUCKET.s3.amazonaws.com/$PREFIX/latest/github-dashboard.html"
 
       - name: Keep artifact as backup
         if: always()
@@ -118,7 +121,7 @@ jobs:
           {
             echo "### QA dashboard"
             echo ""
-            echo "[Dashboard](https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$PREFIX/latest/github-dashboard.html) · [Raw data (.zip)](https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$PREFIX/latest/github-dashboard.zip)"
+            echo "[Dashboard](https://$AWS_S3_BUCKET.s3.amazonaws.com/$PREFIX/latest/github-dashboard.html) · [Raw data (.zip)](https://$AWS_S3_BUCKET.s3.amazonaws.com/$PREFIX/latest/github-dashboard.zip)"
             echo ""
             echo '```'
             column -s, -t scripts/github-dashboard/out/decision-matrix.csv || true
@@ -133,7 +136,7 @@ jobs:
         run: |
           PREFIX="${{ inputs.s3_prefix || 'github-dashboard' }}"
           if [ "${{ job.status }}" = "success" ]; then
-            TEXT="**:bar_chart: GitHub QA Dashboard updated** — [dashboard](https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$PREFIX/latest/github-dashboard.html) · [raw data (.zip)](https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$PREFIX/latest/github-dashboard.zip)"
+            TEXT="**:bar_chart: GitHub QA Dashboard updated** — [dashboard](https://$AWS_S3_BUCKET.s3.amazonaws.com/$PREFIX/latest/github-dashboard.html) · [raw data (.zip)](https://$AWS_S3_BUCKET.s3.amazonaws.com/$PREFIX/latest/github-dashboard.zip)"
           else
             TEXT="**:warning: GitHub QA Dashboard run failed** — [check the run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
           fi

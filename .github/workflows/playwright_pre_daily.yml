@@ -7,6 +7,9 @@ on:
 permissions:
   contents: write
 
+env:
+  AWS_S3_BUCKET: ${{ vars.AWS_S3_BUCKET }}
+
 jobs:
   tests_chromium:
     defaults:
@@ -66,7 +69,7 @@ jobs:
           artifact-name: 'playwright-report-chromium'
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          aws-region: ${{ vars.AWS_REGION }}
         if: always()
 
       - name: Update flaky-test history
@@ -77,7 +80,7 @@ jobs:
             echo "No results.json produced, skipping flaky history update"
             exit 0
           fi
-          aws s3 cp s3://kaleidos-qa-reports/flaky-history.json /tmp/flaky-history.json \
+          aws s3 cp "s3://$AWS_S3_BUCKET/flaky-history.json" /tmp/flaky-history.json \
             || echo '{"tests":{}}' > /tmp/flaky-history.json
           npx tsx scripts/github-dashboard/flaky-tally.ts \
             --results playwright-report/results.json \
@@ -85,7 +88,7 @@ jobs:
             --run-id "${{ github.run_id }}" \
             --date "$(date -u +%F)" \
             --out /tmp/flaky-history.json
-          aws s3 cp /tmp/flaky-history.json s3://kaleidos-qa-reports/flaky-history.json
+          aws s3 cp /tmp/flaky-history.json "s3://$AWS_S3_BUCKET/flaky-history.json"
 
       - name: Record deployed app version
         if: always()
@@ -100,7 +103,7 @@ jobs:
           VERSION=${VERSION:-unknown}
           echo "Deployed app version: $VERSION"
           echo "$VERSION" > app-version.txt
-          aws s3 cp app-version.txt "s3://kaleidos-qa-reports/run-${{ github.run_id }}/app-version.txt"
+          aws s3 cp app-version.txt "s3://$AWS_S3_BUCKET/run-${{ github.run_id }}/app-version.txt"
 
       - name: Send Mattermost Notification
         uses: ./.github/actions/send-notification
@@ -170,7 +173,7 @@ jobs:
           artifact-name: 'playwright-report-enterprise'
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          aws-region: ${{ vars.AWS_REGION }}
           browser-name: 'Chrome'
           report-suffix: 'enterprise'
         if: always()

@@ -47,12 +47,14 @@ permissions:
   contents: read
   actions: read # required for gh run list
 
+env:
+  AWS_S3_BUCKET: ${{ vars.AWS_S3_BUCKET }}
+
 jobs:
   triage:
     runs-on: ubuntu-latest
     environment: PRE
     env:
-      AWS_S3_BUCKET: ${{ vars.AWS_S3_BUCKET }}
       STATE_S3: s3://${{ vars.AWS_S3_BUCKET }}/triage/state-release-${{ inputs.release_tag }}.json
     steps:
       - name: Check release_tag
@@ -78,7 +80,7 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          aws-region: ${{ vars.AWS_REGION }}
 
       - name: Resolve report to triage
         id: report

@@ -34,6 +34,9 @@ on:
 permissions:
   contents: read
 
+env:
+  AWS_S3_BUCKET: ${{ vars.AWS_S3_BUCKET }}
+
 jobs:
   tests_chromium:
     environment: PRE # the AWS keys that upload the report
@@ -56,6 +59,7 @@ jobs:
           grep: ${{ inputs.grep }}
           repeat-each: ${{ inputs.repeat_each || '1' }}
           artifact-name: penpotqa-report-${{ github.run_id }}
+          reports-bucket: ${{ vars.AWS_S3_BUCKET }}
 
       - name: Keep the failures for the AI hints
         if: always() && steps.penpotqa.outputs.failures-file != ''
@@ -71,7 +75,7 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          aws-region: ${{ vars.AWS_REGION }}
 
       # Served over HTTPS, the report opens in the browser with traces and
       # videos, no download needed. Not added to the shared reports index.
@@ -84,8 +88,8 @@ jobs:
             exit 0
           fi
           DIR="any-env/run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          aws s3 sync playwright-report/ "s3://kaleidos-qa-reports/$DIR/" --only-show-errors
-          URL="https://kaleidos-qa-reports.s3.amazonaws.com/$DIR/index.html"
+          aws s3 sync playwright-report/ "s3://$AWS_S3_BUCKET/$DIR/" --only-show-errors
+          URL="https://$AWS_S3_BUCKET.s3.amazonaws.com/$DIR/index.html"
           echo "🔗 Report: $URL"
           {
             echo ""
