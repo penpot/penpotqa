@@ -15,7 +15,7 @@
  * - 10: Integration
  * - 11: Exploratory
  *
- * Usage: npx ts-node helpers/check-qase-non-regression.ts
+ * Usage: npx tsx helpers/check-qase-non-regression.ts
  * from the root of the project.
  *
  * After running the script you will see the output in the console,
