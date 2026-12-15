@@ -27,7 +27,10 @@
  *   GITHUB_STEP_SUMMARY     set by GitHub Actions: the digest is appended to the job summary
  *   DRY_RUN=1        parse + cluster + digest only, no Taiga calls
  *
- * Node 18+, no dependencies (uses global fetch).
+ * Writes .triage/digest.md and .triage/clusters.json (the new clusters and the Penpot
+ * commits that may explain them, for the AI investigation). --close-only writes the digest only.
+ *
+ * Runs on the repo's Node version (.nvmrc), no dependencies (uses global fetch).
  */
 
 import * as fs from 'node:fs';
@@ -634,9 +637,12 @@ async function main() {
   const versionLine = APP_VERSION
     ? `App version: **${APP_VERSION}**${versionChanged ? ` — changed from ${prevVersion!.version} (recorded ${prevVersion!.date})` : prevVersion ? ' (unchanged since last triage)' : ''}`
     : '';
-  const changelog = versionChanged
-    ? await fetchChangelog(prevVersion!.version, APP_VERSION)
-    : null;
+  const prevSha = commitFromVersion(prevVersion?.version);
+  const currSha = commitFromVersion(APP_VERSION);
+  const changelog =
+    versionChanged && prevSha && currSha
+      ? await fetchChangelog(prevSha, currSha)
+      : null;
   const newClusters: Cluster[] = [];
   const knownClusters: Cluster[] = [];
   const resolved: string[] = [];
@@ -1294,6 +1300,68 @@ async function main() {
     }
   }
 
+  // ----- New clusters for the AI investigation (.triage/clusters.json) -----
+  if (!CLOSE_ONLY) {
+    const changes = newClusters.length ? await compareRange() : null;
+    const taskRefs = (c: Cluster) => [
+      ...new Set(
+        [
+          state[c.fingerprint]?.taskRef,
+          ...(state[c.fingerprint]?.taskRefs ?? []),
+          ...[...c.files].map((f) => state[fileStateKey(f)]?.taskRef),
+          ...c.tests.map(
+            (t) => state[folderStateKey(path.dirname(t.file))]?.taskRef,
+          ),
+        ].filter((ref): ref is number => typeof ref === 'number'),
+      ),
+    ];
+    const clustersJson = {
+      release: RELEASE,
+      runId: RUN_ID,
+      runNumber: RUN_NUMBER,
+      runDate: RUN_DATE,
+      appVersion: APP_VERSION,
+      reportUrl: REPORT_URL,
+      enterpriseReportUrl: ENTERPRISE_REPORT_URL,
+      changes,
+      clusters: newClusters.map((c) => ({
+        fingerprint: c.fingerprint,
+        taskRefs: taskRefs(c),
+        errorSample: c.errorSample,
+        isSnapshotError: isSnapshotError(c.errorSample),
+        files: [...c.files],
+        tests: c.tests,
+      })),
+    };
+    fs.mkdirSync('.triage', { recursive: true });
+    fs.writeFileSync('.triage/clusters.json', JSON.stringify(clustersJson, null, 2));
+    console.log(
+      `Wrote .triage/clusters.json (${newClusters.length} new cluster(s))`,
+    );
+  }
+
+  /**
+   * Penpot commits that may explain today's new clusters: since the version the last
+   * triage saw, or since the previous release on the first triage of a release.
+   */
+  async function compareRange() {
+    if (!currSha) return null;
+    if (prevVersion) {
+      if (!versionChanged)
+        return {
+          reason: 'unchanged',
+          base: prevSha,
+          head: currSha,
+          total: 0,
+          commits: [],
+        };
+      return changelog && { reason: 'since-last-triage', ...omitLines(changelog) };
+    }
+    const tag = await previousReleaseTag(APP_VERSION);
+    const range = tag ? await fetchChangelog(tag, currSha) : null;
+    return range && { reason: 'first-triage', ...omitLines(range) };
+  }
+
   // ----- Digest (markdown: stdout, job summary, and .triage/digest.md) -----
   const digest: string[] = [
     `## Triage${RELEASE ? ` — release ${RELEASE}` : ' — daily'}${CLOSE_ONLY ? ' (close-only sweep)' : ''} — ${today}`,
@@ -1473,56 +1541,141 @@ function commitFromVersion(v?: string): string | undefined {
   return v?.match(/-g([0-9a-f]{7,40})$/i)?.[1];
 }
 
+interface ChangelogCommit {
+  sha: string;
+  title: string;
+  pr?: number; // from the "(#1234)" a squash merge leaves in the title
+}
+
 interface Changelog {
+  base: string;
+  head: string;
   compareUrl: string;
   total: number;
-  lines: string[];
+  lines: string[]; // most recent 30, for the digest, Taiga and Mattermost
+  commits: ChangelogCommit[];
+  files: string[];
+  truncated: boolean; // more than 1,000 commits, or the compare API's 300-file cap
+}
+
+/** The changelog without its digest lines, for .triage/clusters.json. */
+function omitLines({ lines, ...rest }: Changelog): Omit<Changelog, 'lines'> {
+  return rest;
+}
+
+function githubHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Accept': 'application/vnd.github+json',
+    'User-Agent': 'qa-triage',
+  };
+  if (process.env.GITHUB_TOKEN)
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  return headers;
 }
 
 /**
- * List commits between two deployed versions via the app repo's public compare API.
+ * List commits between two refs (commits or tags) via the app repo's public compare API.
  * Never throws — changelog is enrichment, not a dependency.
  */
 async function fetchChangelog(
-  prevVersion: string,
-  currVersion: string,
+  base: string,
+  head: string,
 ): Promise<Changelog | null> {
   const repo = process.env.APP_REPO || 'penpot/penpot';
-  const oldSha = commitFromVersion(prevVersion);
-  const newSha = commitFromVersion(currVersion);
-  if (!oldSha || !newSha) return null;
   try {
-    const headers: Record<string, string> = {
-      'Accept': 'application/vnd.github+json',
-      'User-Agent': 'qa-triage',
-    };
-    if (process.env.GITHUB_TOKEN)
-      headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-    const r = await fetch(
-      `https://api.github.com/repos/${repo}/compare/${oldSha}...${newSha}`,
-      { headers },
-    );
-    if (!r.ok) {
-      console.log(`Changelog fetch skipped: compare API -> ${r.status}`);
-      return null;
+    // The commits come in pages of up to 100, oldest first; the files only on the first page.
+    const raw: Array<{ sha: string; commit: { message: string } }> = [];
+    let data: any;
+    for (let page = 1; page <= 10; page++) {
+      const r = await fetch(
+        `https://api.github.com/repos/${repo}/compare/${base}...${head}?per_page=100&page=${page}`,
+        { headers: githubHeaders() },
+      );
+      if (!r.ok) {
+        console.log(`Changelog fetch skipped: compare API -> ${r.status}`);
+        if (page === 1) return null;
+        break;
+      }
+      const body = await r.json();
+      data ??= body;
+      raw.push(...(body.commits ?? []));
+      if (!body.commits?.length || raw.length >= (body.total_commits ?? 0)) break;
     }
-    const data = await r.json();
-    const commits: Array<{ sha: string; commit: { message: string } }> =
-      data.commits ?? [];
-    const lines = commits
-      .map(
-        (c) =>
-          `- \`${c.sha.slice(0, 10)}\` ${c.commit.message.split('\n')[0].slice(0, 100)}`,
-      )
-      .slice(-30); // most recent 30
+    const commits = raw.map((c) => {
+      const title = c.commit.message.split('\n')[0];
+      const pr = title.match(/\(#(\d+)\)\s*$/)?.[1];
+      return { sha: c.sha, title, ...(pr && { pr: Number(pr) }) };
+    });
+    const files: string[] = (data.files ?? []).map(
+      (f: { filename: string }) => f.filename,
+    );
+    const total = data.total_commits ?? commits.length;
     return {
-      compareUrl: `https://github.com/${repo}/compare/${oldSha}...${newSha}`,
-      total: data.total_commits ?? commits.length,
-      lines,
+      base,
+      head,
+      compareUrl: `https://github.com/${repo}/compare/${base}...${head}`,
+      total,
+      lines: commits
+        .map((c) => `- \`${c.sha.slice(0, 10)}\` ${c.title.slice(0, 100)}`)
+        .slice(-30),
+      commits,
+      files,
+      truncated: total > commits.length || files.length >= 300,
     };
   } catch (e) {
     console.log(`Changelog fetch skipped: ${e instanceof Error ? e.message : e}`);
     return null;
+  }
+}
+
+/**
+ * Newest published (non-prerelease) app release older than the deployed version:
+ * PRE on 2.20.0-RC7-24-g… -> 2.19.5, even once 2.20.0 itself is out.
+ */
+async function previousReleaseTag(version: string): Promise<string | undefined> {
+  const current = version
+    .match(/^(\d+)\.(\d+)\.(\d+)/)
+    ?.slice(1)
+    .map(Number);
+  if (!current) return undefined;
+  const repo = process.env.APP_REPO || 'penpot/penpot';
+  try {
+    const r = await fetch(
+      `https://api.github.com/repos/${repo}/releases?per_page=50`,
+      {
+        headers: githubHeaders(),
+      },
+    );
+    if (!r.ok) {
+      console.log(`Previous release lookup skipped: releases API -> ${r.status}`);
+      return undefined;
+    }
+    const releases: Array<{
+      tag_name: string;
+      prerelease: boolean;
+      draft: boolean;
+    }> = await r.json();
+    const compareVersions = (a: number[], b: number[]) =>
+      a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    return releases
+      .filter((rel) => !rel.prerelease && !rel.draft)
+      .map((rel) => ({
+        tag: rel.tag_name,
+        v: rel.tag_name
+          .match(/^(\d+)\.(\d+)\.(\d+)$/)
+          ?.slice(1)
+          .map(Number),
+      }))
+      .filter(
+        (rel): rel is { tag: string; v: number[] } =>
+          !!rel.v && compareVersions(rel.v, current) < 0,
+      )
+      .sort((a, b) => compareVersions(b.v, a.v))[0]?.tag;
+  } catch (e) {
+    console.log(
+      `Previous release lookup skipped: ${e instanceof Error ? e.message : e}`,
+    );
+    return undefined;
   }
 }
 

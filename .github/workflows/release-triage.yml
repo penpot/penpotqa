@@ -128,3 +128,9 @@ jobs:
       - name: Push per-release triage state
         if: always() && hashFiles('.triage/state.json') != ''
         run: aws s3 cp .triage/state.json "$STATE_S3"
+
+      - name: Upload new clusters
+        if: always() && hashFiles('.triage/clusters.json') != ''
+        env:
+          CLUSTERS_S3: s3://${{ vars.AWS_S3_BUCKET }}/triage/clusters-release-${{ inputs.release_tag }}-run-${{ steps.report.outputs.run-id }}.json
+        run: aws s3 cp .triage/clusters.json "$CLUSTERS_S3"
