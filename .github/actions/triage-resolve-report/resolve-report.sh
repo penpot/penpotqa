@@ -3,7 +3,6 @@
 set -eo pipefail
 
 S3="s3://${AWS_S3_BUCKET:?AWS_S3_BUCKET is not set (repository variable)}"
-# Region-less host: GitHub masks the AWS_REGION secret in the regional one.
 REPORTS="https://$AWS_S3_BUCKET.s3.amazonaws.com"
 if [ -n "$REPORT_RUN_ID" ]; then
   if ! aws s3 cp "$S3/run-$REPORT_RUN_ID/results.json" results.json; then
