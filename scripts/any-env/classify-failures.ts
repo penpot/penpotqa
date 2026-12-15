@@ -11,7 +11,8 @@
  *     --pre-version 2.20.0-RC7-15-g2c56d02c306 \
  *     --tested-version 2.21.0-RC1-3-g6510146edf0 \
  *     --out /tmp/failure-labels.md \
- *     --github-output "$GITHUB_OUTPUT"
+ *     --github-output "$GITHUB_OUTPUT" \
+ *     --json-out /tmp/failures.json
  *
  * Compares each test with the latest daily PRE run (its results.json, matched
  * by spec file and title) and with the public flaky-history.json written by
@@ -24,11 +25,16 @@
  *
  * Missing PRE results or history only drop the labels that need them. With
  * --github-output, the number of new failures is written as `new-failures`.
+ * With --json-out, the failed and flaky tests are also written as JSON, grouped
+ * by their first error line, for the AI hints of the any-env workflow. URLs
+ * in the error messages are replaced with <url>, so the environment's address
+ * isn't sent to the model.
  *
  * Node 18+, no dependencies.
  */
 
 import * as fs from 'node:fs';
+import * as nodePath from 'node:path';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -42,12 +48,17 @@ const OUT_PATH = arg('out', 'failure-labels.md');
 const GITHUB_OUTPUT_PATH = arg('github-output', '');
 const PRE_VERSION = arg('pre-version', '');
 const TESTED_VERSION = arg('tested-version', '');
+const JSON_OUT_PATH = arg('json-out', '');
 
 const REPORTS_URL = 'https://kaleidos-qa-reports.s3.amazonaws.com';
 const FLAKY_HISTORY_URL = `${REPORTS_URL}/flaky-history.json`;
 const KNOWN_FLAKY_MIN_OCCURRENCES = 2;
 const MAX_ROWS = 50;
 const PRE_MAX_AGE_DAYS = 2;
+const MAX_GROUPS = 30;
+const MAX_TESTS_PER_GROUP = 10;
+const MAX_ERROR_LINES = 15;
+const MAX_ERROR_CHARS = 1500;
 
 type Label = 'new' | 'pre' | 'known' | 'flaky';
 
@@ -65,8 +76,11 @@ interface TestOutcome {
   file: string;
   title: string;
   qaseId?: string;
+  line?: number;
   failed: boolean;
   flaky: boolean;
+  error?: string;
+  location?: string;
 }
 
 interface Row {
@@ -95,6 +109,31 @@ function extractQaseId(
   return titleMatch?.[1];
 }
 
+function stripAnsi(text: string): string {
+  return text.replace(/\u001b\[[0-9;]*m/g, '');
+}
+
+function errorOf(attempt: any): { error?: string; location?: string } {
+  const error = attempt?.error ?? attempt?.errors?.[0];
+  if (!error) return {};
+  const message = stripAnsi(error.message ?? '')
+    .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s"'`<>()]+/gi, '<url>')
+    .split('\n')
+    .slice(0, MAX_ERROR_LINES)
+    .join('\n')
+    .slice(0, MAX_ERROR_CHARS);
+  const file: string | undefined = error.location?.file;
+  const relative =
+    file && nodePath.isAbsolute(file)
+      ? nodePath.relative(process.cwd(), file)
+      : file;
+  const inRepo = relative?.startsWith('..')
+    ? relative.match(/(?:^|\/)((?:pages|tests|helpers)\/.+|fixtures\.ts)$/)?.[1]
+    : relative;
+  const location = inRepo ? `${inRepo}:${error.location.line}` : undefined;
+  return { error: message, location };
+}
+
 function walkSuites(suite: any, path: string[], out: TestOutcome[]) {
   for (const child of suite.suites ?? [])
     walkSuites(child, [...path, child.title], out);
@@ -112,13 +151,21 @@ function walkSuites(suite: any, path: string[], out: TestOutcome[]) {
         !failed &&
         (test.status === 'flaky' || (everFailed && last.status === 'passed'));
       const title = [...path.filter(Boolean), spec.title].join(' › ');
+      const failedAttempt = failed
+        ? last
+        : results.find(
+            (attempt: any) =>
+              attempt.status === 'failed' || attempt.status === 'timedOut',
+          );
       out.push({
         key: `${spec.file} :: ${title}`,
         file: spec.file,
         title,
         qaseId: extractQaseId(spec.title, test.annotations ?? []),
+        line: spec.line,
         failed,
         flaky,
+        ...(failed || flaky ? errorOf(failedAttempt) : {}),
       });
     }
   }
@@ -274,6 +321,49 @@ function render(
   return `${lines.join('\n')}\n`;
 }
 
+interface FailureGroup {
+  label: Label;
+  labelText: string;
+  error: string;
+  location?: string;
+  count: number;
+  tests: Array<{ title: string; spec: string; passedOnRetry: boolean }>;
+}
+
+function buildGroups(
+  outcomes: TestOutcome[],
+  preFailing: Set<string> | undefined,
+  knownFlaky: Set<string> | undefined,
+): FailureGroup[] {
+  const groups = new Map<string, FailureGroup>();
+  for (const outcome of outcomes) {
+    if (!outcome.failed && !outcome.flaky) continue;
+    const label = labelFor(outcome, preFailing, knownFlaky);
+    const error = outcome.error || 'No error message';
+    const firstLine = error.split('\n')[0].replace(/\d+/g, 'N');
+    const id = `${label} ${firstLine}`;
+    const group = groups.get(id) ?? {
+      label,
+      labelText: LABELS[label],
+      error,
+      location: outcome.location,
+      count: 0,
+      tests: [],
+    };
+    group.count += 1;
+    const spec = `tests/${outcome.file}${outcome.line ? `:${outcome.line}` : ''}`;
+    if (
+      group.tests.length < MAX_TESTS_PER_GROUP &&
+      !group.tests.some((test) => test.title === outcome.title && test.spec === spec)
+    )
+      group.tests.push({ title: outcome.title, spec, passedOnRetry: outcome.flaky });
+    groups.set(id, group);
+  }
+  return [...groups.values()].sort(
+    (a, b) => ORDER.indexOf(a.label) - ORDER.indexOf(b.label) || b.count - a.count,
+  );
+}
+
 async function main() {
   const outcomes = readOutcomes(RESULTS_PATH);
   const pre = readPreRun();
@@ -283,6 +373,23 @@ async function main() {
   fs.writeFileSync(OUT_PATH, rows.length ? render(rows, pre, knownFlaky) : '');
   if (GITHUB_OUTPUT_PATH)
     fs.appendFileSync(GITHUB_OUTPUT_PATH, `new-failures=${newFailures}\n`);
+  if (JSON_OUT_PATH) {
+    const groups = buildGroups(outcomes, pre?.failing, knownFlaky);
+    fs.writeFileSync(
+      JSON_OUT_PATH,
+      JSON.stringify(
+        {
+          groups: groups.slice(0, MAX_GROUPS),
+          omittedGroups: Math.max(0, groups.length - MAX_GROUPS),
+          preCompared: Boolean(pre && PRE_RUN_ID),
+          preVersion: PRE_VERSION || undefined,
+          testedVersion: TESTED_VERSION || undefined,
+        },
+        null,
+        2,
+      ),
+    );
+  }
   console.log(
     `✔ ${OUT_PATH}: ${rows.length} labelled tests, ${newFailures} new failures`,
   );

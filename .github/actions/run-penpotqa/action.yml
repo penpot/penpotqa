@@ -55,6 +55,11 @@ outputs:
       Number of failed tests labelled as new: not failing on the latest daily
       PRE run and not known as flaky there
     value: ${{ steps.summary.outputs.new-failures }}
+  failures-file:
+    description: >-
+      Path to a JSON file with the failed and flaky tests grouped by error, with
+      their labels (empty when nothing failed or was flaky)
+    value: ${{ steps.summary.outputs.failures-file }}
 
 runs:
   using: 'composite'
@@ -242,7 +247,9 @@ runs:
             --tested-version "$TESTED_VERSION" \
             --out "$RUNNER_TEMP/failure-labels.md" \
             --github-output "$GITHUB_OUTPUT" \
+            --json-out "$RUNNER_TEMP/failures.json" \
             && cat "$RUNNER_TEMP/failure-labels.md" >> "$GITHUB_STEP_SUMMARY" \
+            && echo "failures-file=$RUNNER_TEMP/failures.json" >> "$GITHUB_OUTPUT" \
             || echo "⚠️ Could not label the failures"
         fi
 
