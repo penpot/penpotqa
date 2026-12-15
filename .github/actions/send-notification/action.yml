@@ -47,15 +47,15 @@ runs:
         # Generate the message content and save to output
         if [ -n "$FOLDER_PATH" ]; then
           if [ "$IS_MANUAL" = "true" ] && [ -n "$USERNAME" ]; then
-            MESSAGE=$(npx ts-node -e "require('./helpers/mattermost.helper.js').generateMessage('$FOLDER_PATH', '$REPEAT_EACH', true, '$USERNAME', '$BROWSER_NAME', '$REPORT_SUFFIX', '$TESTDINO_URL')")
+            MESSAGE=$(node -e "require('./helpers/mattermost.helper.js').generateMessage('$FOLDER_PATH', '$REPEAT_EACH', true, '$USERNAME', '$BROWSER_NAME', '$REPORT_SUFFIX', '$TESTDINO_URL')")
           else
-            MESSAGE=$(npx ts-node -e "require('./helpers/mattermost.helper.js').generateMessage('$FOLDER_PATH', null, false, null, '$BROWSER_NAME', '$REPORT_SUFFIX', '$TESTDINO_URL')")
+            MESSAGE=$(node -e "require('./helpers/mattermost.helper.js').generateMessage('$FOLDER_PATH', null, false, null, '$BROWSER_NAME', '$REPORT_SUFFIX', '$TESTDINO_URL')")
           fi
         else
           if [ "$IS_MANUAL" = "true" ] && [ -n "$USERNAME" ]; then
-            MESSAGE=$(npx ts-node -e "require('./helpers/mattermost.helper.js').generateMessage(null, '$REPEAT_EACH', true, '$USERNAME', '$BROWSER_NAME', '$REPORT_SUFFIX', '$TESTDINO_URL')")
+            MESSAGE=$(node -e "require('./helpers/mattermost.helper.js').generateMessage(null, '$REPEAT_EACH', true, '$USERNAME', '$BROWSER_NAME', '$REPORT_SUFFIX', '$TESTDINO_URL')")
           else
-            MESSAGE=$(npx ts-node -e "require('./helpers/mattermost.helper.js').generateMessage(null, null, false, null, '$BROWSER_NAME', '$REPORT_SUFFIX', '$TESTDINO_URL')")
+            MESSAGE=$(node -e "require('./helpers/mattermost.helper.js').generateMessage(null, null, false, null, '$BROWSER_NAME', '$REPORT_SUFFIX', '$TESTDINO_URL')")
           fi
         fi
 
