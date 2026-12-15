@@ -20,11 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     environment: PRE # grants access to the STRIPE_CLEANUP_SK secret
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies

@@ -1,19 +1,13 @@
 name: 'Setup Playwright Environment'
 description: 'Setup Node.js and install Playwright with dependencies'
 
-inputs:
-  node-version:
-    description: 'Node.js version to use'
-    required: false
-    default: '25'
-
 runs:
   using: 'composite'
   steps:
     - name: Setup Node.js
-      uses: actions/setup-node@v6
+      uses: actions/setup-node@v7
       with:
-        node-version: ${{ inputs.node-version }}
+        node-version-file: .nvmrc
 
     - name: Install dependencies
       shell: bash

@@ -111,11 +111,11 @@ demoAccountFileTest(
 demoAccountFileTest(
   qase([2477], 'Apply a Number token (Rotation) and override value from Design tab'),
   async ({ mainPage }) => {
-    const numberToken: MainToken<TokenClass> = {
+    const numberToken = {
       class: TokenClass.Number,
       name: 'number',
       value: '45',
-    };
+    } satisfies MainToken<TokenClass>;
     const newTokenValue = '0';
 
     await demoAccountFileTest.step(

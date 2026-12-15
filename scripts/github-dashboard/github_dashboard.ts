@@ -3,7 +3,7 @@
  * Penpot QA GitHub Pipeline: Automated Test Coverage vs. Real Bugs
  *
  * TypeScript port of github_dashboard.ts — same logic, same outputs.
- * No runtime dependencies: uses the native fetch API (Node >= 18) and fs.
+ * No runtime dependencies: uses the native fetch API and fs, on the repo's Node version (.nvmrc).
  *
  * Usage:
  *   export QASE_TOKEN=xxxx
@@ -29,7 +29,6 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -46,7 +45,7 @@ const S3_PREFIX = process.env.S3_PREFIX || 'github-dashboard';
 if (!process.env.AWS_S3_BUCKET) throw new Error('AWS_S3_BUCKET is not set');
 const REPORTS_URL = `https://${process.env.AWS_S3_BUCKET}.s3.amazonaws.com`;
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+const HERE = __dirname;
 const OUT = path.join(HERE, 'out');
 
 interface Mapping {
@@ -859,9 +858,6 @@ async function main() {
 }
 
 // Only run main() when invoked directly (allows importing build() in tests)
-if (
-  process.argv[1] &&
-  fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
-) {
+if (require.main === module) {
   main().catch((e) => die(String(e?.stack ?? e)));
 }

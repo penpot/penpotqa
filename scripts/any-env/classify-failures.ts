@@ -30,7 +30,7 @@
  * in the error messages are replaced with <url>, so the environment's address
  * isn't sent to the model.
  *
- * Node 18+, no dependencies.
+ * Runs on the repo's Node version (.nvmrc), no dependencies.
  */
 
 import * as fs from 'node:fs';

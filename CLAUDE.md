@@ -32,6 +32,9 @@ npm run updateSnapshots
 
 # Format code
 npm run prettier
+
+# Type-check (tsc --noEmit)
+npm run typecheck
 ```
 
 ## Architecture
@@ -115,4 +118,4 @@ Snapshots are stored at `tests/{dir}/{file}-snapshots/`. Comparison threshold fo
 
 Requires `.env` file (see `.env.example`). Key variables: `BASE_URL`, `LOGIN_PWD` (password for accounts that tests register). Gmail and Stripe credentials needed only for registration and payment tests.
 
-Node.js version is pinned in `.nvmrc` (v25.2.1).
+Node.js version is pinned in `.nvmrc`: every workflow, action, script comment and doc refers to that file, never to a version number.

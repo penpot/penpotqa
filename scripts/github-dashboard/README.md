@@ -13,7 +13,7 @@ Regenerates the analysis CSV files and the HTML dashboard (`out/penpot-qa-dashbo
 
 ## Installation
 
-The primary implementation is written in TypeScript (Node >= 18, with no runtime dependencies):
+The primary implementation is written in TypeScript (the repo's Node version from `.nvmrc`, with no runtime dependencies):
 
 ```bash
 npm install          # Only installs tsx
@@ -75,11 +75,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
 
       - run: npm ci || npm install
 
@@ -88,7 +88,7 @@ jobs:
           QASE_TOKEN: ${{ secrets.QASE_API_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.QA_GH_PROJECT_TOKEN }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: github-dashboard
           path: scripts/github-dashboard/out/
