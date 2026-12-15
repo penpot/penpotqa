@@ -66,7 +66,7 @@ async function generateMessage(
        :stopwatch: Duration: ${formatDuration(results.Duration)}
        :computer: Browser: ${browserName}
        :herb: Branch: ${process.env.GITHUB_REF_NAME || 'N/A'}${folderLine}${repeatEachLine}${userMentionLine}${testdinoLine}
-       :page_facing_up: Check interactive tests results: https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/${reportDir}/index.html`;
+       :page_facing_up: Check interactive tests results: https://${process.env.AWS_S3_BUCKET}.s3.amazonaws.com/${reportDir}/index.html`;
 
   console.log(messageWithLink);
   return messageWithLink;
