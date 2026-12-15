@@ -17,10 +17,10 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
 
-    "baseUrl": ".",
     "paths": {
-      "@tests/*": ["tests/*"],
-      "@pages/*": ["pages/*"]
+      "@tests/*": ["./tests/*"],
+      "@pages/*": ["./pages/*"],
+      "*": ["./*"]
     }
   },
   "include": [
