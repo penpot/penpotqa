@@ -43,23 +43,19 @@ async function generateMessage(
     `:white_check_mark: ${results.Passed} passed`,
     `:x: ${results.Failed} failed`,
     `:ballot_box_with_check: ${results.Flaky} flaky`,
-    `**${roundNumber(results.PercentPassed)}%**`,
   ];
-
-  const folder = [
-    folderPath && `:file_folder: Folder: \`${folderPath}\``,
-    repeatEach && `:repeat: Repeat: x${repeatEach}`,
-  ].filter(Boolean);
 
   // The branch goes in backticks: a branch that starts with a username
   // (estefafdez/...) would otherwise be a Mattermost mention.
   const lines = [
     title.join(' · '),
     summary.join(' · '),
+    `:bar_chart: Success Percentage: **${roundNumber(results.PercentPassed)}%**`,
     `:stopwatch: Duration: ${formatDuration(results.Duration)}`,
     `:computer: Browser: ${browserName}`,
     `:herb: Branch: \`${process.env.GITHUB_REF_NAME || 'N/A'}\``,
-    folder.join(' · '),
+    folderPath && `:file_folder: Folder: \`${folderPath}\``,
+    repeatEach && `:repeat: Repeat: x${repeatEach}`,
     username && `:wave: @${username} your run has finished!`,
     testdinoUrl && `:t-rex: TestDino: [View run](${testdinoUrl})`,
     `:page_facing_up: Check interactive tests results: ${reportUrl}`,
