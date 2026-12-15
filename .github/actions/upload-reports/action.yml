@@ -47,11 +47,11 @@ runs:
         # Upload report to S3
         mkdir -p "reports/$REPORT_DIR"
         cp -r playwright-report/* "reports/$REPORT_DIR/"
-        aws s3 sync "reports/$REPORT_DIR/" "s3://kaleidos-qa-reports/$REPORT_DIR/"
-        echo "✅ Report uploaded: https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$REPORT_DIR/index.html"
+        aws s3 sync "reports/$REPORT_DIR/" "s3://$AWS_S3_BUCKET/$REPORT_DIR/"
+        echo "✅ Report uploaded: https://$AWS_S3_BUCKET.s3.amazonaws.com/$REPORT_DIR/index.html"
 
         # Download current index from S3 (if exists)
-        aws s3 cp s3://kaleidos-qa-reports/index.html current_index.html 2>/dev/null || echo "No existing index found, creating new one"
+        aws s3 cp "s3://$AWS_S3_BUCKET/index.html" current_index.html 2>/dev/null || echo "No existing index found, creating new one"
 
         # Calculate metadata
         MONTH=$(date -u +%m)
@@ -101,19 +101,19 @@ runs:
           echo "            <td class=\"date\" data-label=\"📅 Date\">$DATE_TIME</td>"
           echo "            <td class=\"branch\" data-label=\"🌿 Branch\">$BRANCH_NAME</td>"
           echo "            <td class=\"browser\" data-label=\"🌐 Browser\"><span title=\"$BROWSER_LABEL\">$BROWSER_ICON $BROWSER_LABEL</span></td>"
-          echo "            <td data-label=\"📊 Report\"><a href=\"https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/$REPORT_DIR/index.html\">🔍 View Report</a></td>"
+          echo "            <td data-label=\"📊 Report\"><a href=\"https://$AWS_S3_BUCKET.s3.amazonaws.com/$REPORT_DIR/index.html\">🔍 View Report</a></td>"
           echo "          </tr>"
           [ -f current_index.html ] && sed -n '/<tbody>/,/<\/tbody>/p' current_index.html | sed '1d;$d;/<!-- ROWS_PLACEHOLDER -->/d;/^[[:space:]]*$/d' || true
           sed -n '/<!-- ROWS_PLACEHOLDER -->/,$p' .github/html-template.html | tail -n +2
         } > new_index.html
 
         # Upload updated index to S3 with proper content type and caching
-        aws s3 cp new_index.html s3://kaleidos-qa-reports/index.html \
+        aws s3 cp new_index.html "s3://$AWS_S3_BUCKET/index.html" \
           --content-type "text/html" \
           --cache-control "max-age=300" \
           --metadata-directive REPLACE
 
-        echo "✅ Index updated on S3: https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/index.html"
+        echo "✅ Index updated on S3: https://$AWS_S3_BUCKET.s3.amazonaws.com/index.html"
 
         # Cleanup
         rm -f current_index.html new_index.html
