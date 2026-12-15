@@ -24,6 +24,8 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { postToMattermost } from '../lib/mattermost';
+import { taigaUrl } from '../lib/taiga';
 import { syncTaigaTasks, TaigaResult } from './taiga';
 import { ReadyIssue } from './types';
 
@@ -238,8 +240,7 @@ function escapeText(text: string): string {
  * @returns The link.
  */
 function taigaTaskLink(ref: number): string {
-  const base = process.env.TAIGA_PUBLIC_URL || 'https://tree.taiga.io';
-  return `[Taiga #${ref}](${base}/project/${process.env.TAIGA_PROJECT}/task/${ref})`;
+  return `[Taiga #${ref}](${taigaUrl('task', ref)})`;
 }
 
 /**
@@ -296,26 +297,6 @@ function buildMessage(
 }
 
 /**
- * Posts the message to the Mattermost incoming webhook.
- * @param text - Message to post.
- */
-async function postToMattermost(text: string): Promise<void> {
-  const url = process.env.MATTERMOST_WEBHOOK_URL;
-  if (!url) die('MATTERMOST_WEBHOOK_URL is not set (use --dry-run to only print)');
-  const channel = process.env.MATTERMOST_CHANNEL?.trim();
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      username: 'Ready for QA',
-      text,
-      ...(channel && { channel }),
-    }),
-  });
-  if (!res.ok) die(`Mattermost: HTTP ${res.status} ${await res.text()}`);
-}
-
-/**
  * Writes a file, creating its folder if needed.
  * @param filePath - Path of the file.
  * @param content - Content to write.
@@ -350,7 +331,7 @@ async function main(): Promise<void> {
     console.log('Dry run: not posted, state not written.');
     return;
   }
-  await postToMattermost(message);
+  await postToMattermost(message, 'Ready for QA');
   console.log('Posted to Mattermost.');
   if (options.statePath) {
     const state: State = {

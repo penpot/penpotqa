@@ -1,0 +1,61 @@
+# .github/workflows/release-epic.yml
+#
+# Creates the Taiga epic of a release ("Release 2.22", tagged release-2.22)
+# and its recurring stories from scripts/release-epic/template.json. Stories
+# that already exist are kept, so it's safe to run again. Posts a summary to
+# qa-notifications-digest.
+#
+# Manual: Actions tab -> "Create release epic" -> Run workflow.
+
+name: Create release epic
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version as major.minor, e.g. 2.22'
+        required: true
+      dry_run:
+        description: 'Dry run: only list what would be created'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-epic
+  cancel-in-progress: false
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    environment: PRE
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Create the epic and its stories
+        env:
+          VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          TAIGA_URL: ${{ secrets.TAIGA_URL }}
+          TAIGA_PUBLIC_URL: ${{ vars.TAIGA_PUBLIC_URL }}
+          TAIGA_USERNAME: ${{ secrets.TAIGA_USERNAME }}
+          TAIGA_PASSWORD: ${{ secrets.TAIGA_PASSWORD }}
+          TAIGA_PROJECT: ${{ vars.TAIGA_PROJECT }}
+          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_GH_ACTIONS_WEBHOOK }}
+          MATTERMOST_CHANNEL: qa-notifications-digest
+        run: npx tsx scripts/release-epic/create-release-epic.ts --summary .release-epic/summary.md
+
+      - name: Summary to job summary
+        if: always()
+        run: cat .release-epic/summary.md >> "$GITHUB_STEP_SUMMARY" || true
