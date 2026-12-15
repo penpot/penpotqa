@@ -20,7 +20,9 @@
     "paths": {
       "@tests/*": ["./tests/*"],
       "@pages/*": ["./pages/*"],
-      "*": ["./*"]
+      "fixtures": ["./fixtures"],
+      "helpers/*": ["./helpers/*"],
+      "pages/*": ["./pages/*"]
     }
   },
   "include": [
