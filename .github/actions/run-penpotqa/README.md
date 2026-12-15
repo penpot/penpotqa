@@ -91,11 +91,12 @@ needed.
 
 #### Outputs
 
-| Output         | Description                                                                                         |
-| -------------- | --------------------------------------------------------------------------------------------------- |
-| `passed`       | Number of tests that passed (flaky ones included).                                                  |
-| `failed`       | Number of tests that failed.                                                                        |
-| `new-failures` | Failed tests labelled 🔴 new: not failing on the latest daily PRE run and not known as flaky there. |
+| Output          | Description                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `passed`        | Number of tests that passed (flaky ones included).                                                                                |
+| `failed`        | Number of tests that failed.                                                                                                      |
+| `new-failures`  | Failed tests labelled 🔴 new: not failing on the latest daily PRE run and not known as flaky there.                               |
+| `failures-file` | Path to a JSON file with the failed and flaky tests grouped by error, with their labels (empty when nothing failed or was flaky). |
 
 The step fails when any test fails, like a normal test step.
 
@@ -151,7 +152,14 @@ When the run finishes, you get:
    only): the full Playwright report, opened directly in your browser with
    traces and videos. The link is public, like the daily reports, and
    works for 10 days.
-3. **The same report as an artifact**, as a fallback (`penpotqa-report-<run id>`
+3. **AI hints on the failures** (manual workflow only, when a test failed): a
+   second job reads each group of failures with the spec and its page objects
+   and suggests the likely cause (your change, the environment, a flaky test
+   or a bug in the test) and what to check first, new failures first. It runs
+   OpenCode read-only, costs roughly 30–100k tokens and can be turned off with
+   the `ai_hints` input. The hints explain, they don't decide: the labels say
+   whether a failure is new.
+4. **The same report as an artifact**, as a fallback (`penpotqa-report-<run id>`
    from the manual workflow, kept for 7 days). Download it from the run page,
    unzip it and open it with:
 
