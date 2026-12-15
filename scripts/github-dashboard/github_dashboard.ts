@@ -43,6 +43,8 @@ const GH_TOKEN = process.env.GITHUB_TOKEN;
 // S3 prefix the workflow publishes under (see .github/workflows/github-dashboard.yml);
 // only used to build the "download raw data" zip link embedded in the HTML.
 const S3_PREFIX = process.env.S3_PREFIX || 'github-dashboard';
+if (!process.env.AWS_S3_BUCKET) throw new Error('AWS_S3_BUCKET is not set');
+const REPORTS_URL = `https://${process.env.AWS_S3_BUCKET}.s3.amazonaws.com`;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(HERE, 'out');
@@ -308,8 +310,7 @@ async function fetchGithubProject(): Promise<Issue[]> {
 // / scripts/github-dashboard/flaky-tally.ts, published to a public S3 URL — no
 // AWS credentials needed here, just a plain GET, so this stays a no-dependency script).
 // ---------------------------------------------------------------------------
-const FLAKY_HISTORY_URL =
-  'https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/flaky-history.json';
+const FLAKY_HISTORY_URL = `${REPORTS_URL}/flaky-history.json`;
 
 const DEFAULT_RELIABILITY_WINDOW_DAYS = 30;
 
@@ -779,7 +780,8 @@ function writeDashboardHtml(
     generated_at: now.toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
     // Stable pointer (see the workflow's "Publish to S3" step): the zip is
     // republished under this fixed name on every run, so the link never breaks.
-    zip_url: `https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/${S3_PREFIX}/latest/github-dashboard.zip`,
+    zip_url: `${REPORTS_URL}/${S3_PREFIX}/latest/github-dashboard.zip`,
+    reports_url: REPORTS_URL,
   };
   const template = fs.readFileSync(
     path.join(HERE, 'dashboard_template.html'),

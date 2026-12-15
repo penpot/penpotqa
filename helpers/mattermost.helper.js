@@ -25,51 +25,45 @@ async function generateMessage(
     return 'Error: Could not read test results';
   }
 
-  // Build the folder line if folderPath is provided
-  const folderLine = folderPath
-    ? `\n       :file_folder: Folder: ${folderPath}`
-    : '';
-
-  const repeatEachLine = repeatEach
-    ? `\n       :repeat: Repeat: x${repeatEach}`
-    : '';
-
-  // Build the user mention line with workflow name
   const workflowName = isManualExecution ? 'PR_manual' : 'PRE_chrome_daily';
-
-  const userMentionLine = username
-    ? `\n       :wave: @${username} your \"${workflowName}\" automated run has finished!`
-    : '';
-
-  const testdinoLine = testdinoUrl
-    ? `\n       :t-rex: TestDino: [View run](${testdinoUrl})`
-    : '';
-
   const reportDir = reportSuffix
     ? `run-${process.env.GITHUB_RUN_ID}-${reportSuffix}`
     : `run-${process.env.GITHUB_RUN_ID}`;
+  const runUrl = `https://github.com/penpot/penpotqa/actions/runs/${process.env.GITHUB_RUN_ID}`;
+  const reportUrl = `https://${process.env.AWS_S3_BUCKET}.s3.amazonaws.com/${reportDir}/index.html`;
 
   // Short run number (#856) first, so the post can be matched with the report index and the triage.
-  const runLine = `**[Run #${process.env.GITHUB_RUN_NUMBER}](https://github.com/penpot/penpotqa/actions/runs/${
-    process.env.GITHUB_RUN_ID
-  }) · ${reportSuffix || browserName}**`;
+  const title = [
+    `**[Run #${process.env.GITHUB_RUN_NUMBER}](${runUrl})**`,
+    workflowName,
+    reportSuffix,
+  ].filter(Boolean);
 
-  const messageWithLink = `${runLine}
-**Total Tests** : **${
-    results.Passed + results.Failed + results.Flaky
-  }**   :person_doing_cartwheel:   **Success Percentage:** **${roundNumber(
-    results.PercentPassed,
-  )}%**
-       :white_check_mark: Success: ${results.Passed}
-       :x: Failure: ${results.Failed}
-       :ballot_box_with_check: Flaky: ${results.Flaky}
-       :stopwatch: Duration: ${formatDuration(results.Duration)}
-       :computer: Browser: ${browserName}
-       :herb: Branch: ${process.env.GITHUB_REF_NAME || 'N/A'}${folderLine}${repeatEachLine}${userMentionLine}${testdinoLine}
-       :page_facing_up: Check interactive tests results: https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/${reportDir}/index.html`;
+  const summary = [
+    `:white_check_mark: ${results.Passed} passed`,
+    `:x: ${results.Failed} failed`,
+    `:ballot_box_with_check: ${results.Flaky} flaky`,
+  ];
 
-  console.log(messageWithLink);
-  return messageWithLink;
+  // The branch goes in backticks: a branch that starts with a username
+  // (estefafdez/...) would otherwise be a Mattermost mention.
+  const lines = [
+    title.join(' · '),
+    summary.join(' · '),
+    `:bar_chart: Success Percentage: **${roundNumber(results.PercentPassed)}%**`,
+    `:stopwatch: Duration: ${formatDuration(results.Duration)}`,
+    `:computer: Browser: ${browserName}`,
+    `:herb: Branch: \`${process.env.GITHUB_REF_NAME || 'N/A'}\``,
+    folderPath && `:file_folder: Folder: \`${folderPath}\``,
+    repeatEach && `:repeat: Repeat: x${repeatEach}`,
+    username && `:wave: @${username} your run has finished!`,
+    testdinoUrl && `:t-rex: TestDino: [View run](${testdinoUrl})`,
+    `:page_facing_up: Check interactive tests results: ${reportUrl}`,
+  ].filter(Boolean);
+
+  const message = lines.join('\n');
+  console.log(message);
+  return message;
 }
 
 module.exports = { generateMessage };

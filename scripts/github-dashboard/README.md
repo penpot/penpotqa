@@ -146,7 +146,7 @@ If `flaky-history.json` is ever lost or needs reseeding (e.g. after an S3
 incident), rebuild it the same way: run `flaky-tally.ts` once per historical
 `run-<id>/results.json` still available on S3, oldest first, chaining
 `--history`/`--out` to the same file each time, then `aws s3 cp` the result
-to `s3://kaleidos-qa-reports/flaky-history.json`.
+to `s3://<AWS_S3_BUCKET>/flaky-history.json`.
 
 ## Possible Enhancements
 

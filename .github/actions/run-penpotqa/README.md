@@ -79,15 +79,16 @@ needed.
 
 #### Inputs
 
-| Input           | Required | Default           | Description                                                                                                     |
-| --------------- | -------- | ----------------- | --------------------------------------------------------------------------------------------------------------- |
-| `base-url`      | yes      |                   | Penpot URL to test, e.g. `https://my-penpot.example.com`.                                                       |
-| `url-label`     | no       | _(base-url)_      | Shown instead of `base-url` in the log and the run summary, e.g. `PRE` when the URL comes from a secret.        |
-| `tests`         | no       | _(everything)_    | Space-separated folders and/or spec files, relative to the penpotqa root.                                       |
-| `grep`          | no       |                   | Only run tests whose title matches this regular expression. Titles include the Qase ID, e.g. `(Qase ID: 2204)`. |
-| `repeat-each`   | no       | `1`               | Run each test N times, useful to check whether a failure is flaky.                                              |
-| `workers`       | no       | _(config: 3)_     | Number of tests run in parallel.                                                                                |
-| `artifact-name` | no       | `penpotqa-report` | Name of the uploaded report. Set a unique one if the action runs more than once in the same workflow run.       |
+| Input            | Required | Default               | Description                                                                                                         |
+| ---------------- | -------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `base-url`       | yes      |                       | Penpot URL to test, e.g. `https://my-penpot.example.com`.                                                           |
+| `url-label`      | no       | _(base-url)_          | Shown instead of `base-url` in the log and the run summary, e.g. `PRE` when the URL comes from a secret.            |
+| `tests`          | no       | _(everything)_        | Space-separated folders and/or spec files, relative to the penpotqa root.                                           |
+| `grep`           | no       |                       | Only run tests whose title matches this regular expression. Titles include the Qase ID, e.g. `(Qase ID: 2204)`.     |
+| `repeat-each`    | no       | `1`                   | Run each test N times, useful to check whether a failure is flaky.                                                  |
+| `workers`        | no       | _(config: 3)_         | Number of tests run in parallel.                                                                                    |
+| `artifact-name`  | no       | `penpotqa-report`     | Name of the uploaded report. Set a unique one if the action runs more than once in the same workflow run.           |
+| `reports-bucket` | no       | `kaleidos-qa-reports` | S3 bucket with the daily PRE reports that failures are compared with. penpotqa passes its `AWS_S3_BUCKET` variable. |
 
 #### Outputs
 

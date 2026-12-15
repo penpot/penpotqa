@@ -50,7 +50,8 @@ const PRE_VERSION = arg('pre-version', '');
 const TESTED_VERSION = arg('tested-version', '');
 const JSON_OUT_PATH = arg('json-out', '');
 
-const REPORTS_URL = 'https://kaleidos-qa-reports.s3.amazonaws.com';
+if (!process.env.AWS_S3_BUCKET) throw new Error('AWS_S3_BUCKET is not set');
+const REPORTS_URL = `https://${process.env.AWS_S3_BUCKET}.s3.amazonaws.com`;
 const FLAKY_HISTORY_URL = `${REPORTS_URL}/flaky-history.json`;
 const KNOWN_FLAKY_MIN_OCCURRENCES = 2;
 const MAX_ROWS = 50;

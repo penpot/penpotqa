@@ -50,4 +50,4 @@ The job sets `AWS_S3_BUCKET` (the `AWS_S3_BUCKET` repository variable) and confi
 | `report-url`            | `https://kaleidos-qa-reports.s3.amazonaws.com/run-<id>/index.html` |
 | `enterprise-report-url` | same with `run-<id>-enterprise`, empty without enterprise results  |
 
-The links use the region-less S3 host on purpose: the regional one contains the `AWS_REGION` secret, and GitHub masks it in logs and summaries, which breaks the links.
+The links use the region-less S3 host, like the other workflows, so they don't depend on the region.

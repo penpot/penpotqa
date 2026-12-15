@@ -42,6 +42,10 @@ inputs:
     description: 'Name of the uploaded Playwright report artifact'
     required: false
     default: 'penpotqa-report'
+  reports-bucket:
+    description: 'S3 bucket with the daily PRE reports to compare with'
+    required: false
+    default: 'kaleidos-qa-reports'
 
 outputs:
   passed:
@@ -179,6 +183,7 @@ runs:
       continue-on-error: true
       shell: bash
       env:
+        AWS_S3_BUCKET: ${{ inputs.reports-bucket }}
         GH_TOKEN: ${{ github.token }}
       run: |
         IDS=$(gh run list --repo penpot/penpotqa \
@@ -186,9 +191,9 @@ runs:
           --status completed --limit 5 --json databaseId --jq '.[].databaseId')
         for ID in $IDS; do
           if curl -fsS -o "$RUNNER_TEMP/pre-results.json" \
-            "https://kaleidos-qa-reports.s3.amazonaws.com/run-$ID/results.json"; then
+            "https://$AWS_S3_BUCKET.s3.amazonaws.com/run-$ID/results.json"; then
             echo "run-id=$ID" >> "$GITHUB_OUTPUT"
-            VERSION=$(curl -fsS "https://kaleidos-qa-reports.s3.amazonaws.com/run-$ID/app-version.txt" || true)
+            VERSION=$(curl -fsS "https://$AWS_S3_BUCKET.s3.amazonaws.com/run-$ID/app-version.txt" || true)
             echo "version=$(echo "$VERSION" | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
             echo "✅ Comparing with PRE run $ID"
             exit 0
@@ -203,6 +208,7 @@ runs:
       shell: bash
       working-directory: ${{ steps.root.outputs.dir }}
       env:
+        AWS_S3_BUCKET: ${{ inputs.reports-bucket }}
         LABEL: ${{ inputs.url-label || inputs.base-url }}
         TESTS: ${{ inputs.tests }}
         GREP: ${{ inputs.grep }}

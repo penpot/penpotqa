@@ -779,7 +779,7 @@
         // best-effort (most reliable for the most recent occurrence).
         const lastSeenCell = (test) =>
           test.last_seen_run_id
-            ? `<a href="https://kaleidos-qa-reports.s3.eu-west-1.amazonaws.com/run-${esc(test.last_seen_run_id)}/index.html" target="_blank" rel="noopener" title="That run's report — may have expired (~10 day retention)">${esc(test.last_seen)}</a>`
+            ? `<a href="${DATA.reports_url}/run-${esc(test.last_seen_run_id)}/index.html" target="_blank" rel="noopener" title="That run's report — may have expired (~10 day retention)">${esc(test.last_seen)}</a>`
             : esc(test.last_seen);
 
         function renderReliabilityTable() {
