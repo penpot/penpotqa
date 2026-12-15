@@ -44,17 +44,11 @@ async function generateMessage(
     `:x: ${results.Failed} failed`,
     `:ballot_box_with_check: ${results.Flaky} flaky`,
     `**${roundNumber(results.PercentPassed)}%**`,
-    `:stopwatch: ${formatDuration(results.Duration)}`,
   ];
 
-  const tests = [
-    folderPath && `:file_folder: Tests: \`${folderPath}\``,
-    repeatEach && `:repeat: x${repeatEach}`,
-  ].filter(Boolean);
-
-  const links = [
-    `:page_facing_up: [Report](${reportUrl})`,
-    testdinoUrl && `:t-rex: [TestDino](${testdinoUrl})`,
+  const folder = [
+    folderPath && `:file_folder: Folder: \`${folderPath}\``,
+    repeatEach && `:repeat: Repeat: x${repeatEach}`,
   ].filter(Boolean);
 
   // The branch goes in backticks: a branch that starts with a username
@@ -62,11 +56,13 @@ async function generateMessage(
   const lines = [
     title.join(' · '),
     summary.join(' · '),
+    `:stopwatch: Duration: ${formatDuration(results.Duration)}`,
     `:computer: Browser: ${browserName}`,
     `:herb: Branch: \`${process.env.GITHUB_REF_NAME || 'N/A'}\``,
-    tests.join(' · '),
-    links.join(' · '),
+    folder.join(' · '),
     username && `:wave: @${username} your run has finished!`,
+    testdinoUrl && `:t-rex: TestDino: [View run](${testdinoUrl})`,
+    `:page_facing_up: Check interactive tests results: ${reportUrl}`,
   ].filter(Boolean);
 
   const message = lines.join('\n');
