@@ -128,11 +128,11 @@ demoAccountFileTest(
       name: 'color2',
       value: sampleData.color.blueHexCode,
     };
-    const colorToken3: MainToken<TokenClass> = {
+    const colorToken3 = {
       class: TokenClass.Color,
       name: 'color3',
       value: sampleData.color.greenHexCode,
-    };
+    } satisfies MainToken<TokenClass>;
 
     await demoAccountFileTest.step(
       'Create color tokens and apply first token to text layer',
