@@ -2,6 +2,8 @@
 
 GitHub Actions used in this repo. Detailed docs are filled in as we need them — for now **Report triage**, **Ready for QA issues daily digest**, **Create release epic**, **OpenCode Agent** and **Suggest tests for a Penpot PR** are documented below.
 
+The reports bucket and the AWS region come from the `AWS_S3_BUCKET` and `AWS_REGION` repository variables in every workflow; only the AWS keys are secrets. Report links use the region-less host (`https://<AWS_S3_BUCKET>.s3.amazonaws.com/...`).
+
 | Workflow                                       | File                               | Trigger                    | Docs                                                     |
 | ---------------------------------------------- | ---------------------------------- | -------------------------- | -------------------------------------------------------- |
 | Report triage                                  | `release-triage.yml`               | Manual                     | ⬇️ [see below](#report-triage)                           |
@@ -115,7 +117,7 @@ In `group_by: folder` mode, **screenshot/visual-diff failures** are bundled into
 ### Good to know
 
 - Requires the **PRE** environment (grants access to the Mattermost webhook secret).
-- Needs `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` and Taiga secrets, plus the `AWS_S3_BUCKET` repository variable (the reports bucket), configured in repo settings — nothing to set up per run.
+- Needs the `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` and Taiga secrets, plus the `AWS_REGION` and `AWS_S3_BUCKET` repository variables, configured in repo settings — nothing to set up per run.
 - Resolved tasks in Taiga are auto-assigned to `qa.integrations.bot`.
 - If no daily run on `main` has a report in S3, the job ends green with a notice in the summary and Taiga is unchanged. A `report_run_id` without a report still fails, as it's usually a typo.
 - `reset_state` deletes the old release story in Taiga itself (best-effort — if that call fails, e.g. the story was already gone, it logs and carries on rather than blocking the reset). You never need to delete it by hand first.
