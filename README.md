@@ -10,7 +10,7 @@ Prerequisites for local run:
 
 - Ubuntu 24.04 OS
 - Screen resolution 1920x1080
-- Installed Node.js v25.2.1
+- Installed Node.js, the version in `.nvmrc` (`nvm use`)
 - The _.env_ file added to the root of the project with the following env variables:
   - `LOGIN_PWD` (password set on the accounts that tests register)
   - `SSO_LOGIN_EMAIL` (SSO test email)

@@ -48,7 +48,7 @@ jobs:
       TZ: Europe/Madrid
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Run Penpot QA suite
         id: penpotqa

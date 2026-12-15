@@ -3,7 +3,7 @@
  * Penpot QA GitHub Pipeline: Automated Test Coverage vs. Real Bugs
  *
  * TypeScript port of github_dashboard.ts — same logic, same outputs.
- * No runtime dependencies: uses the native fetch API (Node >= 18) and fs.
+ * No runtime dependencies: uses the native fetch API and fs, on the repo's Node version (.nvmrc).
  *
  * Usage:
  *   export QASE_TOKEN=xxxx

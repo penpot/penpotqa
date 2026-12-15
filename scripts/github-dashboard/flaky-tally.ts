@@ -22,7 +22,7 @@
  * than --window-days are dropped on every merge, and a test is removed
  * entirely once it has no occurrences left in the window.
  *
- * Node 18+, no dependencies.
+ * Runs on the repo's Node version (.nvmrc), no dependencies.
  */
 
 import * as fs from 'node:fs';

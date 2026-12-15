@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Small Taiga CLI for the taiga-tasks skill. Reads TAIGA_* from .env (or the
-// shell). No dependencies; Node 20.12+.
+// shell). No dependencies; runs on the repo's Node version (.nvmrc).
 //
 //   node taiga.mjs check                      project, task statuses, members, tags
 //   node taiga.mjs search <text>              epics, stories and tasks matching the text

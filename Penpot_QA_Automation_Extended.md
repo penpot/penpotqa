@@ -65,7 +65,7 @@ This document contains comprehensive information about the Penpot QA automation 
 
 - **Operating System**: Ubuntu 24.04 (required for snapshot consistency)
 - **Screen Resolution**: 1920х1080
-- **Node.js**: v25.2.1
+- **Node.js**: the version in `.nvmrc` (`nvm use`)
 - **Penpot instance**: with demo users enabled (`:demo-users` flag), since most tests create a disposable demo account via the API. No pre-configured account is needed.
 
 ### .env File Configuration
@@ -1158,7 +1158,7 @@ All emails go to same inbox, but Penpot treats them as different users.
 ### Before First Run
 
 - [ ] Ubuntu 24.04 OS with 1920x1080 resolution
-- [ ] Node.js v25.2.1 installed
+- [ ] Node.js installed, the version in `.nvmrc`
 - [ ] `.env` file created with all variables
 - [ ] Penpot instance with demo users enabled
 - [ ] Gmail API credentials configured
