@@ -14,7 +14,7 @@ import * as nodePath from 'node:path';
 const cache = new Map<string, string[] | null>();
 
 /** Lines of a repo file (path from the repo root), or null if it doesn't exist. */
-export function readLines(path: string, ref = ''): string[] | null {
+function readLines(path: string, ref = ''): string[] | null {
   const key = `${ref}:${path}`;
   if (!cache.has(key)) {
     let text: string | null = null;
