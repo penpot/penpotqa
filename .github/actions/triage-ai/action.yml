@@ -1,0 +1,82 @@
+name: 'AI triage of the new clusters'
+description: 'Classify the new clusters of a triage with OpenCode, put each verdict at the top of its Taiga tasks and save the verdicts to S3'
+
+# Runs after scripts/triage.ts, over its .triage/clusters.json. The calling step
+# sets the secrets as env: OPENCODE_GO_API_KEY and the TAIGA_* variables.
+# Behavior and outputs: README.md.
+
+inputs:
+  max-clusters:
+    description: 'Most clusters to classify in this run (the rest are listed as omitted)'
+    required: false
+    default: '3'
+  model:
+    description: 'OpenCode Go model, without the opencode-go/ prefix'
+    required: false
+    default: 'deepseek-v4.1-flash'
+  effort:
+    description: 'Reasoning effort passed to OpenCode'
+    required: false
+    default: 'high'
+  github-token:
+    description: 'Token for the Penpot commits, issues and the daily run (read only)'
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    - uses: ./.github/actions/setup-opencode
+
+    - name: Classify the new clusters
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        MODEL: opencode-go/${{ inputs.model }}
+        EFFORT: ${{ inputs.effort }}
+        MAX_CLUSTERS: ${{ inputs.max-clusters }}
+      run: |
+        # The test code is read from the commit the daily ran with, not from main now.
+        RUN_ID=$(jq -r '.runId // empty' .triage/clusters.json)
+        CODE_REF=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_sha 2>/dev/null || true)
+        npx tsx scripts/triage-ai/classify.ts \
+          --clusters .triage/clusters.json \
+          --out .triage/verdicts.json \
+          --runner opencode \
+          --model "$MODEL" \
+          --effort "$EFFORT" \
+          --max-clusters "$MAX_CLUSTERS" \
+          ${CODE_REF:+--code-ref "$CODE_REF"}
+
+    - name: Publish the verdicts to Taiga
+      shell: bash
+      run: |
+        npx tsx scripts/triage-ai/publish.ts \
+          --verdicts .triage/verdicts.json \
+          --out .triage/publish.md
+        {
+          echo "## AI triage"
+          echo "On each Taiga task, at the top of its description, with an \`ai:*\` tag."
+          echo
+          cat .triage/publish.md
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Save the verdicts
+      if: always() && hashFiles('.triage/verdicts.json') != ''
+      shell: bash
+      run: |
+        RELEASE=$(jq -r '.release // "none"' .triage/clusters.json)
+        RUN_ID=$(jq -r '.runId // "none"' .triage/clusters.json)
+        aws s3 cp .triage/verdicts.json \
+          "s3://$AWS_S3_BUCKET/triage/verdicts-release-$RELEASE-run-$RUN_ID.json"
+
+    - name: Keep the prompts and answers
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: triage-ai
+        path: |
+          .triage/verdicts.json
+          .triage/publish.md
+          .triage/ai/
+        if-no-files-found: ignore
+        retention-days: 14

@@ -42,6 +42,15 @@ on:
         required: false
         default: false
         type: boolean
+      ai:
+        description: 'AI triage: classify the new clusters and put each verdict at the top of its Taiga tasks'
+        required: false
+        default: true
+        type: boolean
+      max_clusters:
+        description: 'AI triage: most new clusters to classify'
+        required: false
+        default: '3'
 
 permissions:
   contents: read
@@ -134,3 +143,25 @@ jobs:
         env:
           CLUSTERS_S3: s3://${{ vars.AWS_S3_BUCKET }}/triage/clusters-release-${{ inputs.release_tag }}-run-${{ steps.report.outputs.run-id }}.json
         run: aws s3 cp .triage/clusters.json "$CLUSTERS_S3"
+
+      # On by default (the triage is launched by hand). A failure here never
+      # fails the triage: the tasks are already in Taiga.
+      - name: AI triage
+        if: >-
+          inputs.ai && !inputs.close_only &&
+          steps.report.outputs.found == 'true' &&
+          hashFiles('.triage/clusters.json') != ''
+        continue-on-error: true
+        uses: ./.github/actions/triage-ai
+        with:
+          max-clusters: ${{ inputs.max_clusters }}
+          model: ${{ vars.OPENCODE_MODEL || 'deepseek-v4.1-flash' }}
+          effort: ${{ vars.OPENCODE_EFFORT || 'high' }}
+          github-token: ${{ github.token }}
+        env:
+          OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
+          TAIGA_URL: ${{ secrets.TAIGA_URL }}
+          TAIGA_PUBLIC_URL: ${{ vars.TAIGA_PUBLIC_URL }}
+          TAIGA_USERNAME: ${{ secrets.TAIGA_USERNAME }}
+          TAIGA_PASSWORD: ${{ secrets.TAIGA_PASSWORD }}
+          TAIGA_PROJECT: ${{ vars.TAIGA_PROJECT }}

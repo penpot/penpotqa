@@ -52,6 +52,7 @@ During **freeze week / release promotion**, once there's a daily PRE run you wan
 5. **Saves the updated state** back to S3 so the next run knows what's open, closed, and how many consecutive runs each cluster has failed/passed. State is saved even if the run throws partway through (a Taiga hiccup, a network blip), so a failed run doesn't strand already-created tasks out of state and cause duplicates on the next run.
 6. **Exports the new clusters** for the AI investigation to `triage/clusters-release-<tag>-run-<id>.json` in the reports bucket (also written locally as `.triage/clusters.json`, dry runs included): each new cluster with its error, tests, files and Taiga task refs, plus the Penpot commits that may explain them. The range starts at the app version the last triage saw for this tag; on the first triage of a release (or after `reset_state`) it starts at the newest published Penpot release older than the deployed version (PRE on `2.20.0-RC7-24-g…` → `2.19.5`). Same version as last time → an empty range, a hint that a new cluster is flaky or environmental. Not written with `close_only`.
 7. **Posts a digest** (new clusters / still-failing clusters / resolved clusters, plus flaky count, run id, and app version) to the job summary and to the **QA Triage** Mattermost channel (`qa-triage`), through the general `MATTERMOST_GH_ACTIONS_WEBHOOK` webhook (the channel is set in the workflow's `MATTERMOST_CHANNEL`).
+8. **AI triage (`ai` input, on by default)**: for up to `max_clusters` new clusters, OpenCode says whether it is a Penpot change, a bug, a bug already reported, flaky or environment, with its confidence and evidence. The verdict goes at the top of each task's description and as an `ai:*` tag (`needs-human` when it is unsure). Nothing goes to Mattermost. A failure in this step never fails the triage. See [`triage-ai`](../actions/triage-ai/README.md).
 
 **Re-running is safe.** Run it again with the same tag and it only adds _new_ clusters and closes _resolved_ ones — nothing gets duplicated.
 
@@ -108,10 +109,13 @@ In `group_by: folder` mode, **screenshot/visual-diff failures** are bundled into
 | `epic_ref`      | ❌       | Taiga epic number to link the story under.                                                                                                        |
 | `reset_state`   | ❌       | `true` to forget all prior triage state for this tag (treats every failure as new). The old Taiga story is deleted for you automatically.         |
 | `close_only`    | ❌       | `true` to sweep and close resolved tasks only — files nothing new. Cannot be combined with `reset_state` (the run fails fast if both are ticked). |
+| `ai`            | ❌       | `true` to classify the new clusters with AI and write the verdict on their tasks (step 8). On by default; untick it to skip.                      |
+| `max_clusters`  | ❌       | Most new clusters the AI classifies in one run (default `3`).                                                                                     |
 
 ### How it's built
 
 - [`triage-resolve-report`](../actions/triage-resolve-report/README.md) (composite action): picks the daily run and downloads its results and app version (steps 1–2 above).
+- [`triage-ai`](../actions/triage-ai/README.md) (composite action): the AI triage (step 8), with `scripts/triage-ai/`.
 - `scripts/triage.ts`: everything else, including `reset_state` (`--reset`) and the digest in the job summary. Its header lists the environment variables it reads.
 - The state is pulled and pushed with one `aws s3 cp` each, in the workflow. It's pushed even if the triage fails, so tasks already created aren't filed again.
 
