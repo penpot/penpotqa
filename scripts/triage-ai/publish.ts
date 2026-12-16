@@ -119,6 +119,23 @@ function linkChanges(text: string, enterprise: boolean): string {
 }
 
 /**
+ * Drops the evidence that only repeats what the block already shows: a fact
+ * naming a suspected commit (its sha or PR) or an issue already reported.
+ * @param v - The verdict.
+ * @returns The facts left.
+ */
+function newFacts(v: PublishedVerdict): string[] {
+  const shown = [
+    ...(v.suspectedCommits ?? []).flatMap((c) => [
+      c.sha.slice(0, 7),
+      ...(c.pr ? [`#${c.pr}`] : []),
+    ]),
+    ...(v.knownIssues ?? []).map((n) => `#${n}`),
+  ];
+  return v.evidence.filter((e) => !shown.some((s) => e.includes(s)));
+}
+
+/**
  * Writes the block that goes at the top of the task.
  * @param v - The verdict.
  * @param meta - Run id, model and date, for the footer.
@@ -146,10 +163,11 @@ function triageBlock(
       ...v.suspectedCommits.map((c) => `- ${commitRef(c, enterprise)}: ${c.why}`),
       '',
     );
-  if (v.evidence.length)
+  const evidence = newFacts(v).slice(0, 3);
+  if (evidence.length)
     lines.push(
       '**Evidence:**',
-      ...v.evidence.slice(0, 3).map((e) => `- ${linkChanges(e, enterprise)}`),
+      ...evidence.map((e) => `- ${linkChanges(e, enterprise)}`),
       '',
     );
   if (v.testFix) lines.push(`**Test fix:** ${v.testFix}`, '');

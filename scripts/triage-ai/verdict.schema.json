@@ -19,7 +19,7 @@
       "type": "array",
       "maxItems": 3,
       "items": { "type": "string" },
-      "description": "Up to 3 short facts that point to a change: commit shas, PRs, issues, translation keys, files."
+      "description": "Up to 3 short facts that back the verdict and are not already in suspectedCommits: diff lines, translation keys, issues, files, test history."
     },
     "suspectedCommits": {
       "type": "array",
