@@ -443,16 +443,16 @@ function applyHardRule(
     ...ev.otherCommits,
     ...ev.titleCommits.map((c) => ({ ...c, sha: c.sha.slice(0, 10) })),
   ];
-  const inEvidence = (c: SuspectedCommit) =>
-    known.some(
+  const isIn = (c: SuspectedCommit, list: Array<{ sha: string; pr?: number }>) =>
+    list.some(
       (k) =>
         (c.sha.length >= 7 &&
           (k.sha.startsWith(c.sha.slice(0, 10)) || c.sha.startsWith(k.sha))) ||
         (c.pr !== undefined && k.pr === c.pr),
     );
   const checks: string[] = [];
-  const kept = answer.suspectedCommits.filter(inEvidence);
-  const dropped = answer.suspectedCommits.filter((c) => !inEvidence(c));
+  const kept = answer.suspectedCommits.filter((c) => isIn(c, known));
+  const dropped = answer.suspectedCommits.filter((c) => !isIn(c, known));
   if (dropped.length)
     checks.push(
       `Dropped suspected commits not in the evidence: ${dropped.map((c) => c.sha).join(', ')}.`,
@@ -468,6 +468,15 @@ function applyHardRule(
       confidence: 'low',
       testFix: undefined,
     };
+  } else if (
+    result.verdict === 'legit-change' &&
+    result.confidence === 'high' &&
+    !kept.some((c) => isIn(c, ev.matchedCommits))
+  ) {
+    checks.push(
+      'Only commits cited by title or file, no matching diff line: confidence capped at medium.',
+    );
+    result = { ...result, confidence: 'medium' };
   }
   if (result.verdict !== 'legit-change') delete result.testFix;
   if (result.verdict !== 'bug') delete result.bugReport;
