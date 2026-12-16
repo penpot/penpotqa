@@ -148,6 +148,55 @@ textOnPathTest(
 );
 
 textOnPathTest(
+  'Flip a text to the other side of its path and back',
+  async ({ mainPage, workspacePage, layersTab, designTab, designPanelPage }) => {
+    await textOnPathTest.step('Setup: attach the text to an ellipse', async () => {
+      await mainPage.createDefaultEllipseByCoordinates(700, 500);
+      await layersTab.checkLayerRowIsVisible('Ellipse');
+      await layersTab.selectLayer('Ellipse');
+      await layersTab.addLayerToSelection(TEXT);
+      await layersTab.openLayerContextMenu(TEXT);
+      await workspacePage.contextMenu.clickItem('Attach text to path');
+      await designTab.textPath.checkFlipSideIsPressed(false);
+    });
+
+    await textOnPathTest.step('Flip the text', async () => {
+      await designTab.textPath.toggleFlipSide();
+      await designTab.textPath.checkFlipSideIsPressed();
+    });
+
+    await textOnPathTest.step(
+      'Verify the text is drawn inside the ellipse outline',
+      async () => {
+        await frameSelectedText(mainPage, designPanelPage);
+        await expect(mainPage.viewport).toHaveScreenshot(
+          'text-flipped-on-ellipse.png',
+          {
+            mask: mainPage.maskViewport({ useRulers: true }),
+          },
+        );
+      },
+    );
+
+    await textOnPathTest.step('Flip the text back', async () => {
+      await layersTab.selectLayer(TEXT);
+      await designTab.textPath.toggleFlipSide();
+      await designTab.textPath.checkFlipSideIsPressed(false);
+    });
+
+    await textOnPathTest.step(
+      'Verify the text is drawn as before the flip',
+      async () => {
+        await frameSelectedText(mainPage, designPanelPage);
+        await expect(mainPage.viewport).toHaveScreenshot('text-on-ellipse.png', {
+          mask: mainPage.maskViewport({ useRulers: true }),
+        });
+      },
+    );
+  },
+);
+
+textOnPathTest(
   'Fill a shape with text',
   async ({ mainPage, workspacePage, layersTab, designTab, designPanelPage }) => {
     await textOnPathTest.step('Setup: draw an ellipse', async () => {
