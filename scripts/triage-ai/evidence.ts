@@ -95,6 +95,10 @@ const ENV_PATTERNS: Array<[RegExp, string, { setupOnly?: boolean }?]> = [
   [/net::ERR_[A-Z_]+/, 'the browser could not reach the environment'],
   [/Too Many Requests|rate limit|quota exceeded/i, 'a rate limit or quota was hit'],
   [/cloudflare|cf-ray/i, 'Cloudflare answered instead of Penpot'],
+  [
+    /Test clock advancement underway/,
+    "Stripe's test clock was still advancing, so the subscription could not be changed",
+  ],
   // Penpotqa #983: the demo account API calls timed out when PRE was under load.
   [
     /apiRequestContext\.\w+: (Timeout|Request timed out|Request context disposed)/,
@@ -176,6 +180,10 @@ function allKnownFlaky(cluster: ClusterInput, knownFlaky: Set<string>): boolean 
  */
 const ERROR_HINTS: Array<[RegExp, string]> = [
   [
+    /identity provider'?s? login page|auth0\.com/i,
+    'The SSO login ended on the identity provider page. In 2.19 this came back three times and went away on its own (the provider, not Penpot), but a Penpot SSO change can do the same: check SSO commits in the range.',
+  ],
+  [
     /intercepts pointer events/,
     'Another element covered the click target (a tooltip, overlay or animation). Penpotqa #972: a tooltip that stayed open after a right click covered the context menu. Usually fixed in the test.',
   ],
@@ -194,6 +202,14 @@ const ERROR_HINTS: Array<[RegExp, string]> = [
   [
     /getByTitle\(|\[title[\^*$]?=|svg\[class[^\]]*icon|svg\.icon-|\[class\*=/,
     'The locator relies on a title attribute, an icon class or a partial CSS class. UI refactors (the design-system migration of 2.20 moved titles to aria-label with a tooltip, and replaced svg.icon-* icons) break these locators without changing what the user sees: look for refactor or design-system commits in the area.',
+  ],
+  [
+    /waitForEvent|waiting for event "(filechooser|download|popup)"/,
+    'The test waits for a browser event (file chooser, download, popup). In the 2.18 and 2.19 triages these failed when the event came late or before the test listened for it, and passed on other runs: usually flaky, unless a commit changed that button.',
+  ],
+  [
+    /expected at least \d+ messages?, but got \d+/,
+    'The test polls the test inbox for an email. In 2.18 these failed when the email arrived late and passed in debug mode: usually flaky, unless a commit changed that email or when it is sent.',
   ],
   [
     /waitForResponse|waitForRequest|\/api\/[\w/-]+/,
@@ -228,10 +244,25 @@ function signals(
     );
   for (const [pattern, hint] of ERROR_HINTS)
     if (pattern.test(cluster.errorSample)) out.push(hint);
-  if (cluster.isSnapshotError)
+  if (cluster.isSnapshotError) {
     out.push(
       'Visual comparison failure: the evidence holds no image, judge by the changed UI files.',
     );
+    const pixels = cluster.errorSample.match(/(\d+) pixels \(ratio ([\d.]+)/);
+    const size = cluster.errorSample.match(
+      /Expected an image (\d+)px by (\d+)px, received (\d+)px by (\d+)px/,
+    );
+    if (size)
+      out.push(
+        `The screenshot changed size (${size[1]}x${size[2]} → ${size[3]}x${size[4]}): an element was added, removed or resized.`,
+      );
+    else if (pixels)
+      out.push(
+        Number(pixels[1]) < 1000
+          ? `Only ${pixels[1]} pixels differ: in the 2.18-2.20 triages no confirmed bug had under 1,000; small diffs were Penpot style tweaks or unstable renders.`
+          : `${pixels[1]} pixels differ (ratio ${pixels[2]}).`,
+      );
+  }
   return out;
 }
 
@@ -698,6 +729,91 @@ async function openIssues(
   }));
 }
 
+// ---------- Bugs already reported by QA ----------
+
+export interface KnownIssue {
+  number: number;
+  title: string;
+  state: string;
+  closedAt?: string;
+}
+
+let qaIssuesCache:
+  | Promise<Array<KnownIssue & { createdAt: string; qaseIds: Set<string> }>>
+  | undefined;
+
+/**
+ * The penpot/penpot issues the QA team reported from failing tests (label
+ * "team qa autotests"), with the Qase IDs their body cites: 12 of the 17 bugs of
+ * the 2.18-2.20 triages cite the Qase ID of the test that failed.
+ */
+function qaIssues() {
+  qaIssuesCache ??= gh<
+    Array<{
+      number: number;
+      title: string;
+      state: string;
+      created_at: string;
+      closed_at: string | null;
+      body: string | null;
+      pull_request?: unknown;
+    }>
+  >(
+    `repos/${PENPOT_REPO}/issues?labels=${encodeURIComponent('team qa autotests')}&state=all&per_page=100`,
+  ).then((list) =>
+    (list ?? [])
+      .filter((i) => !i.pull_request)
+      .map((i) => ({
+        number: i.number,
+        title: i.title,
+        state: i.state,
+        ...(i.closed_at && { closedAt: i.closed_at.slice(0, 10) }),
+        createdAt: i.created_at,
+        qaseIds: new Set(
+          (i.body ?? '')
+            .split('\n')
+            .filter((line) => /qase|PENPOT-\d/i.test(line))
+            .flatMap(
+              (line) => line.replace(/https?:\/\/\S+/g, '').match(/\d{1,5}/g) ?? [],
+            ),
+        ),
+      })),
+  );
+  return qaIssuesCache;
+}
+
+/**
+ * QA-reported issues that cite a Qase ID of the cluster's tests: open, or
+ * closed in the last 60 days, and created before the run (so a later report
+ * doesn't leak into an old run).
+ */
+async function knownIssues(
+  cluster: ClusterInput,
+  runDate: string | undefined,
+): Promise<KnownIssue[]> {
+  const ids = cluster.tests
+    .flatMap((t) => (t.qaseId ?? '').split(/[,\s]+/))
+    .filter(Boolean);
+  if (!ids.length) return [];
+  const day = (runDate || new Date().toISOString()).slice(0, 10);
+  const recent = new Date(Date.parse(day) - 60 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  return (await qaIssues())
+    .filter(
+      (i) =>
+        i.createdAt.slice(0, 10) <= day &&
+        (!i.closedAt || i.closedAt >= recent) &&
+        ids.some((id) => i.qaseIds.has(id)),
+    )
+    .map(({ number, title, state, closedAt }) => ({
+      number,
+      title,
+      state,
+      ...(closedAt && { closedAt }),
+    }));
+}
+
 // ---------- Files that use a translation key or test id ----------
 
 /**
@@ -948,6 +1064,7 @@ export interface Evidence {
   commitsChecked: number;
   changelog: string[];
   issues: Array<{ number: number; title: string; url: string }>;
+  knownIssues: KnownIssue[];
   issueQuery: string[];
   code: TestBlock[];
   history: HistoryEntry[];
@@ -959,12 +1076,14 @@ export interface Evidence {
  * @param codeRef - penpotqa commit to read the test code and its history from
  *   (empty: the working tree and HEAD).
  * @param knownFlaky - Qase IDs of the known flaky tests, for a hint.
+ * @param runDate - Date of the run: QA issues created later are left out.
  */
 export async function collectEvidence(
   cluster: ClusterInput,
   changes: ChangesInput | null,
   codeRef = '',
   knownFlaky?: Set<string>,
+  runDate?: string,
 ): Promise<Evidence> {
   const error = cluster.errorSample;
   const texts = errorTexts(error);
@@ -1115,6 +1234,7 @@ export async function collectEvidence(
       ? await changelogLines(headSha, changes?.base, [...area.keys()])
       : [],
     issues: await openIssues(issueQuery),
+    knownIssues: await knownIssues(cluster, runDate),
     issueQuery,
     code,
     history: await penpotqaHistory(code, codeRef, [
