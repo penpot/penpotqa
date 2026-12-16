@@ -15,7 +15,7 @@
  *   --out.
  *
  * Writes --out (markdown, every block with its task refs) for the job summary.
- * Nothing goes to Mattermost.
+ * The Mattermost notice is notify.ts.
  */
 import * as fs from 'node:fs';
 import * as nodePath from 'node:path';
@@ -93,7 +93,29 @@ function commitRef(c: { sha: string; pr?: number }, enterprise: boolean): string
   // Enterprise clusters may cite penpot-nitrate commits, and the verdict does
   // not say which repo: no link rather than a wrong one.
   if (enterprise) return `\`${c.sha}\`${c.pr ? ` (PR #${c.pr})` : ''}`;
-  return `[\`${c.sha}\`](${PENPOT}/commit/${c.sha})${c.pr ? ` ([#${c.pr}](${PENPOT}/pull/${c.pr}))` : ''}`;
+  return `[\`${c.sha.slice(0, 10)}\`](${PENPOT}/commit/${c.sha})${c.pr ? ` ([#${c.pr}](${PENPOT}/pull/${c.pr}))` : ''}`;
+}
+
+/**
+ * Links the Penpot commits, PRs and issues a text names. In enterprise
+ * clusters only `penpot#N` is linked: a sha or PR number may be penpot-nitrate's.
+ * @param text - Summary or evidence line from the model.
+ * @param enterprise - Whether the cluster is from tests/enterprise.
+ * @returns The text, in markdown.
+ */
+function linkChanges(text: string, enterprise: boolean): string {
+  return text.replace(
+    /penpot#(\d+)|(?<![\w/[`])#(\d{3,6})\b|`?\b([0-9a-f]{7,40})\b`?/g,
+    (match, issue?: string, pr?: string, sha?: string) => {
+      if (issue) return `[penpot#${issue}](${PENPOT}/issues/${issue})`;
+      if (enterprise) return match;
+      if (pr) return `[#${pr}](${PENPOT}/pull/${pr})`;
+      // A sha has letters and digits; plain words or numbers stay as they are.
+      if (sha && /\d/.test(sha) && /[a-f]/.test(sha))
+        return `[\`${sha.slice(0, 10)}\`](${PENPOT}/commit/${sha})`;
+      return match;
+    },
+  );
 }
 
 /**
@@ -117,13 +139,17 @@ function triageBlock(
       `**Already reported:** ${v.knownIssues.map((n) => `[penpot#${n}](${PENPOT}/issues/${n})`).join(', ')}`,
       '',
     );
-  lines.push(v.summary, '');
-  if (v.evidence.length)
-    lines.push('**Evidence:**', ...v.evidence.map((e) => `- ${e}`), '');
+  lines.push(linkChanges(v.summary, enterprise), '');
   if (v.suspectedCommits?.length)
     lines.push(
-      '**Suspected commits:**',
+      '**Changes:**',
       ...v.suspectedCommits.map((c) => `- ${commitRef(c, enterprise)}: ${c.why}`),
+      '',
+    );
+  if (v.evidence.length)
+    lines.push(
+      '**Evidence:**',
+      ...v.evidence.slice(0, 3).map((e) => `- ${linkChanges(e, enterprise)}`),
       '',
     );
   if (v.testFix) lines.push(`**Test fix:** ${v.testFix}`, '');

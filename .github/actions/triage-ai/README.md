@@ -7,7 +7,7 @@ Classifies the new clusters of a [Report triage](../../workflows/README.md#repor
 The job sets `AWS_S3_BUCKET`, configures AWS credentials and runs `scripts/triage.ts` first, which writes `.triage/clusters.json` with the Taiga task refs.
 
 ```yaml
-- if: inputs.ai && hashFiles('.triage/clusters.json') != ''
+- if: steps.clusters.outputs.count > 0 # skip it when there is no new cluster
   continue-on-error: true # the tasks are already in Taiga
   uses: ./.github/actions/triage-ai
   with:
@@ -20,15 +20,18 @@ The job sets `AWS_S3_BUCKET`, configures AWS credentials and runs `scripts/triag
     TAIGA_PASSWORD: ${{ secrets.TAIGA_PASSWORD }}
     TAIGA_PROJECT: ${{ vars.TAIGA_PROJECT }}
     TAIGA_PUBLIC_URL: ${{ vars.TAIGA_PUBLIC_URL }}
+    MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_GH_ACTIONS_WEBHOOK }}
+    MATTERMOST_CHANNEL: qa-triage
 ```
 
 ## What it does
 
 1. Installs OpenCode with [`setup-opencode`](../setup-opencode/README.md).
 2. Runs `scripts/triage-ai/classify.ts --runner opencode` on up to `max-clusters` new clusters. Flaky and environment failures are decided by rules, without AI. The test code is read from the commit the daily run used.
-3. Runs `scripts/triage-ai/publish.ts`: puts the verdict at the top of each task's description (above the error and the tests) and tags the task `ai:bug`, `ai:known-issue`, `ai:legit-change`, `ai:flaky`, `ai:env` or `ai:unknown`, plus `needs-human` when it is unknown or low confidence. Running it again replaces the block, it doesn't add a second one. The same blocks go to the job summary. Nothing goes to Mattermost.
-4. Saves the verdicts to `triage/verdicts-release-<tag>-run-<id>.json` in the reports bucket.
-5. Keeps the prompts and the model's answers as the `triage-ai` artifact (7 days, the repo maximum), to check why it answered what it did.
+3. Runs `scripts/triage-ai/publish.ts`: puts the verdict at the top of each task's description (above the error and the tests) and tags the task `ai:bug`, `ai:known-issue`, `ai:legit-change`, `ai:flaky`, `ai:env` or `ai:unknown`, plus `needs-human` when it is unknown or low confidence. Running it again replaces the block, it doesn't add a second one. The same blocks go to the job summary.
+4. Posts one short notice to Mattermost (`scripts/triage-ai/notify.ts`), also when the AI step failed: `:robot: AI analysis finished` (or `failed`), the release story and the count per verdict. The verdicts themselves stay in Taiga.
+5. Saves the verdicts to `triage/verdicts-release-<tag>-run-<id>.json` in the reports bucket.
+6. Keeps the prompts and the model's answers as the `triage-ai` artifact (7 days, the repo maximum), to check why it answered what it did.
 
 ## Inputs
 

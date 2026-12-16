@@ -2,7 +2,8 @@ name: 'AI triage of the new clusters'
 description: 'Classify the new clusters of a triage with OpenCode, put each verdict at the top of its Taiga tasks and save the verdicts to S3'
 
 # Runs after scripts/triage.ts, over its .triage/clusters.json. The calling step
-# sets the secrets as env: OPENCODE_GO_API_KEY and the TAIGA_* variables.
+# sets the secrets as env: OPENCODE_GO_API_KEY, the TAIGA_* variables and
+# MATTERMOST_WEBHOOK_URL (with MATTERMOST_CHANNEL) for the end notice.
 # Behavior and outputs: README.md.
 
 inputs:
@@ -28,6 +29,7 @@ runs:
     - uses: ./.github/actions/setup-opencode
 
     - name: Classify the new clusters
+      id: classify
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}
@@ -48,6 +50,7 @@ runs:
           ${CODE_REF:+--code-ref "$CODE_REF"}
 
     - name: Publish the verdicts to Taiga
+      id: publish
       shell: bash
       run: |
         npx tsx scripts/triage-ai/publish.ts \
@@ -68,6 +71,13 @@ runs:
         RUN_ID=$(jq -r '.runId // "none"' .triage/clusters.json)
         aws s3 cp .triage/verdicts.json \
           "s3://$AWS_S3_BUCKET/triage/verdicts-release-$RELEASE-run-$RUN_ID.json"
+
+    - name: Tell Mattermost it finished
+      if: always()
+      shell: bash
+      env:
+        OUTCOME: ${{ steps.publish.outcome == 'success' && 'success' || 'failure' }}
+      run: npx tsx scripts/triage-ai/notify.ts --outcome "$OUTCOME"
 
     - name: Keep the prompts and answers
       if: always()

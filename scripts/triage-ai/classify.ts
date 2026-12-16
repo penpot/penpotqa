@@ -446,7 +446,7 @@ function validate(value: unknown): Answer {
     verdict: a.verdict,
     confidence: a.confidence,
     summary: a.summary,
-    evidence: a.evidence.slice(0, 6),
+    evidence: a.evidence.slice(0, 3),
     suspectedCommits: a.suspectedCommits.slice(0, 3),
     ...(typeof a.testFix === 'string' && a.testFix && { testFix: a.testFix }),
     ...(a.bugReport && { bugReport: a.bugReport }),

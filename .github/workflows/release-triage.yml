@@ -144,13 +144,16 @@ jobs:
           CLUSTERS_S3: s3://${{ vars.AWS_S3_BUCKET }}/triage/clusters-release-${{ inputs.release_tag }}-run-${{ steps.report.outputs.run-id }}.json
         run: aws s3 cp .triage/clusters.json "$CLUSTERS_S3"
 
-      # On by default (the triage is launched by hand). A failure here never
-      # fails the triage: the tasks are already in Taiga.
+      - name: Count new clusters
+        id: clusters
+        if: inputs.ai && !inputs.close_only && hashFiles('.triage/clusters.json') != ''
+        run: echo "count=$(jq '.clusters | length' .triage/clusters.json)" >> "$GITHUB_OUTPUT"
+
+      # On by default (the triage is launched by hand), skipped when there is
+      # no new cluster. A failure here never fails the triage: the tasks are
+      # already in Taiga.
       - name: AI triage
-        if: >-
-          inputs.ai && !inputs.close_only &&
-          steps.report.outputs.found == 'true' &&
-          hashFiles('.triage/clusters.json') != ''
+        if: steps.clusters.outputs.count > 0
         continue-on-error: true
         uses: ./.github/actions/triage-ai
         with:
@@ -165,3 +168,5 @@ jobs:
           TAIGA_USERNAME: ${{ secrets.TAIGA_USERNAME }}
           TAIGA_PASSWORD: ${{ secrets.TAIGA_PASSWORD }}
           TAIGA_PROJECT: ${{ vars.TAIGA_PROJECT }}
+          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_GH_ACTIONS_WEBHOOK }}
+          MATTERMOST_CHANNEL: qa-triage
