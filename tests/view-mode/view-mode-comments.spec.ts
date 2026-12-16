@@ -1,17 +1,19 @@
+import { ViewModePage } from '@pages/view-mode/view-mode-page';
 import { CommentsPanelPage } from '@pages/workspace/comments-panel-page';
 import { LayersPanelPage } from '@pages/workspace/layers-panel-page';
-import { ViewModePage } from '@pages/workspace/view-mode-page';
+import { ViewModePage as LegacyViewModePage } from '@pages/workspace/view-mode-page';
 import { expect, Page } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 import { setDemoUserName } from 'helpers/accounts/set-demo-user-name';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 const defaultNameBoard = 'Board';
-let viewModePage: ViewModePage;
+let viewModePage: LegacyViewModePage;
+let viewer: ViewModePage;
 let layersPanelPage: LayersPanelPage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
-  viewModePage = new ViewModePage(page);
+  viewModePage = new LegacyViewModePage(page);
   layersPanelPage = new LayersPanelPage(page);
   await demoAccountFileTest.slow();
   // A fixed, short name keeps the comment author inside its box (the default
@@ -28,7 +30,7 @@ demoAccountFileTest(qase([701], 'Create comment'), async ({ mainPage }) => {
     await mainPage.createDefaultBoardByCoordinates(300, 300);
     await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 1);
     newPage = await viewModePage.clickViewModeShortcut();
-    viewModePage = new ViewModePage(newPage);
+    viewModePage = new LegacyViewModePage(newPage);
     await viewModePage.waitForViewerSection(45000);
     commentsPanelPage = new CommentsPanelPage(newPage);
   });
@@ -81,7 +83,7 @@ demoAccountFileTest(qase([709], 'Reply comment'), async ({ mainPage }) => {
       await mainPage.createDefaultBoardByCoordinates(300, 300);
       await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 1);
       newPage = await viewModePage.clickViewModeShortcut();
-      viewModePage = new ViewModePage(newPage);
+      viewModePage = new LegacyViewModePage(newPage);
       await viewModePage.waitForViewerSection(45000);
       await viewModePage.clickCommentsButton();
       await viewModePage.addComment();
@@ -118,7 +120,7 @@ demoAccountFileTest(qase([710], 'Edit comment'), async ({ mainPage }) => {
       await mainPage.createDefaultBoardByCoordinates(300, 300);
       await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 1);
       newPage = await viewModePage.clickViewModeShortcut();
-      viewModePage = new ViewModePage(newPage);
+      viewModePage = new LegacyViewModePage(newPage);
       await viewModePage.waitForViewerSection(45000);
       await viewModePage.clickCommentsButton();
       await viewModePage.addComment();
@@ -162,7 +164,7 @@ demoAccountFileTest(qase([711], 'Delete thread'), async ({ mainPage }) => {
       await mainPage.createDefaultBoardByCoordinates(300, 300);
       await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 1);
       newPage = await viewModePage.clickViewModeShortcut();
-      viewModePage = new ViewModePage(newPage);
+      viewModePage = new LegacyViewModePage(newPage);
       await viewModePage.waitForViewerSection(45000);
       await viewModePage.clickCommentsButton();
       await viewModePage.addComment();
@@ -202,7 +204,7 @@ demoAccountFileTest(
         await mainPage.createDefaultBoardByCoordinates(300, 300);
         await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 1);
         newPage = await viewModePage.clickViewModeShortcut();
-        viewModePage = new ViewModePage(newPage);
+        viewModePage = new LegacyViewModePage(newPage);
         await viewModePage.waitForViewerSection(45000);
         commentsPanelPage = new CommentsPanelPage(newPage);
         await viewModePage.clickCommentsButton();
@@ -254,8 +256,7 @@ demoAccountFileTest(
 
 demoAccountFileTest(
   qase([704], 'Comments dropdown (Show comments list)'),
-  async ({ mainPage }) => {
-    let newPage: Page;
+  async ({ mainPage, workspacePage }) => {
     let commentsPanelPage: CommentsPanelPage;
 
     await demoAccountFileTest.step(
@@ -263,23 +264,22 @@ demoAccountFileTest(
       async () => {
         await mainPage.createDefaultBoardByCoordinates(300, 300);
         await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 1);
-        newPage = await viewModePage.clickViewModeShortcut();
-        viewModePage = new ViewModePage(newPage);
-        await viewModePage.waitForViewerSection(45000);
-        commentsPanelPage = new CommentsPanelPage(newPage);
-        await viewModePage.clickCommentsButton();
-        await viewModePage.addComment();
+        viewer = await workspacePage.openViewMode();
+        commentsPanelPage = new CommentsPanelPage(viewer.page);
+        await viewer.viewerHeader.openSection('Comments');
+        await viewer.clickCommentsLayer({ x: 10, y: 10 });
         await commentsPanelPage.postComment('Test Comment');
         await commentsPanelPage.isCommentDisplayedInPopUp('Test Comment');
-        await viewModePage.clickOnViewport();
+        await viewer.clickCommentsLayer();
       },
     );
 
     await demoAccountFileTest.step('Show comments list and verify', async () => {
-      await viewModePage.openCommentsDropdown();
-      await viewModePage.selectShowCommentsListOption();
-      await viewModePage.isCommentInListVisible(true);
-      await expect(viewModePage.commentsRightPanel).toHaveScreenshot(
+      await viewer.viewerHeader.selectCommentsOption('Show comments list');
+      await viewer.commentsSidebar.checkCommentsListIsVisible();
+      await viewer.commentsSidebar.checkThreadTexts(['Test Comment']);
+      await viewer.commentsSidebar.checkFilterIs('Show all comments');
+      await expect(viewer.commentsSidebar.root).toHaveScreenshot(
         'comments-list.png',
         {
           mask: [
@@ -291,11 +291,10 @@ demoAccountFileTest(
     });
 
     await demoAccountFileTest.step('Hide comments list and verify', async () => {
-      await viewModePage.openCommentsDropdown();
-      await viewModePage.selectShowCommentsListOption();
-      await viewModePage.isCommentInListVisible(false);
+      await viewer.viewerHeader.selectCommentsOption('Show comments list');
+      await viewer.commentsSidebar.checkCommentsListIsVisible(false);
       await commentsPanelPage.checkCommentCount(1);
-      await expect(newPage).toHaveScreenshot('comments-list-hidden.png', {
+      await expect(viewer.page).toHaveScreenshot('comments-list-hidden.png', {
         mask: [
           commentsPanelPage.commentsAuthorSection,
           commentsPanelPage.commentAvatarImage,

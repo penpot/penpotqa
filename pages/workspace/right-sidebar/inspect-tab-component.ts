@@ -27,6 +27,17 @@ export class InspectTabComponent extends BaseComponent {
     this.export = new ExportSectionComponent(page, getExportSectionRoot(root));
   }
 
+  /**
+   * Checks whether the Inspect sidebar is shown.
+   * @param visible Whether it should be shown. Defaults to true.
+   */
+  async checkInspectSidebarIsVisible(visible = true) {
+    await expect(
+      this.root,
+      `Inspect sidebar is ${visible ? 'shown' : 'hidden'}`,
+    ).toBeVisible({ visible });
+  }
+
   /** The panel of the Styles view whose header reads `title`, e.g. "Size and position". */
   stylesPanel(title: string): Locator {
     return this.stylesRegion.getByRole('article').filter({
