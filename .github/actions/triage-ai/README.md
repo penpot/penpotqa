@@ -28,7 +28,7 @@ The job sets `AWS_S3_BUCKET`, configures AWS credentials and runs `scripts/triag
 2. Runs `scripts/triage-ai/classify.ts --runner opencode` on up to `max-clusters` new clusters. Flaky and environment failures are decided by rules, without AI. The test code is read from the commit the daily run used.
 3. Runs `scripts/triage-ai/publish.ts`: puts the verdict at the top of each task's description (above the error and the tests) and tags the task `ai:bug`, `ai:known-issue`, `ai:legit-change`, `ai:flaky`, `ai:env` or `ai:unknown`, plus `needs-human` when it is unknown or low confidence. Running it again replaces the block, it doesn't add a second one. The same blocks go to the job summary. Nothing goes to Mattermost.
 4. Saves the verdicts to `triage/verdicts-release-<tag>-run-<id>.json` in the reports bucket.
-5. Keeps the prompts and the model's answers as the `triage-ai` artifact (14 days), to check why it answered what it did.
+5. Keeps the prompts and the model's answers as the `triage-ai` artifact (7 days, the repo maximum), to check why it answered what it did.
 
 ## Inputs
 

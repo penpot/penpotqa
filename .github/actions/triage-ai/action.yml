@@ -79,4 +79,4 @@ runs:
           .triage/publish.md
           .triage/ai/
         if-no-files-found: ignore
-        retention-days: 14
+        retention-days: 7
