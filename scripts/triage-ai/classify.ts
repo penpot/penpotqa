@@ -507,6 +507,14 @@ async function main() {
     const ev = await collectEvidence(cluster, input.changes, CODE_REF, knownFlaky);
     const prompt = fitPrompt(rules, cluster, input.changes, ev);
     const promptBytes = Buffer.byteLength(prompt);
+    const sizeChecks =
+      promptBytes > MAX_PROMPT_BYTES
+        ? [
+            `Prompt is ${(promptBytes / 1000).toFixed(1)} KB, over the ${MAX_PROMPT_BYTES / 1000} KB limit even after dropping detail.`,
+          ]
+        : [];
+    if (sizeChecks.length)
+      console.warn(`⚠ ${cluster.fingerprint}: ${sizeChecks[0]}`);
     fs.writeFileSync(
       nodePath.join(AI_DIR, `${cluster.fingerprint}.prompt.md`),
       prompt,
@@ -521,6 +529,7 @@ async function main() {
         suspectedCommits: [],
         source: 'none',
         promptBytes,
+        checks: sizeChecks,
       });
       continue;
     }
@@ -539,7 +548,7 @@ async function main() {
         promptBytes,
         tokens: result.tokens,
         costUsd: result.costUsd,
-        checks,
+        checks: [...sizeChecks, ...checks],
       });
     } catch (error) {
       verdicts.push({
@@ -552,6 +561,7 @@ async function main() {
         source: 'error',
         promptBytes,
         tokens: result.tokens,
+        checks: sizeChecks,
       });
     }
   }
