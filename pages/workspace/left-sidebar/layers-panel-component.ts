@@ -71,6 +71,18 @@ export class LayersPanelComponent extends BaseComponent {
   }
 
   /**
+   * Adds a layer to the current selection with Ctrl+click.
+   * @param name Layer name exactly as shown in the panel; the first match is used.
+   */
+  async addLayerToSelection(name: string) {
+    await this.getLayerRow(name)
+      .first()
+      .getByText(name, { exact: true })
+      .click({ modifiers: ['ControlOrMeta'] });
+    await this.checkLayerWithNameIsSelected(name);
+  }
+
+  /**
    * Opens the shape context menu of a layer with a right-click on its row.
    * @param name Layer name exactly as shown in the panel; the first match is used.
    */
