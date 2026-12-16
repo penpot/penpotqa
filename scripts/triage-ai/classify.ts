@@ -106,6 +106,7 @@ interface ClusterVerdict extends Answer {
   tokens?: number;
   costUsd?: number;
   checks?: string[];
+  knownIssues?: number[];
 }
 
 // ---------- Prompt ----------
@@ -150,6 +151,16 @@ function buildPrompt(
     );
   if (ev.signals.length)
     out.push('', '## Signals', '', ...ev.signals.map((s) => `- ${s}`));
+  if (ev.knownIssues.length)
+    out.push(
+      '',
+      '## Bugs already reported by QA for these tests (penpot/penpot)',
+      '',
+      ...ev.knownIssues.map(
+        (i) =>
+          `- #${i.number} ${i.title} (${i.state === 'open' ? 'open' : `closed ${i.closedAt ?? ''}`.trim()})`,
+      ),
+    );
 
   if (ev.code.length) {
     out.push('', '## Test code (penpotqa)');
@@ -492,6 +503,7 @@ async function main() {
   const input = JSON.parse(fs.readFileSync(CLUSTERS_PATH, 'utf-8')) as {
     release?: string;
     runId?: string;
+    runDate?: string;
     appVersion?: string;
     changes: ChangesInput | null;
     clusters: ClusterInput[];
@@ -529,7 +541,16 @@ async function main() {
       verdicts.push({ ...base, ...rule, suspectedCommits: [], source: 'rule' });
       continue;
     }
-    const ev = await collectEvidence(cluster, input.changes, CODE_REF, knownFlaky);
+    const ev = await collectEvidence(
+      cluster,
+      input.changes,
+      CODE_REF,
+      knownFlaky,
+      input.runDate,
+    );
+    const known = ev.knownIssues.length
+      ? { knownIssues: ev.knownIssues.map((i) => i.number) }
+      : {};
     const prompt = fitPrompt(rules, cluster, input.changes, ev);
     const promptBytes = Buffer.byteLength(prompt);
     const sizeChecks =
@@ -553,6 +574,7 @@ async function main() {
         evidence: [],
         suspectedCommits: [],
         source: 'none',
+        ...known,
         promptBytes,
         checks: sizeChecks,
       });
@@ -570,6 +592,7 @@ async function main() {
         ...base,
         ...answer,
         source: 'ai',
+        ...known,
         promptBytes,
         tokens: result.tokens,
         costUsd: result.costUsd,
@@ -584,6 +607,7 @@ async function main() {
         evidence: [],
         suspectedCommits: [],
         source: 'error',
+        ...known,
         promptBytes,
         tokens: result.tokens,
         checks: sizeChecks,
