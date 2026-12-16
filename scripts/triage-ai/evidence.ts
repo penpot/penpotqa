@@ -6,7 +6,8 @@
  * tools:
  *
  * - the expected and received texts and the locators of the error;
- * - the Penpot UI files behind the locator's CSS-module classes;
+ * - the Penpot UI files behind the locator's CSS-module classes, test ids and
+ *   translation keys;
  * - the en.po translation keys of those texts, at the Penpot commit tested;
  * - the commits of the range (clusters.json `changes`) that touched those
  *   files or en.po, with the diff lines that mention the keys, texts or classes;
@@ -278,6 +279,17 @@ export function locatorTexts(error: string): string[] {
       for (const match of line.matchAll(pattern))
         if (match[2].trim().length >= 3) out.add(match[2].trim());
   return [...out].slice(0, 6);
+}
+
+/** The data-testid values a locator looks for: getByTestId and [data-testid="…"]. */
+function testIds(error: string): string[] {
+  const out = new Set<string>();
+  for (const line of locators(error))
+    for (const match of line.matchAll(
+      /getByTestId\(\s*(['"`])(.+?)\1|\[data-testid[\^*$]?=\s*(["'])(.+?)\3\]/g,
+    ))
+      out.add((match[2] ?? match[4]).trim());
+  return [...out].slice(0, 4);
 }
 
 /** CSS-module classes (main_ui_dashboard_import__import-error-disclaimer). */
@@ -687,14 +699,14 @@ async function openIssues(
   }));
 }
 
-// ---------- Files that use a translation key ----------
+// ---------- Files that use a translation key or test id ----------
 
 /**
- * Penpot source files that use a translation key, from GitHub code search
- * (default branch: a key rarely moves between files).
+ * Penpot source files that use a translation key or a test id, from GitHub
+ * code search (default branch: they rarely move between files).
  */
-async function filesUsingKey(key: string): Promise<string[]> {
-  const q = encodeURIComponent(`"${key}" repo:${PENPOT_REPO} path:frontend/src`);
+async function filesUsing(term: string): Promise<string[]> {
+  const q = encodeURIComponent(`"${term}" repo:${PENPOT_REPO} path:frontend/src`);
   const res = await gh<{ items?: Array<{ path: string }> }>(
     `search/code?q=${q}&per_page=5`,
   );
@@ -979,13 +991,23 @@ export async function collectEvidence(
       )
     : [];
   const telling = translations.filter((t) => t.side !== 'both');
+  const ids = testIds(error);
+  // Locator texts with no en.po key are written in the Penpot code as they are.
+  const literalTexts = named.filter(
+    (n) =>
+      n.length >= 4 &&
+      !translations.some(
+        (t) => t.text.toLowerCase() === normalizeText(n).toLowerCase(),
+      ),
+  );
 
-  // Without CSS-module classes (getByRole, getByTitle…), the files that use the
-  // keys of the locator's texts are the UI files to look at.
+  // Without CSS-module classes (getByRole, getByTestId…), the files that use the
+  // locator's test ids and the keys of its texts are the UI files to look at.
+  // At most 3 searches: GitHub code search allows about 10 a minute.
   const keyFiles: string[] = [];
   if (!files.length)
-    for (const t of telling.slice(0, 2))
-      for (const path of await filesUsingKey(t.key))
+    for (const term of [...ids, ...telling.map((t) => t.key)].slice(0, 3))
+      for (const path of await filesUsing(term))
         if (!keyFiles.includes(path)) keyFiles.push(path);
 
   const classNames = [...new Set(cssModuleClasses(error).map((c) => c.name))].filter(
@@ -1002,6 +1024,9 @@ export async function collectEvidence(
     if (!termKinds.has(tail)) termKinds.set(tail, 'translation key');
   for (const name of classNames)
     if (!termKinds.has(name)) termKinds.set(name, 'CSS class');
+  for (const id of ids) if (!termKinds.has(id)) termKinds.set(id, 'test id');
+  for (const text of literalTexts.map(normalizeText))
+    if (!termKinds.has(text)) termKinds.set(text, 'locator text');
   for (const text of [expectedDiff, receivedDiff])
     if (text && text.length >= 12) termKinds.set(normalizeText(text), 'text');
   const terms = [...termKinds.keys()];

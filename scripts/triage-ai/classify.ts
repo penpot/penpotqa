@@ -186,7 +186,7 @@ function buildPrompt(
       );
     if (ev.keyFiles.length)
       out.push(
-        `Penpot files that use the translation keys of the locator's texts: ${ev.keyFiles.map((f) => `\`${f}\``).join(', ')}.`,
+        `Penpot files that use the locator's test ids or the translation keys of its texts: ${ev.keyFiles.map((f) => `\`${f}\``).join(', ')}.`,
       );
     if (ev.translations.length) {
       out.push('', '### Translation texts in the error and the locator (en.po)', '');
@@ -415,7 +415,10 @@ function validate(value: unknown): Answer {
     problems.push('suspectedCommits');
   if (
     a.bugReport !== undefined &&
-    (typeof a.bugReport?.title !== 'string' || !Array.isArray(a.bugReport?.steps))
+    (typeof a.bugReport?.title !== 'string' ||
+      !Array.isArray(a.bugReport?.steps) ||
+      typeof a.bugReport?.expected !== 'string' ||
+      typeof a.bugReport?.actual !== 'string')
   )
     problems.push('bugReport');
   if (problems.length) throw new Error(`invalid answer: ${problems.join(', ')}`);
