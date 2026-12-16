@@ -1,5 +1,8 @@
+import { DesignPanelPage } from '@pages/workspace/design-panel-page';
+import type { MainPage } from '@pages/workspace/main-page';
 import { PathEditorPage } from '@pages/workspace/toolbar/path-editor/path-editor-page';
 import type { Point } from '@pages/workspace/toolbar/path-editor/path-geometry';
+import { expect } from '@playwright/test';
 import { demoAccountFileTest } from 'fixtures';
 
 // No Qase cases yet for this feature: wrap the titles in qase([<id>], …) once QA
@@ -8,10 +11,25 @@ import { demoAccountFileTest } from 'fixtures';
 const TEXT = 'Hello world!';
 
 const textOnPathTest = demoAccountFileTest.extend<{
+  designPanelPage: DesignPanelPage;
   pathEditorPage: PathEditorPage;
 }>({
+  designPanelPage: async ({ page }, use) => use(new DesignPanelPage(page)),
   pathEditorPage: async ({ page }, use) => use(new PathEditorPage(page)),
 });
+
+/**
+ * Zooms to the selected text and deselects it, so the snapshot shows the letters
+ * large: at 100% a misplaced letter would be under the snapshot tolerance.
+ */
+async function frameSelectedText(
+  mainPage: MainPage,
+  designPanelPage: DesignPanelPage,
+) {
+  await mainPage.zoomToFitSelected();
+  await designPanelPage.deselectAndWaitForMeasuresHidden();
+  await mainPage.movePointerToViewportBottomRight();
+}
 
 textOnPathTest.beforeEach(async ({ mainPage, layersTab }) => {
   await mainPage.createDefaultTextLayerByCoordinates(400, 300);
@@ -20,7 +38,7 @@ textOnPathTest.beforeEach(async ({ mainPage, layersTab }) => {
 
 textOnPathTest(
   'Put a text on a path, edit the path and keep it after a reload',
-  async ({ mainPage, pathEditorPage, layersTab, designTab }) => {
+  async ({ mainPage, pathEditorPage, layersTab, designTab, designPanelPage }) => {
     const overlay = pathEditorPage.overlayComp;
     let nodes: Point[];
 
@@ -54,13 +72,24 @@ textOnPathTest(
       await designTab.textPath.editPath();
       await overlay.isVisible();
       await overlay.checkNodes(nodes);
+      await pathEditorPage.exitPathEditing();
     });
+
+    await textOnPathTest.step(
+      'Verify the text is drawn along the edited path',
+      async () => {
+        await frameSelectedText(mainPage, designPanelPage);
+        await expect(mainPage.viewport).toHaveScreenshot('text-on-edited-path.png', {
+          mask: mainPage.maskViewport({ useRulers: true }),
+        });
+      },
+    );
   },
 );
 
 textOnPathTest(
   'Attach a text to a shape, undo it and detach it',
-  async ({ mainPage, workspacePage, layersTab, designTab }) => {
+  async ({ mainPage, workspacePage, layersTab, designTab, designPanelPage }) => {
     await textOnPathTest.step('Setup: draw an ellipse', async () => {
       await mainPage.createDefaultEllipseByCoordinates(700, 500);
       await layersTab.checkLayerRowIsVisible('Ellipse');
@@ -78,6 +107,16 @@ textOnPathTest(
       await layersTab.checkLayerWithNameIsSelected(TEXT);
       await designTab.textPath.checkTextIsOnPath();
     });
+
+    await textOnPathTest.step(
+      'Verify the text is drawn around the ellipse',
+      async () => {
+        await frameSelectedText(mainPage, designPanelPage);
+        await expect(mainPage.viewport).toHaveScreenshot('text-on-ellipse.png', {
+          mask: mainPage.maskViewport({ useRulers: true }),
+        });
+      },
+    );
 
     await textOnPathTest.step('Undo brings the ellipse back', async () => {
       await mainPage.clickShortcutCtrlZ();
@@ -110,7 +149,7 @@ textOnPathTest(
 
 textOnPathTest(
   'Fill a shape with text',
-  async ({ mainPage, workspacePage, layersTab, designTab }) => {
+  async ({ mainPage, workspacePage, layersTab, designTab, designPanelPage }) => {
     await textOnPathTest.step('Setup: draw an ellipse', async () => {
       await mainPage.createDefaultEllipseByCoordinates(700, 500);
       await layersTab.checkLayerRowIsVisible('Ellipse');
@@ -128,12 +167,25 @@ textOnPathTest(
       await designTab.textPath.checkTextIsOnPath();
       await designTab.textPath.checkFollowOptionsAreVisible(false);
     });
+
+    await textOnPathTest.step(
+      'Verify the text is drawn inside the ellipse',
+      async () => {
+        await frameSelectedText(mainPage, designPanelPage);
+        await expect(mainPage.viewport).toHaveScreenshot(
+          'text-filling-ellipse.png',
+          {
+            mask: mainPage.maskViewport({ useRulers: true }),
+          },
+        );
+      },
+    );
   },
 );
 
 textOnPathTest(
   'Distort a text by moving a corner',
-  async ({ pathEditorPage, designTab }) => {
+  async ({ mainPage, pathEditorPage, designTab, designPanelPage }) => {
     const overlay = pathEditorPage.overlayComp;
 
     await textOnPathTest.step('Distort the text', async () => {
@@ -150,6 +202,13 @@ textOnPathTest(
     await textOnPathTest.step('Verify the text is distorted', async () => {
       await designTab.textPath.checkTextIsOnPath();
       await designTab.textPath.checkFollowOptionsAreVisible(false);
+    });
+
+    await textOnPathTest.step('Verify the text is drawn distorted', async () => {
+      await frameSelectedText(mainPage, designPanelPage);
+      await expect(mainPage.viewport).toHaveScreenshot('text-distorted.png', {
+        mask: mainPage.maskViewport({ useRulers: true }),
+      });
     });
   },
 );
