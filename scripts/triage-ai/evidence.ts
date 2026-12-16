@@ -33,7 +33,7 @@ const PO_FILE = 'frontend/translations/en.po';
 const MAX_MATCHED_COMMITS = 5;
 const MAX_OTHER_COMMITS = 10;
 const MAX_HUNK_CHARS = 2200;
-const MAX_ERROR_CHARS = 1800;
+export const MAX_ERROR_CHARS = 1800;
 
 export interface TestInput {
   testId: string;
@@ -202,7 +202,7 @@ const ERROR_HINTS: Array<[RegExp, string]> = [
 ];
 
 /** Hints for the model that don't decide anything by themselves. */
-export function signals(
+function signals(
   cluster: ClusterInput,
   changes: ChangesInput | null,
   knownFlaky?: Set<string>,
@@ -241,7 +241,7 @@ function unquote(text: string): string {
   return text.trim().replace(/^(["'`])(.*)\1$/s, '$2');
 }
 
-export function errorTexts(error: string): { expected?: string; received?: string } {
+function errorTexts(error: string): { expected?: string; received?: string } {
   const expected = error.match(
     /^Expected(?: substring| string| pattern| value)?:\s+(.+)$/m,
   )?.[1];
@@ -252,7 +252,7 @@ export function errorTexts(error: string): { expected?: string; received?: strin
   };
 }
 
-export function locators(error: string): string[] {
+function locators(error: string): string[] {
   return [
     ...new Set(
       [...error.matchAll(/(?:Locator:|waiting for)\s+(.+)/g)].map((m) =>
@@ -266,7 +266,7 @@ export function locators(error: string): string[] {
  * The names and texts a locator looks for: getByRole name, getByText,
  * getByTitle, getByLabel, getByPlaceholder, hasText and [title="…"].
  */
-export function locatorTexts(error: string): string[] {
+function locatorTexts(error: string): string[] {
   const patterns = [
     /name:\s*(['"`])(.+?)\1/g,
     /getBy(?:Text|Title|Label|Placeholder|AltText)\(\s*(['"`])(.+?)\1/g,
@@ -307,7 +307,7 @@ function cssModuleClasses(text: string): Array<{ module: string; name: string }>
  * name is the file path with / turned into _, so a file whose name has a _ is
  * found through the changed files of the range.
  */
-export function uiFiles(error: string, changedFiles: string[]): string[] {
+function uiFiles(error: string, changedFiles: string[]): string[] {
   const out = new Set<string>();
   const flat = (path: string) => path.replace(/[/-]/g, '_');
   for (const { module } of cssModuleClasses(error)) {
@@ -384,7 +384,7 @@ function rawFile(sha: string, path: string): Promise<string | undefined> {
 const shaCache = new Map<string, Promise<string | undefined>>();
 
 /** Full sha of a short sha or tag of penpot/penpot. */
-export function fullSha(ref: string): Promise<string | undefined> {
+function fullSha(ref: string): Promise<string | undefined> {
   if (!shaCache.has(ref))
     shaCache.set(
       ref,
@@ -430,9 +430,7 @@ function enPo(sha: string): Promise<PoEntry[]> {
   if (!poCache.has(sha))
     poCache.set(
       sha,
-      rawFile(sha, 'frontend/translations/en.po').then((po) =>
-        po ? parsePo(po) : [],
-      ),
+      rawFile(sha, PO_FILE).then((po) => (po ? parsePo(po) : [])),
     );
   return poCache.get(sha)!;
 }
@@ -454,7 +452,7 @@ export interface TranslationMatch {
  * for. A text that only exists at the base means the test still looks for an
  * old text.
  */
-export function translationMatches(
+function translationMatches(
   head: PoEntry[],
   base: PoEntry[] | undefined,
   texts: { expected?: string; received?: string },
@@ -643,6 +641,10 @@ async function commitsTouching(
   return touched;
 }
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 // ---------- CHANGES.md and issues ----------
 
 const STOP_WORDS = new Set(
@@ -667,15 +669,12 @@ async function changelogLines(
   const text = await rawFile(headSha, 'CHANGES.md');
   if (!text || !terms.length) return [];
   const lines = text.split('\n');
-  const escaped = base?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escaped = base && escapeRegExp(base);
   const stop = escaped
     ? lines.findIndex((l) => new RegExp(`^##\\s.*\\b${escaped}\\b`).test(l))
     : -1;
   const section = lines.slice(0, stop === -1 ? 400 : stop);
-  const pattern = new RegExp(
-    `\\b(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
-    'i',
-  );
+  const pattern = new RegExp(`\\b(${terms.map(escapeRegExp).join('|')})`, 'i');
   return section
     .filter((l) => /^\s*[-*]/.test(l) && pattern.test(l))
     .map((l) => l.trim().slice(0, 220))
@@ -861,7 +860,7 @@ function prSummary(body: string, focus: string[]): string {
     .split('\n')
     .map((l) => l.replace(/<img[^>]*>/g, '').trim())
     .filter((l) => l && !/^(_|#|\[Taiga|https?:\/\/tree\.taiga)/.test(l));
-  const escaped = focus.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const escaped = focus.map(escapeRegExp);
   const about = escaped.length
     ? new RegExp(`\\b(${escaped.join('|')})\\b`)
     : undefined;
@@ -1168,5 +1167,3 @@ function testCode(cluster: ClusterInput, codeRef: string): TestBlock[] {
   }
   return code;
 }
-
-export { MAX_ERROR_CHARS };
