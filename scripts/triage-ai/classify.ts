@@ -115,8 +115,13 @@ function fence(text: string, lang = ''): string {
   return `\`\`\`${lang}\n${text.replace(/```/g, "'''")}\n\`\`\``;
 }
 
-function commitLine(c: { sha: string; title: string; pr?: number }): string {
-  return `\`${c.sha}\` ${c.title}${c.pr && !c.title.includes(`#${c.pr}`) ? ` (PR #${c.pr})` : ''}`;
+function commitLine(c: {
+  repo?: string;
+  sha: string;
+  title: string;
+  pr?: number;
+}): string {
+  return `${c.repo ? `${c.repo} ` : ''}\`${c.sha}\` ${c.title}${c.pr && !c.title.includes(`#${c.pr}`) ? ` (PR #${c.pr})` : ''}`;
 }
 
 /**
@@ -191,6 +196,10 @@ function buildPrompt(
     out.push(
       `Range ${changes.base ?? '?'}...${changes.head ?? '?'}: ${changes.total ?? '?'} commits (${changes.reason}).`,
     );
+    if (ev.nitrate)
+      out.push(
+        `Enterprise test: penpot-nitrate (the Enterprise features, released with Penpot) range ${ev.nitrate.base}...${ev.nitrate.head}: ${ev.nitrate.total} commits. Commits marked penpot-nitrate come from it.`,
+      );
     if (ev.uiFiles.length)
       out.push(
         `Penpot UI files behind the locator's CSS classes: ${ev.uiFiles.map((f) => `\`${f}\``).join(', ')}.`,
@@ -263,10 +272,10 @@ function buildPrompt(
   if (level < 1 && ev.issues.length) {
     out.push(
       '',
-      `### Open penpot/penpot issues for "${ev.issueQuery.join(' ')}" (may be unrelated)`,
+      `### Open issues for "${ev.issueQuery.join(' ')}" (may be unrelated)`,
       '',
     );
-    for (const i of ev.issues) out.push(`- #${i.number} ${i.title}`);
+    for (const i of ev.issues) out.push(`- ${i.repo}#${i.number} ${i.title}`);
   }
   return `${out.join('\n')}\n`;
 }
@@ -541,13 +550,12 @@ async function main() {
       verdicts.push({ ...base, ...rule, suspectedCommits: [], source: 'rule' });
       continue;
     }
-    const ev = await collectEvidence(
-      cluster,
-      input.changes,
-      CODE_REF,
+    const ev = await collectEvidence(cluster, input.changes, {
+      codeRef: CODE_REF,
       knownFlaky,
-      input.runDate,
-    );
+      runDate: input.runDate,
+      appVersion: input.appVersion,
+    });
     const known = ev.knownIssues.length
       ? { knownIssues: ev.knownIssues.map((i) => i.number) }
       : {};

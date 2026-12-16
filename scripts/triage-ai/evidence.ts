@@ -27,6 +27,7 @@ import {
 
 const PENPOT_REPO = 'penpot/penpot';
 const PENPOTQA_REPO = 'penpot/penpotqa';
+const NITRATE_REPO = 'penpot/penpot-nitrate';
 const MAX_UI_COMMITS = 20;
 const MAX_PO_COMMITS = 6;
 const PO_FILE = 'frontend/translations/en.po';
@@ -556,6 +557,8 @@ function translationMatches(
 // ---------- Commits ----------
 
 export interface CommitEvidence {
+  /** Set for penpot-nitrate commits; Penpot's otherwise. */
+  repo?: string;
   sha: string;
   title: string;
   pr?: number;
@@ -714,10 +717,14 @@ async function changelogLines(
 
 async function openIssues(
   terms: string[],
-): Promise<Array<{ number: number; title: string; url: string }>> {
+  withNitrate = false,
+): Promise<Array<{ number: number; title: string; url: string; repo: string }>> {
   if (!terms.length) return [];
+  const repos = withNitrate
+    ? `repo:${PENPOT_REPO} repo:${NITRATE_REPO}`
+    : `repo:${PENPOT_REPO}`;
   const q = encodeURIComponent(
-    `repo:${PENPOT_REPO} is:issue is:open ${terms.slice(0, 3).join(' ')}`,
+    `${repos} is:issue is:open ${terms.slice(0, 3).join(' ')}`,
   );
   const res = await gh<{
     items?: Array<{ number: number; title: string; html_url: string }>;
@@ -726,7 +733,71 @@ async function openIssues(
     number: i.number,
     title: i.title,
     url: i.html_url,
+    repo: i.html_url.split('/')[4],
   }));
+}
+
+// ---------- penpot-nitrate (enterprise) ----------
+
+let nitrateCache:
+  | Promise<
+      | {
+          base: string;
+          head: string;
+          commits: Array<{ sha: string; title: string; pr?: number }>;
+        }
+      | undefined
+    >
+  | undefined;
+
+/**
+ * The penpot-nitrate commits of the version tested: nitrate is released with
+ * Penpot's version tags, so the range goes from the previous release tag to the
+ * tag of the version tested (2.20.0-RC6-12-g<sha> → 2.20.0-RC6).
+ */
+function nitrateRange(appVersion: string | undefined) {
+  nitrateCache ??= (async () => {
+    const head = appVersion?.replace(/-\d+-g[0-9a-f]+$/i, '');
+    const current = head
+      ?.match(/^(\d+)\.(\d+)\.(\d+)/)
+      ?.slice(1)
+      .map(Number);
+    if (!head || !current) return undefined;
+    const tags = await gh<Array<{ name: string }>>(
+      `repos/${NITRATE_REPO}/tags?per_page=100`,
+    );
+    const compare = (a: number[], b: number[]) =>
+      a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    // The previous release: the highest X.Y.Z tag below the version tested.
+    const base = (tags ?? [])
+      .map((t) => ({
+        name: t.name,
+        v: t.name
+          .match(/^(\d+)\.(\d+)\.(\d+)$/)
+          ?.slice(1)
+          .map(Number),
+      }))
+      .filter(
+        (t): t is { name: string; v: number[] } =>
+          !!t.v && compare(t.v, current) < 0,
+      )
+      .sort((a, b) => compare(b.v, a.v))[0]?.name;
+    if (!base) return undefined;
+    const range = await gh<{
+      commits?: Array<{ sha: string; commit: { message: string } }>;
+    }>(`repos/${NITRATE_REPO}/compare/${base}...${head}`);
+    if (!range?.commits) return undefined;
+    return {
+      base,
+      head,
+      commits: range.commits.map((c) => {
+        const title = c.commit.message.split('\n')[0];
+        const pr = title.match(/\(#(\d+)\)\s*$/)?.[1];
+        return { sha: c.sha, title, ...(pr && { pr: Number(pr) }) };
+      }),
+    };
+  })();
+  return nitrateCache;
 }
 
 // ---------- Bugs already reported by QA ----------
@@ -783,9 +854,9 @@ function qaIssues() {
 }
 
 /**
- * QA-reported issues that cite a Qase ID of the cluster's tests: open, or
- * closed in the last 60 days, and created before the run (so a later report
- * doesn't leak into an old run).
+ * QA-reported issues that cite a Qase ID of the cluster's tests and were open
+ * on the day of the run: a bug fixed before the run isn't the cause again (in
+ * the 2.18-2.20 eval, closed ones only matched changes and flaky tests).
  */
 async function knownIssues(
   cluster: ClusterInput,
@@ -796,14 +867,11 @@ async function knownIssues(
     .filter(Boolean);
   if (!ids.length) return [];
   const day = (runDate || new Date().toISOString()).slice(0, 10);
-  const recent = new Date(Date.parse(day) - 60 * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
   return (await qaIssues())
     .filter(
       (i) =>
         i.createdAt.slice(0, 10) <= day &&
-        (!i.closedAt || i.closedAt >= recent) &&
+        (!i.closedAt || i.closedAt >= day) &&
         ids.some((id) => i.qaseIds.has(id)),
     )
     .map(({ number, title, state, closedAt }) => ({
@@ -897,6 +965,7 @@ function areaWords(
 }
 
 interface TitleMatch {
+  repo?: string;
   sha: string;
   title: string;
   pr?: number;
@@ -1063,8 +1132,10 @@ export interface Evidence {
   titleCommits: TitleMatch[];
   commitsChecked: number;
   changelog: string[];
-  issues: Array<{ number: number; title: string; url: string }>;
+  issues: Array<{ number: number; title: string; url: string; repo: string }>;
   knownIssues: KnownIssue[];
+  /** The penpot-nitrate range, for the tests/enterprise clusters. */
+  nitrate?: { base: string; head: string; total: number };
   issueQuery: string[];
   code: TestBlock[];
   history: HistoryEntry[];
@@ -1073,17 +1144,26 @@ export interface Evidence {
 
 /**
  * Collects the evidence of a cluster.
- * @param codeRef - penpotqa commit to read the test code and its history from
- *   (empty: the working tree and HEAD).
- * @param knownFlaky - Qase IDs of the known flaky tests, for a hint.
- * @param runDate - Date of the run: QA issues created later are left out.
+ * @param options.codeRef - penpotqa commit to read the test code and its
+ *   history from (empty: the working tree and HEAD).
+ * @param options.knownFlaky - Qase IDs of the known flaky tests, for a hint.
+ * @param options.runDate - Date of the run: QA issues created later are left out.
+ * @param options.appVersion - Penpot version tested, for the penpot-nitrate range.
  */
 export async function collectEvidence(
   cluster: ClusterInput,
   changes: ChangesInput | null,
-  codeRef = '',
-  knownFlaky?: Set<string>,
-  runDate?: string,
+  {
+    codeRef = '',
+    knownFlaky,
+    runDate,
+    appVersion,
+  }: {
+    codeRef?: string;
+    knownFlaky?: Set<string>;
+    runDate?: string;
+    appVersion?: string;
+  } = {},
 ): Promise<Evidence> {
   const error = cluster.errorSample;
   const texts = errorTexts(error);
@@ -1207,6 +1287,41 @@ export async function collectEvidence(
       score,
     });
   }
+  // Enterprise features live in penpot-nitrate, released with Penpot: its
+  // commits whose title names the area, with their diff checked as above.
+  const enterprise = cluster.files.some((f) => f.startsWith('enterprise/'));
+  const nitrate = enterprise ? await nitrateRange(appVersion) : undefined;
+  if (enterprise && !nitrate)
+    notes.push(
+      'penpot-nitrate range not available: enterprise clusters only see Penpot commits.',
+    );
+  const nitrateByTitle = commitsByTitle(nitrate?.commits ?? [], area).map((m) => ({
+    ...m,
+    repo: 'penpot-nitrate',
+  }));
+  for (const m of nitrateByTitle.slice(0, 4)) {
+    const detail = terms.length
+      ? await gh<{ files?: Array<{ filename: string; patch?: string }> }>(
+          `repos/${NITRATE_REPO}/commits/${m.sha}`,
+        )
+      : undefined;
+    const { matches, hunks, score } = matchingHunks(
+      detail?.files ?? [],
+      terms,
+      onlyIn,
+    );
+    checked.push({
+      repo: 'penpot-nitrate',
+      sha: m.sha.slice(0, 10),
+      title: m.title,
+      pr: m.pr,
+      files: [],
+      matches: matches.map((term) => `${term} (${termKinds.get(term)})`),
+      hunks,
+      score,
+    });
+  }
+
   // Title commits whose diff matched are listed with the matched ones.
   const shown = new Set(checked.filter((c) => c.matches.length).map((c) => c.sha));
 
@@ -1228,13 +1343,22 @@ export async function collectEvidence(
         (c) => !c.matches.length && c.files.length && !poOnly(new Set(c.files)),
       )
       .slice(0, MAX_OTHER_COMMITS),
-    titleCommits: byTitle.filter((m) => !shown.has(m.sha.slice(0, 10))).slice(0, 6),
+    titleCommits: [...nitrateByTitle.slice(0, 4), ...byTitle]
+      .filter((m) => !shown.has(m.sha.slice(0, 10)))
+      .slice(0, 6),
     commitsChecked: checked.length,
     changelog: headSha
       ? await changelogLines(headSha, changes?.base, [...area.keys()])
       : [],
-    issues: await openIssues(issueQuery),
+    issues: await openIssues(issueQuery, enterprise),
     knownIssues: await knownIssues(cluster, runDate),
+    ...(nitrate && {
+      nitrate: {
+        base: nitrate.base,
+        head: nitrate.head,
+        total: nitrate.commits.length,
+      },
+    }),
     issueQuery,
     code,
     history: await penpotqaHistory(code, codeRef, [
