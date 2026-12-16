@@ -56,11 +56,22 @@ function arg(name: string, fallback: string): string {
 const HERE = __dirname;
 const CLUSTERS_PATH = arg('clusters', '.triage/clusters.json');
 const OUT_PATH = arg('out', '.triage/verdicts.json');
-const RUNNER = arg('runner', 'none') as 'claude' | 'opencode' | 'none';
+const RUNNERS = ['claude', 'opencode', 'none'] as const;
+const RUNNER = arg('runner', 'none') as (typeof RUNNERS)[number];
 const MODEL = arg(
   'model',
   RUNNER === 'claude' ? 'sonnet' : (process.env.MODEL ?? ''),
 );
+if (!RUNNERS.includes(RUNNER)) {
+  console.error(`Unknown --runner "${RUNNER}": use claude, opencode or none.`);
+  process.exit(1);
+}
+if (RUNNER === 'opencode' && !MODEL) {
+  console.error(
+    '--runner opencode needs a model: pass --model or set MODEL (CI uses vars.OPENCODE_MODEL).',
+  );
+  process.exit(1);
+}
 const EFFORT = arg('effort', process.env.EFFORT ?? 'high');
 const MAX_CLUSTERS = Number(arg('max-clusters', '10'));
 const CODE_REF = arg('code-ref', '');
@@ -321,6 +332,8 @@ function runClaude(prompt: string, schema: string): RunResult {
 function runOpencode(prompt: string): RunResult {
   const env = {
     ...process.env,
+    // opencode.json reads the model from MODEL: same one as --model.
+    MODEL,
     OPENCODE_CONFIG:
       process.env.OPENCODE_CONFIG ?? nodePath.join(HERE, 'opencode.json'),
     OPENCODE_DISABLE_AUTOUPDATE: 'true',
