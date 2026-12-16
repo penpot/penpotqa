@@ -1,4 +1,4 @@
-const MAX_ATTEMPTS = 3;
+const MAX_ATTEMPTS = 4;
 const DEFAULT_PUBLIC_URL = 'https://tree.taiga.io';
 
 export interface TaigaItem {
@@ -82,6 +82,21 @@ export class Taiga {
   }
 
   /**
+   * Creates a story.
+   * @param subject - Story subject.
+   * @param item - Optional description and tags.
+   * @returns The new story.
+   */
+  async createStory(subject: string, item: NewItem = {}): Promise<TaigaItem> {
+    return this.request('POST', '/api/v1/userstories', {
+      project: this.projectId,
+      subject,
+      description: item.description ?? '',
+      tags: item.tags ?? [],
+    });
+  }
+
+  /**
    * Creates a story and adds it to an epic.
    * @param epicId - Internal epic id.
    * @param subject - Story subject.
@@ -93,17 +108,53 @@ export class Taiga {
     subject: string,
     item: NewItem = {},
   ): Promise<TaigaItem> {
-    const story = await this.request('POST', '/api/v1/userstories', {
-      project: this.projectId,
-      subject,
-      description: item.description ?? '',
-      tags: item.tags ?? [],
-    });
-    await this.request('POST', `/api/v1/epics/${epicId}/related_userstories`, {
-      epic: epicId,
-      user_story: story.id,
-    });
+    const story = await this.createStory(subject, item);
+    await this.linkStoryToEpic(epicId, story.id);
     return story;
+  }
+
+  /**
+   * Adds a story to an epic. Taiga answers 400 when it is already there (a
+   * re-run), which is fine.
+   * @param epicId - Internal epic id.
+   * @param storyId - Internal story id.
+   */
+  async linkStoryToEpic(epicId: number, storyId: number) {
+    const res = await this.send(
+      'POST',
+      `/api/v1/epics/${epicId}/related_userstories`,
+      { epic: epicId, user_story: storyId },
+    );
+    if (!res.ok && res.status !== 400)
+      throw new Error(
+        `Taiga: linking story ${storyId} to epic ${epicId} -> HTTP ${res.status} ${(await res.text()).slice(0, 300)}`,
+      );
+  }
+
+  /**
+   * Finds an epic by its ref.
+   * @param ref - Epic ref, as in its URL.
+   * @returns The internal epic id.
+   */
+  async epicIdByRef(ref: string | number): Promise<number> {
+    const epic = await this.request(
+      'GET',
+      `/api/v1/epics/by_ref?ref=${encodeURIComponent(ref)}&project=${this.projectId}`,
+    );
+    return epic.id;
+  }
+
+  /**
+   * Finds a task by its ref.
+   * @param ref - Task ref, the number people see (#1234).
+   * @returns The internal task id.
+   */
+  async taskIdByRef(ref: number): Promise<number> {
+    const task = await this.request(
+      'GET',
+      `/api/v1/tasks/by_ref?ref=${ref}&project=${this.projectId}`,
+    );
+    return task.id;
   }
 
   /**
@@ -140,43 +191,184 @@ export class Taiga {
   }
 
   /**
-   * Sends a request, retrying when Taiga throttles (429) or Cloudflare answers
-   * with an HTML 403 page.
+   * Finds a project member by username.
+   * @param username - Taiga username.
+   * @returns The user id, or null if not in the project.
+   */
+  async userIdByUsername(username: string): Promise<number | null> {
+    const users: { id: number; username: string }[] = await this.request(
+      'GET',
+      `/api/v1/users?project=${this.projectId}`,
+    );
+    return users.find((u) => u.username === username)?.id ?? null;
+  }
+
+  /**
+   * Finds a task status by name, case ignored.
+   * @param name - Status name, e.g. "Closed".
+   * @returns The status id, or null if the project has none with that name.
+   */
+  async taskStatusIdByName(name: string): Promise<number | null> {
+    const statuses: { id: number; name: string }[] = await this.request(
+      'GET',
+      `/api/v1/task-statuses?project=${this.projectId}`,
+    );
+    return (
+      statuses.find((s) => (s.name ?? '').toLowerCase() === name.toLowerCase())
+        ?.id ?? null
+    );
+  }
+
+  /**
+   * Reads the status of a task.
+   * @param taskId - Internal task id.
+   * @returns Whether it is closed and the status name, or null if it can't be
+   * read (deleted task, API hiccup).
+   */
+  async taskStatus(
+    taskId: number,
+  ): Promise<{ isClosed: boolean; name: string } | null> {
+    const res = await this.send('GET', `/api/v1/tasks/${taskId}`);
+    if (!res.ok) return null;
+    const info = (await res.json())?.status_extra_info;
+    if (!info) return null;
+    return { isClosed: !!info.is_closed, name: info.name ?? '' };
+  }
+
+  /**
+   * Moves a task to a status with a comment, and assigns it if given.
+   * @param taskId - Internal task id.
+   * @param statusId - Status id, from taskStatusIdByName.
+   * @param assigneeId - User id, or null to keep the assignee.
+   * @param comment - Comment added with the change.
+   */
+  async closeTask(
+    taskId: number,
+    statusId: number,
+    assigneeId: number | null,
+    comment: string,
+  ) {
+    await this.updateItem('tasks', taskId, {
+      status: statusId,
+      comment,
+      ...(assigneeId && { assigned_to: assigneeId }),
+    });
+  }
+
+  /**
+   * Adds a comment to a task.
+   * @param taskId - Internal task id.
+   * @param comment - Comment, in markdown.
+   */
+  async commentTask(taskId: number, comment: string) {
+    await this.updateItem('tasks', taskId, { comment });
+  }
+
+  /**
+   * Adds a comment to a story.
+   * @param storyId - Internal story id.
+   * @param comment - Comment, in markdown.
+   */
+  async commentStory(storyId: number, comment: string) {
+    await this.updateItem('userstories', storyId, { comment });
+  }
+
+  /**
+   * Checks that a story still exists (someone may have deleted it in Taiga).
+   * @param storyId - Internal story id.
+   * @returns Whether Taiga still has it.
+   */
+  async storyExists(storyId: number): Promise<boolean> {
+    return (await this.send('GET', `/api/v1/userstories/${storyId}`)).ok;
+  }
+
+  /**
+   * Deletes a story.
+   * @param storyId - Internal story id.
+   * @returns False if it was already gone or Taiga refused.
+   */
+  async deleteUserStory(storyId: number): Promise<boolean> {
+    return (await this.send('DELETE', `/api/v1/userstories/${storyId}`)).ok;
+  }
+
+  /**
+   * Patches a story or task. Taiga needs the current version, so it reads it
+   * first.
+   * @param kind - API collection: tasks or userstories.
+   * @param id - Internal id.
+   * @param changes - Fields to change; a comment goes in `comment`.
+   */
+  private async updateItem(
+    kind: 'tasks' | 'userstories',
+    id: number,
+    changes: Record<string, unknown>,
+  ) {
+    const item = await this.request('GET', `/api/v1/${kind}/${id}`);
+    await this.request('PATCH', `/api/v1/${kind}/${id}`, {
+      version: item.version,
+      ...changes,
+    });
+  }
+
+  /**
+   * Sends a request and parses the JSON answer; throws on an error status.
    * @param method - HTTP method.
    * @param apiPath - Path under the API host.
    * @param body - JSON body, if any.
    * @returns The parsed JSON body.
    */
   private async request(method: string, apiPath: string, body?: unknown) {
+    const res = await this.send(method, apiPath, body);
+    if (res.ok) return res.json();
+    const text = await res.text();
+    const detail = isHtml(text)
+      ? 'HTML page instead of JSON: blocked before reaching Taiga, or TAIGA_URL is not the API host (https://api.taiga.io)'
+      : text;
+    throw new Error(
+      `Taiga ${method} ${apiPath}: HTTP ${res.status} ${detail.slice(0, 300)}`,
+    );
+  }
+
+  /**
+   * Sends a request, retrying when Taiga throttles (429) or Cloudflare answers
+   * with an HTML 403 page. Other errors come back as the response.
+   * @param method - HTTP method.
+   * @param apiPath - Path under the API host.
+   * @param body - JSON body, if any.
+   * @returns The response.
+   */
+  private async send(method: string, apiPath: string, body?: unknown) {
     for (let attempt = 1; ; attempt++) {
       const res = await fetch(this.base + apiPath, {
         method,
         headers: {
           'Content-Type': 'application/json',
+          // api.taiga.io sits behind Cloudflare, which can block requests
+          // without a User-Agent.
           'User-Agent': 'penpotqa-scripts/1.0 (+github-actions)',
           'x-disable-pagination': 'True',
           ...(this.token && { Authorization: `Bearer ${this.token}` }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      if (res.ok) return res.json();
-      const text = await res.text();
-      const isHtml = /^\s*(<!doctype|<html)/i.test(text);
-      if (
-        (res.status === 429 || (res.status === 403 && isHtml)) &&
-        attempt < MAX_ATTEMPTS
-      ) {
-        await new Promise((r) => setTimeout(r, attempt * 5000));
-        continue;
-      }
-      const detail = isHtml
-        ? 'HTML page instead of JSON (blocked or wrong host)'
-        : text;
-      throw new Error(
-        `Taiga ${method} ${apiPath}: HTTP ${res.status} ${detail.slice(0, 300)}`,
-      );
+      const retry =
+        res.status === 429 ||
+        (res.status === 403 && isHtml(await res.clone().text()));
+      if (!retry || attempt >= MAX_ATTEMPTS) return res;
+      const wait = Number(res.headers.get('Retry-After')) * 1000 || attempt * 5000;
+      console.log(`Taiga answered ${res.status}, retrying in ${wait} ms...`);
+      await new Promise((r) => setTimeout(r, wait));
     }
   }
+}
+
+/**
+ * Tells an HTML page (a Cloudflare block) from an API answer.
+ * @param text - Response body.
+ * @returns Whether it is an HTML page.
+ */
+function isHtml(text: string): boolean {
+  return /^\s*(<!doctype|<html)/i.test(text);
 }
 
 /**
