@@ -306,7 +306,7 @@ demoAccountFileTest(
       'Open board dropdown and verify its options',
       async () => {
         await viewModePage.viewerHeader.openBoardDropdown();
-        await viewModePage.thumbnails.checkIsOpen();
+        await viewModePage.thumbnails.checkThumbnailsAreOpen();
         await viewModePage.thumbnails.checkBoardNamesAre([
           defaultNameBoard,
           defaultNameBoard,

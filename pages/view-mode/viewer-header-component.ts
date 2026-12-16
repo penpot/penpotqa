@@ -11,20 +11,35 @@ export const ViewerSection = {
 export type ViewerSectionName = keyof typeof ViewerSection;
 
 /** Options of the Interactions dropdown. */
-export type InteractionsMode =
-  "Don't show interactions" | 'Show interactions' | 'Show interactions on click';
+export const InteractionsMode = {
+  Hide: "Don't show interactions",
+  Show: 'Show interactions',
+  ShowOnClick: 'Show interactions on click',
+} as const;
+
+export type InteractionsModeName =
+  (typeof InteractionsMode)[keyof typeof InteractionsMode];
 
 /** Options of the Comments dropdown (Comments section only). */
-export type CommentsOption =
-  | 'Show all comments'
-  | 'Show only your comments'
-  | 'Show only your mentions'
-  | 'Hide resolved comments'
-  | 'Show comments list';
+export const CommentsOption = {
+  ShowAll: 'Show all comments',
+  ShowYours: 'Show only your comments',
+  ShowMentions: 'Show only your mentions',
+  HideResolved: 'Hide resolved comments',
+  ShowList: 'Show comments list',
+} as const;
+
+export type CommentsOptionName =
+  (typeof CommentsOption)[keyof typeof CommentsOption];
 
 /** Scale options of the zoom dropdown, below the zoom buttons. */
-export type ScaleOption =
-  'Fit - Scale down to fit' | 'Fill - Scale to fill' | 'Full screen';
+export const ScaleOption = {
+  Fit: 'Fit - Scale down to fit',
+  Fill: 'Fill - Scale to fill',
+  FullScreen: 'Full screen',
+} as const;
+
+export type ScaleOptionName = (typeof ScaleOption)[keyof typeof ScaleOption];
 
 /**
  * Header of the viewer: the page and board breadcrumbs, the section buttons, the
@@ -171,7 +186,7 @@ export class ViewerHeaderComponent extends BaseComponent {
    * Opens the Interactions dropdown and picks how interactions are shown.
    * @param mode Option label, e.g. 'Show interactions'.
    */
-  async selectInteractionsMode(mode: InteractionsMode) {
+  async selectInteractionsMode(mode: InteractionsModeName) {
     await this.openInteractionsDropdown();
     await this.option(this.interactionsDropdown, mode).click();
   }
@@ -190,7 +205,7 @@ export class ViewerHeaderComponent extends BaseComponent {
    * "Show comments list" toggle each time they're clicked.
    * @param option Option label, e.g. 'Show comments list'.
    */
-  async selectCommentsOption(option: CommentsOption) {
+  async selectCommentsOption(option: CommentsOptionName) {
     await this.openCommentsDropdown();
     await this.option(this.commentsDropdown, option).click();
   }
@@ -204,7 +219,7 @@ export class ViewerHeaderComponent extends BaseComponent {
    * Opens the zoom dropdown and picks a scale option.
    * @param option Option label, e.g. 'Fit - Scale down to fit'.
    */
-  async selectScaleOption(option: ScaleOption) {
+  async selectScaleOption(option: ScaleOptionName) {
     await this.openScaleDropdown();
     await this.scaleDropdown
       .locator('li[class*="zoom-option"]')
@@ -241,6 +256,17 @@ export class ViewerHeaderComponent extends BaseComponent {
    */
   async clickEdit() {
     await this.editButton.click();
+  }
+
+  /**
+   * Checks that the header is on screen, as in full screen mode once the pointer
+   * hovers the top edge.
+   */
+  async checkHeaderIsInViewport() {
+    await expect(
+      this.scaleDropdownButton,
+      'Viewer header is shown',
+    ).toBeInViewport();
   }
 
   /**
@@ -380,11 +406,11 @@ export class ViewerHeaderComponent extends BaseComponent {
    * Checks the options of the open Interactions dropdown and the selected one.
    * @param selected Label of the selected option.
    */
-  async checkInteractionsDropdownOptionsAre(selected: InteractionsMode) {
+  async checkInteractionsDropdownOptionsAre(selected: InteractionsModeName) {
     await this.checkDropdown(
       this.interactionsDropdown,
       'Interactions',
-      ["Don't show interactions", 'Show interactions', 'Show interactions on click'],
+      Object.values(InteractionsMode),
       selected,
     );
   }
@@ -409,11 +435,9 @@ export class ViewerHeaderComponent extends BaseComponent {
     await expect(
       this.scaleDropdown.locator('li[class*="zoom-option"]'),
       'Zoom dropdown lists Fit, Fill and Full screen',
-    ).toHaveText([
-      /^Fit - Scale down to fit/,
-      /^Fill - Scale to fill/,
-      /^Full screen/,
-    ]);
+    ).toHaveText(
+      Object.values(ScaleOption).map((option) => new RegExp(`^${option}`)),
+    );
   }
 
   /**

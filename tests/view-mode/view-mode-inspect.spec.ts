@@ -8,6 +8,7 @@ import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 let viewModePage: LegacyViewModePage;
+let viewer: ViewModePage;
 let designPanelPage: DesignPanelPage;
 let layersPanelPage: LayersPanelPage;
 
@@ -21,8 +22,6 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
 demoAccountFileTest(
   qase([706], 'Switch to Inspect view'),
   async ({ mainPage, workspacePage }) => {
-    let viewer: ViewModePage;
-
     await demoAccountFileTest.step('Create board and open view mode', async () => {
       await mainPage.createDefaultBoardByCoordinates(300, 300);
       await layersPanelPage.isNumLayerNameVisible('Board', 1);
@@ -32,7 +31,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step('Open Inspect tab and verify', async () => {
       await viewer.viewerHeader.openSection('Inspect');
       await viewer.viewerHeader.checkSectionIsSelected('Inspect');
-      await viewer.checkInspectSidebarIsVisible();
+      await viewer.inspectTab.checkInspectSidebarIsVisible();
       await viewer.inspectTab.checkLayerInfo('Board', 'Board');
       await viewer.inspectTab.checkSelectedViews('HEX', 'Styles');
       await expect(viewer.layout).toHaveScreenshot(
@@ -43,7 +42,7 @@ demoAccountFileTest(
     await demoAccountFileTest.step('Open Interactions tab and verify', async () => {
       await viewer.viewerHeader.openSection('Interactions');
       await viewer.viewerHeader.checkSectionIsSelected('Interactions');
-      await viewer.checkInspectSidebarIsVisible(false);
+      await viewer.inspectTab.checkInspectSidebarIsVisible(false);
       await viewer.checkCurrentBoardIs({ name: 'Board', index: 1, total: 1 });
       await expect(viewer.layout).toHaveScreenshot(
         'view-mode-interactions-page-image.png',

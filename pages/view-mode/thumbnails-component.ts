@@ -29,7 +29,7 @@ export class ThumbnailsComponent extends BaseComponent {
    * Checks whether the strip is open.
    * @param open Whether it should be open. Defaults to true.
    */
-  async checkIsOpen(open = true) {
+  async checkThumbnailsAreOpen(open = true) {
     await expect(
       this.thumbnails.first(),
       `Board thumbnails are ${open ? 'shown' : 'hidden'}`,

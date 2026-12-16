@@ -9,6 +9,7 @@ import { qase } from 'playwright-qase-reporter/playwright';
 
 const defaultNameBoard = 'Board';
 let viewModePage: LegacyViewModePage;
+let viewer: ViewModePage;
 let layersPanelPage: LayersPanelPage;
 
 demoAccountFileTest.beforeEach(async ({ page }) => {
@@ -256,7 +257,6 @@ demoAccountFileTest(
 demoAccountFileTest(
   qase([704], 'Comments dropdown (Show comments list)'),
   async ({ mainPage, workspacePage }) => {
-    let viewer: ViewModePage;
     let commentsPanelPage: CommentsPanelPage;
 
     await demoAccountFileTest.step(
@@ -276,7 +276,7 @@ demoAccountFileTest(
 
     await demoAccountFileTest.step('Show comments list and verify', async () => {
       await viewer.viewerHeader.selectCommentsOption('Show comments list');
-      await viewer.commentsSidebar.checkIsVisible();
+      await viewer.commentsSidebar.checkCommentsListIsVisible();
       await viewer.commentsSidebar.checkThreadTexts(['Test Comment']);
       await viewer.commentsSidebar.checkFilterIs('Show all comments');
       await expect(viewer.commentsSidebar.root).toHaveScreenshot(
@@ -292,7 +292,7 @@ demoAccountFileTest(
 
     await demoAccountFileTest.step('Hide comments list and verify', async () => {
       await viewer.viewerHeader.selectCommentsOption('Show comments list');
-      await viewer.commentsSidebar.checkIsVisible(false);
+      await viewer.commentsSidebar.checkCommentsListIsVisible(false);
       await commentsPanelPage.checkCommentCount(1);
       await expect(viewer.page).toHaveScreenshot('comments-list-hidden.png', {
         mask: [

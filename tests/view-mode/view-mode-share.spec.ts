@@ -190,7 +190,7 @@ demoAccountFileTest.describe(() => {
             'Inspect',
           ]);
           await viewModePage.viewerHeader.checkEditAndShareAreVisible(false);
-          await viewModePage.checkInspectSidebarIsVisible();
+          await viewModePage.inspectTab.checkInspectSidebarIsVisible();
           await viewModePage.inspectTab.checkLayerInfo(defaultNameBoard, 'Board');
           await viewModePage.inspectTab.checkSelectedViews('HEX', 'Code');
           await expect(viewModePage.layout).toHaveScreenshot(

@@ -120,8 +120,8 @@ export class WorkspacePage extends BasePage {
   }
 
   /**
-   * Opens the file in view mode, which the workspace opens in a new tab, and waits
-   * until the viewer has loaded.
+   * Waits for the pending changes to be saved, then opens the file in view mode,
+   * which the workspace opens in a new tab, and waits until the viewer has loaded.
    * @param via 'button' for the header's View mode button, 'shortcut' for G V.
    *   Defaults to 'shortcut'.
    * @returns The viewer, in its new tab.
@@ -129,6 +129,7 @@ export class WorkspacePage extends BasePage {
   async openViewMode(
     via: 'button' | 'shortcut' = 'shortcut',
   ): Promise<ViewModePage> {
+    await this.waitForChangeIsSaved();
     const popup = this.page.waitForEvent('popup');
     if (via === 'button') {
       await this.page.getByRole('button', { name: 'View mode (G V)' }).click();

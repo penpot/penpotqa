@@ -2,7 +2,13 @@ import { BaseComponent } from '@pages/base-component';
 import { type Locator, type Page, expect } from '@playwright/test';
 
 /** Who can comment on, or inspect, a shared prototype. */
-export type SharePermission = 'Only team members' | 'All Penpot users';
+export const SharePermission = {
+  TeamMembers: 'Only team members',
+  AllUsers: 'All Penpot users',
+} as const;
+
+export type SharePermissionName =
+  (typeof SharePermission)[keyof typeof SharePermission];
 
 /**
  * "Share prototypes" dialog of the viewer. It renders in the modal portal, outside
@@ -82,7 +88,7 @@ export class ShareDialogComponent extends BaseComponent {
    * Sets who can comment on the shared prototype.
    * @param permission Option label, e.g. 'All Penpot users'.
    */
-  async setCommentPermission(permission: SharePermission) {
+  async setCommentPermission(permission: SharePermissionName) {
     await this.openPermissions();
     await this.commentPermission.click();
     await this.page.getByRole('option', { name: permission }).click();
@@ -92,7 +98,7 @@ export class ShareDialogComponent extends BaseComponent {
    * Sets who can inspect the code of the shared prototype.
    * @param permission Option label, e.g. 'All Penpot users'.
    */
-  async setInspectPermission(permission: SharePermission) {
+  async setInspectPermission(permission: SharePermissionName) {
     await this.openPermissions();
     await this.inspectPermission.click();
     await this.page.getByRole('option', { name: permission }).click();
@@ -108,7 +114,7 @@ export class ShareDialogComponent extends BaseComponent {
    * Checks whether the dialog is open.
    * @param open Whether it should be open. Defaults to true.
    */
-  async checkIsOpen(open = true) {
+  async checkShareDialogIsOpen(open = true) {
     await expect(
       this.heading,
       `Share dialog is ${open ? 'open' : 'closed'}`,
@@ -141,8 +147,8 @@ export class ShareDialogComponent extends BaseComponent {
    * @param permissions Who can comment and who can inspect code.
    */
   async checkPermissionsAre(permissions: {
-    comment: SharePermission;
-    inspect: SharePermission;
+    comment: SharePermissionName;
+    inspect: SharePermissionName;
   }) {
     await expect(
       this.commentPermission,

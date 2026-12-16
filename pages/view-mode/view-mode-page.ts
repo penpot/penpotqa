@@ -122,10 +122,7 @@ export class ViewModePage extends BasePage {
    */
   async showFullScreenHeader() {
     await this.page.mouse.move(100, 5);
-    await expect(
-      this.viewerHeader.scaleDropdownButton,
-      'Viewer header is shown',
-    ).toBeInViewport();
+    await this.viewerHeader.checkHeaderIsInViewport();
   }
 
   /** Leaves full screen mode with the header button. */
@@ -308,16 +305,5 @@ export class ViewModePage extends BasePage {
         message: `${count} tabs are open`,
       })
       .toBe(count);
-  }
-
-  /**
-   * Checks whether the Inspect sidebar is shown.
-   * @param visible Whether it should be shown. Defaults to true.
-   */
-  async checkInspectSidebarIsVisible(visible = true) {
-    await expect(
-      this.inspectTab.root,
-      `Inspect sidebar is ${visible ? 'shown' : 'hidden'}`,
-    ).toBeVisible({ visible });
   }
 }

@@ -2,8 +2,14 @@ import { BaseComponent } from '@pages/base-component';
 import { type Locator, type Page, expect } from '@playwright/test';
 
 /** Filters of the comments list's dropdown. */
-export type CommentsFilter =
-  'Show all comments' | 'Show only your comments' | 'Show only your mentions';
+export const CommentsFilter = {
+  All: 'Show all comments',
+  Yours: 'Show only your comments',
+  Mentions: 'Show only your mentions',
+} as const;
+
+export type CommentsFilterName =
+  (typeof CommentsFilter)[keyof typeof CommentsFilter];
 
 /**
  * Comments list of the viewer, the sidebar that "Show comments list" opens in the
@@ -34,7 +40,7 @@ export class CommentsSidebarComponent extends BaseComponent {
    * Checks whether the comments list is shown.
    * @param visible Whether it should be shown. Defaults to true.
    */
-  async checkIsVisible(visible = true) {
+  async checkCommentsListIsVisible(visible = true) {
     await expect(
       this.title,
       `Comments list is ${visible ? 'shown' : 'hidden'}`,
@@ -59,7 +65,7 @@ export class CommentsSidebarComponent extends BaseComponent {
   }
 
   /** Checks that the list shows its empty state and no thread. */
-  async checkIsEmpty() {
+  async checkCommentsListIsEmpty() {
     await expect(this.threads, 'Comments list has no threads').toHaveCount(0);
     await expect(
       this.emptyState,
@@ -71,7 +77,7 @@ export class CommentsSidebarComponent extends BaseComponent {
    * Checks the filter shown on the list's dropdown.
    * @param mode Label of the selected filter, e.g. 'Show all comments'.
    */
-  async checkFilterIs(mode: CommentsFilter) {
+  async checkFilterIs(mode: CommentsFilterName) {
     await expect(
       this.modeDropdownButton,
       `Comments list shows "${mode}"`,
