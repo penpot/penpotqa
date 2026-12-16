@@ -867,19 +867,21 @@ async function knownIssues(
     .filter(Boolean);
   if (!ids.length) return [];
   const day = (runDate || new Date().toISOString()).slice(0, 10);
-  return (await qaIssues())
-    .filter(
-      (i) =>
-        i.createdAt.slice(0, 10) <= day &&
-        (!i.closedAt || i.closedAt >= day) &&
-        ids.some((id) => i.qaseIds.has(id)),
-    )
-    .map(({ number, title, state, closedAt }) => ({
-      number,
-      title,
-      state,
-      ...(closedAt && { closedAt }),
-    }));
+  return (
+    (await qaIssues())
+      .filter(
+        (i) =>
+          i.createdAt.slice(0, 10) <= day &&
+          (!i.closedAt || i.closedAt >= day) &&
+          ids.some((id) => i.qaseIds.has(id)),
+      )
+      // As it was on the run day: a later close isn't known yet.
+      .map(({ number, title, closedAt }) =>
+        closedAt && closedAt <= day
+          ? { number, title, state: 'closed', closedAt }
+          : { number, title, state: 'open' },
+      )
+  );
 }
 
 // ---------- Files that use a translation key or test id ----------
