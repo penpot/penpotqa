@@ -7,6 +7,11 @@ export interface TaigaItem {
   subject: string;
 }
 
+export interface TaigaTask extends TaigaItem {
+  description: string;
+  tags: string[];
+}
+
 interface NewItem {
   description?: string;
   tags?: string[];
@@ -253,6 +258,37 @@ export class Taiga {
       comment,
       ...(assigneeId && { assigned_to: assigneeId }),
     });
+  }
+
+  /**
+   * Reads a task.
+   * @param taskId - Internal task id.
+   * @returns Its subject, description and tag names.
+   */
+  async task(taskId: number): Promise<TaigaTask> {
+    const t = await this.request('GET', `/api/v1/tasks/${taskId}`);
+    return {
+      id: t.id,
+      ref: t.ref,
+      subject: t.subject,
+      description: t.description ?? '',
+      // Taiga lists tags as [name, color] pairs.
+      tags: (t.tags ?? []).map((tag: string | [string, unknown]) =>
+        Array.isArray(tag) ? tag[0] : tag,
+      ),
+    };
+  }
+
+  /**
+   * Changes the description and tags of a task.
+   * @param taskId - Internal task id.
+   * @param changes - New description and tag names.
+   */
+  async updateTask(
+    taskId: number,
+    changes: { description?: string; tags?: string[] },
+  ) {
+    await this.updateItem('tasks', taskId, changes);
   }
 
   /**
