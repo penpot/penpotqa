@@ -28,13 +28,17 @@
  * With --json-out, the failed and flaky tests are also written as JSON, grouped
  * by their first error line, for the AI hints of the any-env workflow. URLs
  * in the error messages are replaced with <url>, so the environment's address
- * isn't sent to the model.
+ * isn't sent to the model. Each 🔴 group carries the code of its first test
+ * (the test block and the lines where it fails), so the model doesn't have to
+ * open files; the other groups keep only the first error line.
  *
  * Runs on the repo's Node version (.nvmrc), no dependencies.
  */
 
 import * as fs from 'node:fs';
 import * as nodePath from 'node:path';
+import { blockAt, codeAround } from '../lib/code-snippet';
+import { fetchKnownFlaky } from '../lib/flaky-history';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -52,8 +56,6 @@ const JSON_OUT_PATH = arg('json-out', '');
 
 if (!process.env.AWS_S3_BUCKET) throw new Error('AWS_S3_BUCKET is not set');
 const REPORTS_URL = `https://${process.env.AWS_S3_BUCKET}.s3.amazonaws.com`;
-const FLAKY_HISTORY_URL = `${REPORTS_URL}/flaky-history.json`;
-const KNOWN_FLAKY_MIN_OCCURRENCES = 2;
 const MAX_ROWS = 50;
 const PRE_MAX_AGE_DAYS = 2;
 const MAX_GROUPS = 30;
@@ -199,26 +201,6 @@ function readPreRun(): PreRun | undefined {
   }
 }
 
-async function fetchKnownFlaky(): Promise<Set<string> | undefined> {
-  try {
-    const res = await fetch(FLAKY_HISTORY_URL);
-    if (!res.ok) return undefined;
-    const payload = (await res.json()) as {
-      tests?: Record<string, { occurrences?: unknown[] }>;
-    };
-    return new Set(
-      Object.entries(payload.tests ?? {})
-        .filter(
-          ([, history]) =>
-            (history.occurrences?.length ?? 0) >= KNOWN_FLAKY_MIN_OCCURRENCES,
-        )
-        .map(([qaseId]) => qaseId),
-    );
-  } catch {
-    return undefined;
-  }
-}
-
 function labelFor(
   outcome: TestOutcome,
   preFailing: Set<string> | undefined,
@@ -329,6 +311,28 @@ interface FailureGroup {
   location?: string;
   count: number;
   tests: Array<{ title: string; spec: string; passedOnRetry: boolean }>;
+  code?: string;
+}
+
+/**
+ * The test block of a failing test and the lines around its error location,
+ * as one numbered snippet, so the model doesn't need to open the files.
+ */
+function codeOf(outcome: TestOutcome): string | undefined {
+  const parts: string[] = [];
+  const spec = `tests/${outcome.file}`;
+  const test = outcome.line
+    ? blockAt(spec, outcome.line, { maxLines: 25 })
+    : undefined;
+  if (test) parts.push(`${spec}:${outcome.line}\n${test}`);
+  const [path, line] = outcome.location?.split(':') ?? [];
+  const inTest = path === spec && test?.includes(` ${line} | `);
+  const around =
+    path && line && !inTest
+      ? codeAround(path, Number(line), { before: 8, after: 3 })
+      : undefined;
+  if (around) parts.push(`${outcome.location}\n${around}`);
+  return parts.length ? parts.join('\n\n') : undefined;
 }
 
 function buildGroups(
@@ -343,13 +347,15 @@ function buildGroups(
     const error = outcome.error || 'No error message';
     const firstLine = error.split('\n')[0].replace(/\d+/g, 'N');
     const id = `${label} ${firstLine}`;
+    // Only the 🔴 groups get an explanation: the others need just one line.
     const group = groups.get(id) ?? {
       label,
       labelText: LABELS[label],
-      error,
+      error: label === 'new' ? error : error.split('\n')[0],
       location: outcome.location,
       count: 0,
       tests: [],
+      ...(label === 'new' && { code: codeOf(outcome) }),
     };
     group.count += 1;
     const spec = `tests/${outcome.file}${outcome.line ? `:${outcome.line}` : ''}`;
@@ -368,7 +374,7 @@ function buildGroups(
 async function main() {
   const outcomes = readOutcomes(RESULTS_PATH);
   const pre = readPreRun();
-  const knownFlaky = await fetchKnownFlaky();
+  const knownFlaky = await fetchKnownFlaky(REPORTS_URL);
   const rows = buildRows(outcomes, pre?.failing, knownFlaky);
   const newFailures = rows.filter((row) => row.label === 'new').length;
   fs.writeFileSync(OUT_PATH, rows.length ? render(rows, pre, knownFlaky) : '');
@@ -386,8 +392,7 @@ async function main() {
           preVersion: PRE_VERSION || undefined,
           testedVersion: TESTED_VERSION || undefined,
         },
-        null,
-        2,
+        // Compact: indentation would only add tokens to the prompt.
       ),
     );
   }

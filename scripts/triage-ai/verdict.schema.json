@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AI triage verdict of one failure cluster",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "confidence", "summary", "evidence", "suspectedCommits"],
+  "properties": {
+    "verdict": {
+      "enum": ["legit-change", "bug", "flaky", "env", "unknown"]
+    },
+    "confidence": {
+      "enum": ["high", "medium", "low"]
+    },
+    "summary": {
+      "type": "string",
+      "description": "Two sentences for the QA team: what fails and why."
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 6,
+      "items": { "type": "string" },
+      "description": "Short facts from the evidence: commit shas, PRs, translation keys, files."
+    },
+    "suspectedCommits": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sha", "why"],
+        "properties": {
+          "sha": { "type": "string" },
+          "pr": { "type": "integer" },
+          "why": { "type": "string" }
+        }
+      }
+    },
+    "testFix": {
+      "type": "string",
+      "description": "Only for legit-change: what to change in the test."
+    },
+    "bugReport": {
+      "type": "object",
+      "description": "Only for bug: a draft for the Penpot issue.",
+      "additionalProperties": false,
+      "required": ["title", "steps", "expected", "actual"],
+      "properties": {
+        "title": { "type": "string" },
+        "steps": { "type": "array", "items": { "type": "string" } },
+        "expected": { "type": "string" },
+        "actual": { "type": "string" }
+      }
+    }
+  }
+}
