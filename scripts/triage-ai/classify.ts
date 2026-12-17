@@ -15,8 +15,8 @@
  * (prompt.md + the evidence, under 15 KB) goes to the model, with no tools:
  *
  * - claude: the Claude Code CLI (`claude -p`), for local runs;
- * - opencode: the OpenCode CLI, as in CI (OPENCODE_CONFIG, MODEL and the
- *   OPENCODE_GO_API_KEY are set by the workflow);
+ * - opencode: the OpenCode CLI, as CI will run it (needs MODEL and
+ *   OPENCODE_GO_API_KEY; OPENCODE_CONFIG defaults to opencode.json here);
  * - none: only writes the prompts, to review them without spending tokens.
  *
  * The answer is checked against verdict.schema.json, and the hard rule is
@@ -27,6 +27,7 @@
  * --code-ref reads the test code from a penpotqa commit (the one the run
  * used), instead of the working tree. Reads the flaky history from the
  * reports bucket (AWS_S3_BUCKET) and GitHub with GITHUB_TOKEN or GH_TOKEN.
+ * How to run it and what it writes: README.md.
  */
 
 import { spawnSync } from 'node:child_process';
