@@ -481,7 +481,10 @@ function applyHardRule(
         (c.pr !== undefined && k.pr === c.pr),
     );
   const checks: string[] = [];
-  const kept = answer.suspectedCommits.filter((c) => isIn(c, known));
+  // The PR is filled from the evidence: the model often leaves it out.
+  const kept = answer.suspectedCommits
+    .filter((c) => isIn(c, known))
+    .map((c) => ({ ...c, pr: c.pr ?? known.find((k) => isIn(c, [k]))?.pr }));
   const dropped = answer.suspectedCommits.filter((c) => !isIn(c, known));
   if (dropped.length)
     checks.push(
