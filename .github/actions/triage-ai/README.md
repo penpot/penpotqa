@@ -7,7 +7,7 @@ Classifies the new clusters of a [Report triage](../../workflows/README.md#repor
 The job sets `AWS_S3_BUCKET`, configures AWS credentials and runs `scripts/triage.ts` first, which writes `.triage/clusters.json` with the Taiga task refs.
 
 ```yaml
-- if: steps.clusters.outputs.count > 0 # skip it when there is no new cluster
+- if: ${{ !cancelled() && steps.clusters.outputs.count > 0 }} # skip it when there is no new cluster
   continue-on-error: true # the tasks are already in Taiga
   uses: ./.github/actions/triage-ai
   with:

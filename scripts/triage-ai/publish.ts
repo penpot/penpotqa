@@ -114,7 +114,7 @@ function commitRef(c: { sha: string; pr?: number }, enterprise: boolean): string
  */
 function linkChanges(text: string, enterprise: boolean): string {
   return text.replace(
-    /penpot#(\d+)|(?<![\w/[`])#(\d{3,6})\b|`?\b([0-9a-f]{7,40})\b`?/g,
+    /(?:penpot\/)?penpot#(\d+)|(?<![\w/[`])#(\d{3,6})\b|`?\b([0-9a-f]{7,40})\b`?/g,
     (match, issue?: string, pr?: string, sha?: string) => {
       if (issue) return `[penpot#${issue}](${PENPOT}/issues/${issue})`;
       if (enterprise) return match;
@@ -226,7 +226,7 @@ function withBlocks(
     if (fingerprint && !fresh.has(fingerprint)) kept.push(block);
   }
   const blocks = [...fresh.values(), ...kept];
-  return { description: [...blocks, rest].join(SEPARATOR), blocks };
+  return { description: [...blocks, rest].filter(Boolean).join(SEPARATOR), blocks };
 }
 
 async function publish(taiga: Taiga, ref: number, fresh: Map<string, string>) {

@@ -146,14 +146,14 @@ jobs:
 
       - name: Count new clusters
         id: clusters
-        if: inputs.ai && !inputs.close_only && hashFiles('.triage/clusters.json') != ''
+        if: ${{ !cancelled() && inputs.ai && !inputs.close_only && hashFiles('.triage/clusters.json') != '' }}
         run: echo "count=$(jq '.clusters | length' .triage/clusters.json)" >> "$GITHUB_OUTPUT"
 
       # On by default (the triage is launched by hand), skipped when there is
-      # no new cluster. A failure here never fails the triage: the tasks are
-      # already in Taiga.
+      # no new cluster. A failure here never fails the triage, and an S3 step
+      # that failed above doesn't skip it: the tasks are already in Taiga.
       - name: AI triage
-        if: steps.clusters.outputs.count > 0
+        if: ${{ !cancelled() && steps.clusters.outputs.count > 0 }}
         continue-on-error: true
         uses: ./.github/actions/triage-ai
         with:
