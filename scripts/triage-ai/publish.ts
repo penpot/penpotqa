@@ -106,22 +106,29 @@ function commitRef(c: { sha: string; pr?: number }, enterprise: boolean): string
 }
 
 /**
- * Links the Penpot commits, PRs and issues a text names. In enterprise
- * clusters only `penpot#N` is linked: a sha or PR number may be penpot-nitrate's.
+ * Links the Penpot commits, PRs and issues a text names. A sha or `#N` is
+ * linked only when it is one of the suspected commits, which the hard rule
+ * already checked against the Penpot evidence: the text can also cite
+ * penpotqa (the test's history, `penpotqa #N`), and no link beats a wrong one.
+ * `penpot#N` is always an issue of penpot/penpot.
  * @param text - Summary or evidence line from the model.
- * @param enterprise - Whether the cluster is from tests/enterprise.
+ * @param known - The commits that may be linked: the suspected ones, or none
+ *   in enterprise clusters, where a sha or PR may be penpot-nitrate's.
  * @returns The text, in markdown.
  */
-function linkChanges(text: string, enterprise: boolean): string {
+function linkChanges(
+  text: string,
+  known: Array<{ sha: string; pr?: number }>,
+): string {
   return text.replace(
-    /(?:penpot\/)?penpot#(\d+)|(?<![\w/[`])#(\d{3,6})\b|`?\b([0-9a-f]{7,40})\b`?/g,
+    /penpotqa\s*#\d+|(?:penpot\/)?penpot#(\d+)|(?<![\w/[`])#(\d{3,6})\b|`?\b([0-9a-f]{7,40})\b`?/g,
     (match, issue?: string, pr?: string, sha?: string) => {
       if (issue) return `[penpot#${issue}](${PENPOT}/issues/${issue})`;
-      if (enterprise) return match;
-      if (pr) return `[#${pr}](${PENPOT}/pull/${pr})`;
-      // A sha has letters and digits; plain words or numbers stay as they are.
-      if (sha && /\d/.test(sha) && /[a-f]/.test(sha))
-        return `[\`${sha.slice(0, 10)}\`](${PENPOT}/commit/${sha})`;
+      if (pr && known.some((c) => c.pr === Number(pr)))
+        return `[#${pr}](${PENPOT}/pull/${pr})`;
+      const commit =
+        sha && known.find((c) => c.sha.startsWith(sha) || sha.startsWith(c.sha));
+      if (commit) return `[\`${sha.slice(0, 10)}\`](${PENPOT}/commit/${commit.sha})`;
       return match;
     },
   );
@@ -155,6 +162,7 @@ function triageBlock(
   meta: Omit<VerdictsFile, 'verdicts'>,
 ): string {
   const enterprise = v.tests.some((t) => t.file.startsWith('enterprise/'));
+  const linkable = enterprise ? [] : (v.suspectedCommits ?? []);
   const label = verdictTag(v).slice(3);
   const lines = [
     `${HEADING}: **${label}** · ${v.confidence} confidence${needsHuman(v) ? ' · needs a human' : ''}`,
@@ -165,7 +173,7 @@ function triageBlock(
       `**Already reported:** ${v.knownIssues.map((n) => `[penpot#${n}](${PENPOT}/issues/${n})`).join(', ')}`,
       '',
     );
-  lines.push(linkChanges(v.summary, enterprise), '');
+  lines.push(linkChanges(v.summary, linkable), '');
   if (v.suspectedCommits?.length)
     lines.push(
       '**Changes:**',
@@ -176,7 +184,7 @@ function triageBlock(
   if (evidence.length)
     lines.push(
       '**Evidence:**',
-      ...evidence.map((e) => `- ${linkChanges(e, enterprise)}`),
+      ...evidence.map((e) => `- ${linkChanges(e, linkable)}`),
       '',
     );
   if (v.testFix) lines.push(`**Test fix:** ${v.testFix}`, '');
