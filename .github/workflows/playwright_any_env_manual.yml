@@ -30,6 +30,25 @@ on:
         required: false
         type: boolean
         default: true
+  workflow_call:
+    inputs:
+      base_url:
+        required: true
+        type: string
+      tests:
+        required: false
+        type: string
+      grep:
+        required: false
+        type: string
+      repeat_each:
+        required: false
+        type: string
+        default: '1'
+      ai_hints:
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -42,6 +61,9 @@ jobs:
     environment: PRE # the AWS keys that upload the report
     timeout-minutes: 280
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     outputs:
       failed: ${{ steps.penpotqa.outputs.failed }}
     env:

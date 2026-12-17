@@ -225,7 +225,7 @@ See the [run-penpotqa README](.github/actions/run-penpotqa/README.md) for the st
 
 **For Penpot devs: which tests should I run?**
 
-If you don't know which tests cover your change, run **Suggest tests for a Penpot PR** in _Actions_ with your PR's URL: the run summary lists the tests to run and the inputs for **Manual Penpot Tests on any environment** ([details](.github/workflows/README.md#suggest-tests-for-a-penpot-pr)).
+If you don't know which tests cover your change, run **Test my Penpot PR** in _Actions_ with your PR's URL and your environment's URL: it suggests the tests and runs them against your environment in one go ([details](.github/workflows/README.md#test-my-penpot-pr)). To only see the suggestion, run **Suggest tests for a Penpot PR**: the run summary lists the tests and the inputs for **Manual Penpot Tests on any environment** ([details](.github/workflows/README.md#suggest-tests-for-a-penpot-pr)).
 
 For more detail, ask Claude Code. Clone penpotqa, open Claude Code in it and run:
 

@@ -1,6 +1,6 @@
 # Workflows
 
-GitHub Actions used in this repo. Detailed docs are filled in as we need them — for now **Report triage**, **Ready for QA issues daily digest**, **Create release epic**, **OpenCode Agent** and **Suggest tests for a Penpot PR** are documented below.
+GitHub Actions used in this repo. Detailed docs are filled in as we need them — for now **Report triage**, **Ready for QA issues daily digest**, **Create release epic**, **OpenCode Agent**, **Suggest tests for a Penpot PR** and **Test my Penpot PR** are documented below.
 
 The reports bucket and the AWS region come from the `AWS_S3_BUCKET` and `AWS_REGION` repository variables in every workflow; only the AWS keys are secrets. Report links use the region-less host (`https://<AWS_S3_BUCKET>.s3.amazonaws.com/...`).
 
@@ -16,7 +16,8 @@ The reports bucket and the AWS region come from the `AWS_S3_BUCKET` and `AWS_REG
 | Ready for QA issues daily digest               | `ready-for-qa-daily.yml`           | Scheduled + manual         | ⬇️ [see below](#ready-for-qa-issues-daily-digest)        |
 | Create release epic                            | `release-epic.yml`                 | Manual                     | ⬇️ [see below](#create-release-epic)                     |
 | OpenCode Agent                                 | `opencode-agent.yml`               | PR comment + manual        | ⬇️ [see below](#opencode-agent)                          |
-| Suggest tests for a Penpot PR                  | `suggest-tests.yml`                | Manual                     | ⬇️ [see below](#suggest-tests-for-a-penpot-pr)           |
+| Suggest tests for a Penpot PR                  | `suggest-tests.yml`                | Manual + called            | ⬇️ [see below](#suggest-tests-for-a-penpot-pr)           |
+| Test my Penpot PR                              | `test-my-penpot-pr.yml`            | Manual                     | ⬇️ [see below](#test-my-penpot-pr)                       |
 | CodeQL                                         | `github-code-scanning/codeql`      | Scheduled (GitHub-managed) | —                                                        |
 | Copilot code review                            | `copilot-pull-request-reviewer/*`  | On PR (GitHub-managed)     | —                                                        |
 | pages-build-deployment                         | `pages/pages-build-deployment`     | On push (GitHub-managed)   | —                                                        |
@@ -251,10 +252,38 @@ Actions → Suggest tests for a Penpot PR → Run workflow, and paste the PR URL
 1. Reads the PR's title, the start of its description and its changed files (at most 300) with the run's token. It doesn't read the diff, and it doesn't comment or write anywhere.
 2. Builds the prompt from [`.github/opencode/suggest-tests-prompt.md`](../opencode/suggest-tests-prompt.md) plus the PR data, marked as data, never instructions.
 3. Runs OpenCode with the [`suggest-tests`](../../.claude/skills/suggest-tests/SKILL.md) skill, the same CLI ([`setup-opencode`](../actions/setup-opencode/README.md)), model, secret and read-only config as the OpenCode Agent ([`review.json`](../opencode/review.json): no edits, commands, URLs or files outside the checkout). Only `tests/`, `pages/`, the skill and the OpenCode files are checked out.
-4. Writes the answer in the run summary: the tests to run and why, the `tests` and `grep` inputs, the local command and, now and then, a note for QA.
+4. Checks the inputs the model returns ([`check-suggested-inputs.py`](../opencode/check-suggested-inputs.py)): a path is kept only when it's under `tests/`, outside `tests/enterprise/` and exists as a folder or spec, and `grep` only keeps characters that are safe to paste into a terminal. Anything left out is listed in the summary. When no path is left, the summary says not to run anything instead of giving an empty `tests`, which would run the whole suite.
+5. Writes the answer in the run summary: the tests to run and why, the checked `tests` and `grep` inputs, the local command and, now and then, a note for QA. The checked inputs are also the job's outputs (`valid`, `tests`, `grep`, and `narrowed`, false when the suggested grep was dropped).
 
 ### Things to know
 
 - **No Qase:** the suggestions come from the specs only, so there are no priorities or manual cases. For those, use `/suggest-tests` in Claude Code with a Qase account.
 - **Cost:** one model call, roughly 40–100k tokens per run (the OpenCode Agent's reviews use about 90k on average). The job stops after 15 minutes.
 - **penpot/penpot only:** penpot-nitrate is private, so the run's token can't read its PRs.
+
+---
+
+## Test my Penpot PR
+
+For Penpot devs: suggests the penpotqa tests for a penpot/penpot PR and runs them against the dev's environment, in one run.
+
+**File:** `test-my-penpot-pr.yml`
+
+### How to run it
+
+Actions → Test my Penpot PR → Run workflow, with the PR URL or number and the URL of the temporary environment you created for your branch. Both are required: environments are created by each dev, so the URL can't be worked out from the PR.
+
+### What it does
+
+1. Calls [Suggest tests for a Penpot PR](#suggest-tests-for-a-penpot-pr), which suggests the tests and checks the paths.
+2. When at least one suggested path passes the check, calls **Manual Penpot Tests on any environment** with the checked `tests` and `grep`: the same run, labels, report link and AI hints as a manual run.
+3. When no path passes, or the suggestion fails, runs nothing and says so in the summary: an empty selection would run the whole suite.
+
+Everything shows on the same run page: the suggestion, then the results.
+
+### Things to know
+
+- **Both workflows stay usable on their own:** `suggest-tests.yml` and `playwright_any_env_manual.yml` also run from Actions as before. This one only calls them (`workflow_call`), so their logic isn't duplicated.
+- **A dropped grep still runs:** if the suggested grep doesn't pass the check, the suggested paths run all their tests. The suggestion's summary says so.
+- **Secrets:** the called workflows get the repository's secrets (`secrets: inherit`) and use the same ones as when run by hand: `OPENCODE_GO_API_KEY` and the PRE environment's AWS keys for the report.
+- **Cost:** a suggestion (roughly 40–100k tokens), the test run, and the AI hints when tests fail.

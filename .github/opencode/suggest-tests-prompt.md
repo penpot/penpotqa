@@ -12,8 +12,21 @@ Answer in Markdown only, with no preamble, in the skill's step 4 format, with on
 
 1. **Run these**: the table (Run, What, Why), without priorities. Link specs as `tests/...` paths in backticks, not as Markdown links.
 2. **Already covered by tests in your change**: only when the changed files include penpot tests (`*/test/`, `frontend/playwright/`).
-3. **Workflow inputs** for _Manual Penpot Tests on any environment_: `base_url` (the dev's environment), `tests` (space-separated paths) and `grep` (empty or Qase IDs like `2204|2205`).
-4. **Or locally**: the command from the skill, with the same paths.
-5. **For QA**: only if you found something, at most three lines, following the skill's critical and high rule.
+3. **For QA**: only if you found something, at most three lines, following the skill's critical and high rule.
+
+Don't write the workflow inputs or the local command: the workflow builds them from your inputs block, after checking every path. End your answer with that block, a fenced `json` code block and nothing after it:
+
+```json
+{
+  "tests": [
+    "tests/composition/layouts/flex",
+    "tests/panels-features/export/export-design-tab.spec.ts"
+  ],
+  "grep": ""
+}
+```
+
+- `tests`: the folders and spec files to run, the same as in your table, as paths from the repo root. Never empty: an empty list would run the whole suite.
+- `grep`: empty, or Qase IDs separated by `|` (e.g. `2204|2205`) to run only some tests of those paths.
 
 If no penpotqa test covers the change, say so plainly and suggest the closest area as a smoke check.
