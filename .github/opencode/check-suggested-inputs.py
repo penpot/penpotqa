@@ -10,14 +10,16 @@ the suggested inputs, {"tests": [...], "grep": "..."}. Writes:
 - argv[4]: the same inputs as Markdown for the run summary: the workflow
   inputs, the local command and what was left out.
 
-A path is kept when it only has the characters [A-Za-z0-9_./-], starts with
-tests/, isn't under tests/enterprise/ (not part of the chrome project) and
-exists inside tests/ as a folder or a .spec.ts/.spec.js file, symlinks
-resolved. `valid` is false when there is no block or no path is left: an empty
-`tests` input runs the whole suite, so a bad suggestion must never turn into an
-empty one. `narrowed` is false when the suggested grep was dropped, so the
-paths would run more tests than suggested. Paths and grep are shown in a
-command devs paste into a terminal, so both only keep shell-safe characters.
+A path is kept when it only has the characters [A-Za-z0-9_./-], has no . or
+.. parts (Playwright reads paths as regexes, so tests/. would match the whole
+suite), starts with tests/, isn't under tests/enterprise/ (not part of the
+chrome project) and exists inside tests/ as a folder or a .spec.ts/.spec.js
+file, symlinks resolved. `valid` is false when there is no block or no path
+is left: an empty `tests` input runs the whole suite, so a bad suggestion must
+never turn into an empty one. `narrowed` is false when the suggested grep was
+dropped, so the paths would run more tests than suggested. Paths and grep are
+shown in a command devs paste into a terminal, so both only keep shell-safe
+characters.
 
 Usage: check-suggested-inputs.py <answer.md> <answer-clean.md> <inputs.json> <inputs.md>
 """
@@ -54,6 +56,8 @@ def check_path(raw: str) -> tuple[str, str | None]:
     path = raw.strip().removeprefix('./').rstrip('/')
     if not SAFE_PATH.match(path):
         return path, 'has characters that are not allowed in a path'
+    if any(part in ('.', '..') for part in path.split('/')):
+        return path, 'has . or .. in it: write the path without them'
     if path == 'tests':
         return path, 'the whole suite: pick folders or specs'
     if not path.startswith('tests/'):
