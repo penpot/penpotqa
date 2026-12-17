@@ -47,7 +47,7 @@ function message(outcome: string): string {
     ? ` [See the job](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}).`
     : '';
   if (failed)
-    return `${head}\nIt couldn't finish: the tasks are in Taiga without the AI verdict.${job}`;
+    return `${head}\nIt didn't finish: some tasks may be in Taiga without the AI verdict.${job}`;
 
   const list: Array<{ verdict: string; knownIssues?: number[] }> = verdicts.verdicts;
   if (!list.length) return `${head}\nNo new clusters to classify.`;
