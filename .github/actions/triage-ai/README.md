@@ -28,8 +28,8 @@ The job sets `AWS_S3_BUCKET`, configures AWS credentials and runs `scripts/triag
 
 1. Installs OpenCode with [`setup-opencode`](../setup-opencode/README.md).
 2. Runs `scripts/triage-ai/classify.ts --runner opencode` on up to `max-clusters` new clusters. Flaky and environment failures are decided by rules, without AI. The test code is read from the commit the daily run used.
-3. Runs `scripts/triage-ai/publish.ts`: puts the verdict at the top of each task's description (above the error and the tests) and tags the task `ai:bug`, `ai:known-issue`, `ai:legit-change`, `ai:flaky`, `ai:env` or `ai:unknown`, plus `needs-human` when it is unknown or low confidence. Running it again replaces the block, it doesn't add a second one. The same blocks go to the job summary.
-4. Posts one short notice to Mattermost (`scripts/triage-ai/notify.ts`), also when the AI step failed: `:robot: AI analysis finished` (or `failed`), the release story and the count per verdict. The verdicts themselves stay in Taiga.
+3. Runs `scripts/triage-ai/publish.ts`: puts the verdict at the top of each task's description (above the error and the tests) and tags the task `ai:bug`, `ai:known-issue`, `ai:legit-change`, `ai:flaky`, `ai:env` or `ai:unknown`, plus `needs-human` when it is unknown or low confidence. One block per cluster: a task several clusters share (`group_by: file` or `folder`) gets one each. Running it again replaces that cluster's block and keeps the others. The same blocks go to the job summary.
+4. Posts one short notice to Mattermost (`scripts/triage-ai/notify.ts`), also when the AI step failed: `:robot: AI analysis finished` (or `failed`), the release story, the count per verdict and how many tasks couldn't be updated, if any. The verdicts themselves stay in Taiga.
 5. Saves the verdicts to `triage/verdicts-release-<tag>-run-<id>.json` in the reports bucket.
 6. Keeps the prompts and the model's answers as the `triage-ai` artifact (7 days, the repo maximum), to check why it answered what it did.
 
@@ -47,4 +47,3 @@ The job sets `AWS_S3_BUCKET`, configures AWS credentials and runs `scripts/triag
 - The model gets no tools: all the evidence is in the prompt (`scripts/triage-ai/opencode.json` denies every permission).
 - The verdict can be wrong. The block says so, and a person decides what to do with the task.
 - Enterprise clusters only get penpot-nitrate commits with a token that can read that private repo; with `github.token` they get Penpot's commits and a note.
-- With `group_by: file` or `folder`, several clusters can share one task, and the task only keeps the verdict of the last one published. The job summary has them all.

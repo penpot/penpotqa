@@ -7,21 +7,25 @@
  *   npx tsx scripts/triage-ai/publish.ts \
  *     --verdicts .triage/verdicts.json [--out .triage/publish.md]
  *
- * - Tags: one `ai:<verdict>` (ai:bug, ai:known-issue, ai:legit-change,
- *   ai:flaky, ai:env, ai:unknown), replacing any earlier `ai:*` tag, plus
- *   `needs-human` when the verdict is unknown or its confidence is low.
- * - Re-running replaces the block it wrote before, so the task never gets two.
+ * - Tags: one `ai:<verdict>` per block on the task (ai:bug, ai:known-issue,
+ *   ai:legit-change, ai:flaky, ai:env, ai:unknown), replacing any earlier
+ *   `ai:*` tag, plus `needs-human` when a verdict is unknown or low confidence.
+ * - One block per cluster: a task shared by several clusters (group_by file or
+ *   folder) gets one each. Re-running replaces a cluster's block and keeps the
+ *   ones earlier runs wrote for other clusters.
  * - DRY_RUN=1, or no TAIGA_* variables: no Taiga calls, the blocks only go to
  *   --out.
  *
- * Writes --out (markdown, every block with its task refs) for the job summary.
- * The Mattermost notice is notify.ts.
+ * Writes --out (markdown, every block with its task refs) for the job summary,
+ * and publish-result.json next to it (tasks updated and failed) for the
+ * Mattermost notice, which is notify.ts.
  */
 import * as fs from 'node:fs';
 import * as nodePath from 'node:path';
 import { Taiga, taigaFromEnv, taigaUrl } from '../lib/taiga';
 
 const HEADING = '### AI triage';
+const CLUSTER_MARK = /· cluster `([0-9a-f]+)`/;
 const SEPARATOR = '\n\n---\n\n';
 const PENPOT = 'https://github.com/penpot/penpot';
 const ACTIONS = 'https://github.com/penpot/penpotqa/actions/runs';
@@ -76,17 +80,22 @@ function needsHuman(v: PublishedVerdict): boolean {
 }
 
 /**
- * Builds the tag list: the earlier `ai:*` tags go, the new one comes in.
- * `needs-human` is added when needed and never removed (a person may have set it).
+ * Builds the tag list from the blocks on the task, read from their heading:
+ * the earlier `ai:*` tags go, one per verdict comes in. `needs-human` is added
+ * when needed and never removed (a person may have set it).
  * @param current - Tags on the task now.
- * @param v - The verdict.
+ * @param blocks - The blocks the task ends up with.
  * @returns The new tag list.
  */
-function nextTags(current: string[], v: PublishedVerdict): string[] {
+function nextTags(current: string[], blocks: string[]): string[] {
   const tags = current.filter((t) => !t.startsWith('ai:'));
-  tags.push(verdictTag(v));
-  if (needsHuman(v) && !tags.includes('needs-human')) tags.push('needs-human');
-  return tags;
+  for (const block of blocks) {
+    const heading = block.split('\n')[0];
+    const label = heading.match(/\*\*([\w-]+)\*\*/)?.[1];
+    if (label) tags.push(`ai:${label}`);
+    if (heading.includes('needs a human')) tags.push('needs-human');
+  }
+  return [...new Set(tags)];
 }
 
 function commitRef(c: { sha: string; pr?: number }, enterprise: boolean): string {
@@ -190,37 +199,42 @@ function triageBlock(
         : `not classified (${v.source})`;
   const run = meta.runId ? ` · [run ${meta.runId}](${ACTIONS}/${meta.runId})` : '';
   lines.push(
-    `_${by}${run} · ${(meta.generatedAt ?? '').slice(0, 10)}. It can be wrong: check before acting._`,
+    `_${by}${run} · ${(meta.generatedAt ?? '').slice(0, 10)} · cluster \`${v.fingerprint}\`. It can be wrong: check before acting._`,
   );
   return lines.join('\n');
 }
 
 /**
- * Puts the block at the top of a description, replacing the one from an
- * earlier run.
+ * Puts this run's blocks at the top of a description. Earlier blocks of the
+ * same clusters go; those of other clusters stay below the new ones. A block
+ * without a cluster mark is from before blocks were per cluster, and goes.
  * @param description - Description now.
- * @param block - New block.
- * @returns The new description.
+ * @param fresh - This run's block per cluster fingerprint.
+ * @returns The new description and the blocks it has.
  */
-function withBlock(description: string, block: string): string {
+function withBlocks(
+  description: string,
+  fresh: Map<string, string>,
+): { description: string; blocks: string[] } {
+  const kept: string[] = [];
   let rest = description;
-  if (rest.startsWith(HEADING)) {
+  while (rest.startsWith(HEADING)) {
     const end = rest.indexOf(SEPARATOR);
+    const block = end === -1 ? rest : rest.slice(0, end);
     rest = end === -1 ? '' : rest.slice(end + SEPARATOR.length);
+    const fingerprint = block.match(CLUSTER_MARK)?.[1];
+    if (fingerprint && !fresh.has(fingerprint)) kept.push(block);
   }
-  return block + SEPARATOR + rest;
+  const blocks = [...fresh.values(), ...kept];
+  return { description: [...blocks, rest].join(SEPARATOR), blocks };
 }
 
-async function publish(taiga: Taiga, v: PublishedVerdict, block: string) {
-  for (const ref of v.taskRefs) {
-    const id = await taiga.taskIdByRef(ref);
-    const task = await taiga.task(id);
-    await taiga.updateTask(id, {
-      description: withBlock(task.description, block),
-      tags: nextTags(task.tags, v),
-    });
-    console.log(`#${ref}: ${verdictTag(v)}`);
-  }
+async function publish(taiga: Taiga, ref: number, fresh: Map<string, string>) {
+  const task = await taiga.taskByRef(ref);
+  const { description, blocks } = withBlocks(task.description, fresh);
+  const tags = nextTags(task.tags, blocks);
+  await taiga.updateTask(task, { description, tags });
+  console.log(`#${ref}: ${tags.filter((t) => t.startsWith('ai:')).join(', ')}`);
 }
 
 async function main() {
@@ -235,26 +249,40 @@ async function main() {
 
   const { verdicts, ...meta } = file;
   const md: string[] = [];
-  let failed = 0;
+  const byTask = new Map<number, Map<string, string>>();
   for (const v of verdicts) {
     const block = triageBlock(v, meta);
     const refs = v.taskRefs.length
       ? v.taskRefs.map((r) => `[#${r}](${taigaUrl('task', r)})`).join(', ')
       : '_no task_';
     md.push(`#### ${v.tests[0]?.title ?? v.fingerprint} → ${refs}`, '', block, '');
-    if (!taiga || !v.taskRefs.length) continue;
-    try {
-      await publish(taiga, v, block);
-    } catch (e) {
-      // One task that can't be updated must not stop the rest.
-      failed++;
-      console.error(`Cluster ${v.fingerprint}: ${(e as Error).message}`);
+    for (const ref of v.taskRefs) {
+      const blocks = byTask.get(ref) ?? new Map<string, string>();
+      blocks.set(v.fingerprint, block);
+      byTask.set(ref, blocks);
     }
   }
   fs.mkdirSync(nodePath.dirname(out), { recursive: true });
   fs.writeFileSync(out, md.join('\n'));
+
+  let failed = 0;
+  if (taiga) {
+    for (const [ref, blocks] of byTask) {
+      try {
+        await publish(taiga, ref, blocks);
+      } catch (e) {
+        // One task that can't be updated must not stop the rest.
+        failed++;
+        console.error(`#${ref}: ${(e as Error).message}`);
+      }
+    }
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(out), 'publish-result.json'),
+      JSON.stringify({ tasks: byTask.size, failed }),
+    );
+  }
   console.log(
-    `✔ ${out}: ${verdicts.length} verdict(s)${taiga ? `, ${failed} failed in Taiga` : ', Taiga untouched'}`,
+    `✔ ${out}: ${verdicts.length} verdict(s)${taiga ? `, ${failed} of ${byTask.size} task(s) failed in Taiga` : ', Taiga untouched'}`,
   );
   if (failed) process.exitCode = 1;
 }

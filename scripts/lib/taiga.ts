@@ -8,6 +8,7 @@ export interface TaigaItem {
 }
 
 export interface TaigaTask extends TaigaItem {
+  version: number;
   description: string;
   tags: string[];
 }
@@ -155,11 +156,7 @@ export class Taiga {
    * @returns The internal task id.
    */
   async taskIdByRef(ref: number): Promise<number> {
-    const task = await this.request(
-      'GET',
-      `/api/v1/tasks/by_ref?ref=${ref}&project=${this.projectId}`,
-    );
-    return task.id;
+    return (await this.taskByRef(ref)).id;
   }
 
   /**
@@ -261,15 +258,19 @@ export class Taiga {
   }
 
   /**
-   * Reads a task.
-   * @param taskId - Internal task id.
-   * @returns Its subject, description and tag names.
+   * Reads a task by its ref, in one call.
+   * @param ref - Task ref, the number people see (#1234).
+   * @returns Its id, version, subject, description and tag names.
    */
-  async task(taskId: number): Promise<TaigaTask> {
-    const t = await this.request('GET', `/api/v1/tasks/${taskId}`);
+  async taskByRef(ref: number): Promise<TaigaTask> {
+    const t = await this.request(
+      'GET',
+      `/api/v1/tasks/by_ref?ref=${ref}&project=${this.projectId}`,
+    );
     return {
       id: t.id,
       ref: t.ref,
+      version: t.version,
       subject: t.subject,
       description: t.description ?? '',
       // Taiga lists tags as [name, color] pairs.
@@ -280,15 +281,19 @@ export class Taiga {
   }
 
   /**
-   * Changes the description and tags of a task.
-   * @param taskId - Internal task id.
+   * Changes the description and tags of a task read with taskByRef, without
+   * reading it again.
+   * @param task - The task, with the version it was read at.
    * @param changes - New description and tag names.
    */
   async updateTask(
-    taskId: number,
+    task: Pick<TaigaTask, 'id' | 'version'>,
     changes: { description?: string; tags?: string[] },
   ) {
-    await this.updateItem('tasks', taskId, changes);
+    await this.request('PATCH', `/api/v1/tasks/${task.id}`, {
+      version: task.version,
+      ...changes,
+    });
   }
 
   /**

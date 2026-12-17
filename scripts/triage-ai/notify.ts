@@ -5,9 +5,10 @@
  *
  *   npx tsx scripts/triage-ai/notify.ts [--outcome success|failure] [--dry-run]
  *
- * Reads .triage/verdicts.json (counts per verdict) and .triage/state.json (the
- * release story). Needs MATTERMOST_WEBHOOK_URL, and MATTERMOST_CHANNEL to post
- * outside the webhook's own channel. --dry-run only prints the message.
+ * Reads .triage/verdicts.json (counts per verdict), .triage/publish-result.json
+ * (tasks publish.ts couldn't update) and .triage/state.json (the release
+ * story). Needs MATTERMOST_WEBHOOK_URL, and MATTERMOST_CHANNEL to post outside
+ * the webhook's own channel. --dry-run only prints the message.
  */
 import * as fs from 'node:fs';
 import { postToMattermost } from '../lib/mattermost';
@@ -39,7 +40,10 @@ function message(outcome: string): string {
   const story = storyRef
     ? ` · [story #${storyRef}](${taigaUrl('us', storyRef)})`
     : '';
-  const failed = outcome !== 'success' || !verdicts;
+  const result = readJson('.triage/publish-result.json');
+  // publish.ts fails the step when a single task fails: the rest got their verdict.
+  const partial = result?.failed > 0 && result.failed < result.tasks;
+  const failed = !verdicts || (outcome !== 'success' && !partial);
   const head = `:robot: **AI analysis ${failed ? 'failed' : 'finished'}**${release ? ` · release ${release}` : ''}${story}`;
 
   const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = process.env;
@@ -60,9 +64,12 @@ function message(outcome: string): string {
   const omitted = verdicts.omittedClusters
     ? ` · ${verdicts.omittedClusters} not classified (max_clusters)`
     : '';
+  const notUpdated = partial
+    ? `\n:warning: ${result.failed} of ${result.tasks} tasks couldn't be updated in Taiga.${job}`
+    : '';
   return `${head}\n${list.length} cluster${list.length > 1 ? 's' : ''}: ${[...counts]
     .map(([k, n]) => `${n} ${k}`)
-    .join(' · ')}${omitted}`;
+    .join(' · ')}${omitted}${notUpdated}`;
 }
 
 async function main() {
