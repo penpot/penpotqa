@@ -15,8 +15,8 @@
  * (prompt.md + the evidence, under 15 KB) goes to the model, with no tools:
  *
  * - claude: the Claude Code CLI (`claude -p`), for local runs;
- * - opencode: the OpenCode CLI, as CI will run it (needs MODEL and
- *   OPENCODE_GO_API_KEY; OPENCODE_CONFIG defaults to opencode.json here);
+ * - opencode: the OpenCode CLI, as the triage-ai action runs it in CI (needs
+ *   MODEL and OPENCODE_GO_API_KEY; OPENCODE_CONFIG defaults to opencode.json);
  * - none: only writes the prompts, to review them without spending tokens.
  *
  * The answer is checked against verdict.schema.json, and the hard rule is
@@ -453,7 +453,7 @@ function validate(value: unknown): Answer {
     verdict: a.verdict,
     confidence: a.confidence,
     summary: a.summary,
-    evidence: a.evidence.slice(0, 6),
+    evidence: a.evidence.slice(0, 3),
     suspectedCommits: a.suspectedCommits.slice(0, 3),
     ...(typeof a.testFix === 'string' && a.testFix && { testFix: a.testFix }),
     ...(a.bugReport && { bugReport: a.bugReport }),
@@ -481,7 +481,10 @@ function applyHardRule(
         (c.pr !== undefined && k.pr === c.pr),
     );
   const checks: string[] = [];
-  const kept = answer.suspectedCommits.filter((c) => isIn(c, known));
+  // The PR is filled from the evidence: the model often leaves it out.
+  const kept = answer.suspectedCommits
+    .filter((c) => isIn(c, known))
+    .map((c) => ({ ...c, pr: c.pr ?? known.find((k) => isIn(c, [k]))?.pr }));
   const dropped = answer.suspectedCommits.filter((c) => !isIn(c, known));
   if (dropped.length)
     checks.push(

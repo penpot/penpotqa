@@ -2,7 +2,7 @@
 
 `classify.ts` gives each new failure cluster of a [Report triage](../../.github/workflows/README.md#report-triage) run a verdict: `legit-change`, `bug`, `flaky`, `env` or `unknown`, with its confidence and evidence.
 
-It isn't wired into a workflow yet: the next PR (Taiga #3036) runs it from Report triage. For now it runs by hand.
+In CI, Report triage runs it through the [`triage-ai`](../../.github/actions/triage-ai/README.md) action, which also puts each verdict on its Taiga tasks (`publish.ts`) and tells the QA Triage channel (`notify.ts`). This README is about running `classify.ts` by hand.
 
 ## Input
 

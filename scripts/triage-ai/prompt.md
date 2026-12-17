@@ -31,10 +31,10 @@ What the 2.19 → 2.20 triage taught us (mostly legit changes, a few flaky tests
 Answer with one JSON object only, no Markdown fence and no text around it:
 
 - `verdict`, `confidence`;
-- `summary`: two sentences in English for the QA team: what fails and why;
-- `evidence`: up to 6 short facts, each citing a commit sha, PR, translation key or file from the evidence;
-- `suspectedCommits`: up to 3 `{ "sha", "pr"?, "why" }` from the evidence, most likely first; empty if none;
-- `testFix`: only for `legit-change`: what to change in the test;
+- `summary`: one sentence in English, under 25 words, for the QA team: what fails and why;
+- `evidence`: up to 3 facts, under 15 words each, that back the verdict and are **not already in `suspectedCommits`**: a matching diff line, translation key, issue, file or the test's own history. No facts about what was not found, nothing the error already says, no retries or pixel counts unless they decide the verdict. Empty is fine;
+- `suspectedCommits`: up to 3 `{ "sha", "pr"?, "why" }` from the evidence, most likely first, `why` under 12 words; empty if none;
+- `testFix`: only for `legit-change`: one sentence on what to change in the test;
 - `bugReport`: only for a `bug` that isn't already reported: `{ "title", "steps": [...], "expected", "actual" }`, written for a Penpot developer.
 
 # Evidence

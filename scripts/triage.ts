@@ -36,6 +36,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
+import { Taiga } from './lib/taiga';
 
 // ---------- CLI ----------
 
@@ -287,247 +288,6 @@ function cluster(failures: Failure[]): Map<string, Cluster> {
     map.set(fp, c);
   }
   return map;
-}
-
-// ---------- Taiga client ----------
-
-class Taiga {
-  private token = '';
-  private projectId = 0;
-  constructor(private base: string) {}
-
-  async login(username: string, password: string, projectSlug: string) {
-    const r = await this.post(
-      '/api/v1/auth',
-      { type: 'normal', username, password },
-      false,
-    );
-    this.token = r.auth_token;
-    const p = await this.get(`/api/v1/projects/by_slug?slug=${projectSlug}`);
-    this.projectId = p.id;
-  }
-
-  async createUserStory(
-    subject: string,
-    description: string,
-    tags: string[],
-  ): Promise<{ id: number; ref: number }> {
-    const r = await this.post('/api/v1/userstories', {
-      project: this.projectId,
-      subject,
-      description,
-      tags,
-    });
-    return { id: r.id, ref: r.ref };
-  }
-
-  async createTask(
-    userStoryId: number,
-    subject: string,
-    description = '',
-  ): Promise<{ id: number; ref: number }> {
-    const r = await this.post('/api/v1/tasks', {
-      project: this.projectId,
-      user_story: userStoryId,
-      subject,
-      description,
-    });
-    return { id: r.id, ref: r.ref };
-  }
-
-  async commentStory(storyId: number, comment: string) {
-    const story = await this.get(`/api/v1/userstories/${storyId}`);
-    await this.patch(`/api/v1/userstories/${storyId}`, {
-      version: story.version,
-      comment,
-    });
-  }
-
-  async epicIdByRef(ref: string): Promise<number> {
-    const e = await this.get(
-      `/api/v1/epics/by_ref?ref=${encodeURIComponent(ref)}&project=${this.projectId}`,
-    );
-    return e.id;
-  }
-
-  /** --close-ref takes the human-visible task ref (#1234); the rest of the API wants the internal id. */
-  async taskIdByRef(ref: number): Promise<number> {
-    const t = await this.get(
-      `/api/v1/tasks/by_ref?ref=${ref}&project=${this.projectId}`,
-    );
-    return t.id;
-  }
-
-  async linkStoryToEpic(epicId: number, storyId: number) {
-    // 400 here usually means "already linked" (re-runs) — tolerated.
-    const r = await this.request(
-      'POST',
-      `/api/v1/epics/${epicId}/related_userstories`,
-      { epic: epicId, user_story: storyId },
-      true,
-      true,
-    );
-    if (!r.ok && r.status !== 400)
-      throw new Error(
-        `Linking story to epic failed -> ${r.status} ${await r.text()}`,
-      );
-  }
-
-  async userIdByUsername(username: string): Promise<number | null> {
-    const users = (await this.get(
-      `/api/v1/users?project=${this.projectId}`,
-    )) as Array<{ id: number; username: string }>;
-    return users.find((u) => u.username === username)?.id ?? null;
-  }
-
-  async taskStatusIdByName(name: string): Promise<number | null> {
-    const statuses = (await this.get(
-      `/api/v1/task-statuses?project=${this.projectId}`,
-    )) as Array<{ id: number; name: string }>;
-    return (
-      statuses.find((s) => (s.name ?? '').toLowerCase() === name.toLowerCase())
-        ?.id ?? null
-    );
-  }
-
-  async closeTask(
-    taskId: number,
-    statusId: number,
-    assigneeId: number | null,
-    comment: string,
-  ) {
-    const task = await this.get(`/api/v1/tasks/${taskId}`);
-    const body: Record<string, unknown> = {
-      version: task.version,
-      status: statusId,
-      comment,
-    };
-    if (assigneeId) body.assigned_to = assigneeId;
-    await this.patch(`/api/v1/tasks/${taskId}`, body);
-  }
-
-  /** null = could not determine (deleted task, API hiccup) */
-  async taskStatus(
-    taskId: number,
-  ): Promise<{ isClosed: boolean; name: string } | null> {
-    const r = await this.request(
-      'GET',
-      `/api/v1/tasks/${taskId}`,
-      undefined,
-      true,
-      true,
-    );
-    if (!r.ok) return null;
-    const task = await r.json();
-    const info = task?.status_extra_info;
-    if (!info) return null;
-    return { isClosed: !!info.is_closed, name: info.name ?? '' };
-  }
-
-  async commentTask(taskId: number, comment: string) {
-    const task = await this.get(`/api/v1/tasks/${taskId}`);
-    await this.patch(`/api/v1/tasks/${taskId}`, { version: task.version, comment });
-  }
-
-  /** Delete a story. Returns false if it was already gone or Taiga refused. */
-  async deleteUserStory(storyId: number): Promise<boolean> {
-    const r = await this.request(
-      'DELETE',
-      `/api/v1/userstories/${storyId}`,
-      undefined,
-      true,
-      true,
-    );
-    return r.ok;
-  }
-
-  /** Verify a story still exists (someone may have deleted it in Taiga). */
-  async storyExists(storyId: number): Promise<boolean> {
-    const r = await this.request(
-      'GET',
-      `/api/v1/userstories/${storyId}`,
-      undefined,
-      true,
-      true,
-    );
-    return r.ok;
-  }
-
-  private headers(auth = true): Record<string, string> {
-    // User-Agent matters: api.taiga.io sits behind Cloudflare, which can 403
-    // UA-less requests with an HTML block page.
-    const h: Record<string, string> = {
-      'Content-Type': 'application/json',
-      'User-Agent': 'qa-triage/1.0 (+github-actions)',
-    };
-    if (auth) h['Authorization'] = `Bearer ${this.token}`;
-    return h;
-  }
-
-  /**
-   * Fetch with retry on 429 (Taiga throttling) — waits and retries up to 3 times.
-   * With allowFail, non-ok responses are returned instead of thrown (for existence checks).
-   */
-  private async request(
-    method: string,
-    p: string,
-    body?: unknown,
-    auth = true,
-    allowFail = false,
-  ): Promise<Response> {
-    for (let attempt = 0; ; attempt++) {
-      const r = await fetch(this.base + p, {
-        method,
-        headers: this.headers(auth),
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      if (r.status === 429 && attempt < 3) {
-        const wait =
-          Number(r.headers.get('Retry-After')) * 1000 || 2000 * (attempt + 1);
-        console.log(`Taiga throttled (429), retrying in ${wait}ms...`);
-        await new Promise((res) => setTimeout(res, wait));
-        continue;
-      }
-      // Intermittent edge/WAF blocks (Cloudflare in front of api.taiga.io) return
-      // an HTML 403 page. Retry a couple of times with a pause before giving up.
-      if (r.status === 403 && attempt < 2) {
-        const peek = await r.clone().text();
-        if (
-          peek.trimStart().toLowerCase().startsWith('<!doctype') ||
-          peek.trimStart().startsWith('<html')
-        ) {
-          const wait = 5000 * (attempt + 1);
-          console.log(
-            `Taiga request blocked at the edge (HTML 403), retrying in ${wait}ms...`,
-          );
-          await new Promise((res) => setTimeout(res, wait));
-          continue;
-        }
-      }
-      if (!r.ok && !allowFail) {
-        let body = await r.text();
-        if (
-          body.trimStart().toLowerCase().startsWith('<!doctype') ||
-          body.trimStart().startsWith('<html')
-        ) {
-          body =
-            '[HTML page instead of API JSON — request was blocked before reaching Taiga (WAF/edge) or the host is wrong. Check TAIGA_URL is https://api.taiga.io]';
-        }
-        throw new Error(`${method} ${p} -> ${r.status} ${body.slice(0, 500)}`);
-      }
-      return r;
-    }
-  }
-
-  private async get(p: string) {
-    return (await this.request('GET', p)).json();
-  }
-  private async post(p: string, body: unknown, auth = true) {
-    return (await this.request('POST', p, body, auth)).json();
-  }
-  private async patch(p: string, body: unknown) {
-    return (await this.request('PATCH', p, body)).json();
-  }
 }
 
 // ---------- Main ----------
@@ -890,10 +650,10 @@ async function main() {
               ]
             : []),
         ].join('\n');
-        const { id, ref } = await taiga.createUserStory(subject, description, [
-          ...storyTags,
-          releaseTag,
-        ]);
+        const { id, ref } = await taiga.createStory(subject, {
+          description,
+          tags: [...storyTags, releaseTag],
+        });
         storyId = id;
         storyRef = ref;
         (state as any)[storyKey] = {
@@ -945,10 +705,8 @@ async function main() {
                 `  ~ appended ${tests.length} test(s) to existing task for ${file}`,
               );
             } else {
-              const { id, ref } = await taiga.createTask(
-                storyId,
-                subject,
-                [
+              const { id, ref } = await taiga.createTask(storyId, subject, {
+                description: [
                   `**Spec file:** \`${file}\``,
                   '',
                   `**Failing tests (${tests.length}):**`,
@@ -956,7 +714,7 @@ async function main() {
                   '',
                   runRef(),
                 ].join('\n'),
-              );
+              });
               if (state[fileKey]) {
                 state[fileKey].taskId = id;
                 state[fileKey].taskRef = ref;
@@ -1001,7 +759,7 @@ async function main() {
             const { id: taskId, ref: taskRef } = await taiga.createTask(
               storyId,
               taskSubject,
-              clusterDescription(c),
+              { description: clusterDescription(c) },
             );
             state[c.fingerprint].taigaId = storyId;
             state[c.fingerprint].taigaRef = storyRef;
@@ -1048,10 +806,8 @@ async function main() {
                 `  ~ appended ${tests.length} test(s) to existing folder task for ${folder}/`,
               );
             } else {
-              const { id, ref } = await taiga.createTask(
-                storyId,
-                subject,
-                [
+              const { id, ref } = await taiga.createTask(storyId, subject, {
+                description: [
                   `**Folder:** \`${folder}/\``,
                   '',
                   `Screenshot diffs across ${byFile.size} spec file${byFile.size > 1 ? 's' : ''} — claim this task to update snapshots for the whole folder.`,
@@ -1060,7 +816,7 @@ async function main() {
                   '',
                   runRef(),
                 ].join('\n'),
-              );
+              });
               if (state[folderKey]) {
                 state[folderKey].taskId = id;
                 state[folderKey].taskRef = ref;
@@ -1097,7 +853,7 @@ async function main() {
             const { id: taskId, ref: taskRef } = await taiga.createTask(
               storyId,
               taskSubject,
-              clusterDescription(c),
+              { description: clusterDescription(c) },
             );
             state[c.fingerprint].taigaId = storyId;
             state[c.fingerprint].taigaRef = storyRef;
@@ -1151,11 +907,10 @@ async function main() {
         const description = clusterDescription(c);
         const snapshotCluster = isSnapshotError(c.errorSample);
         if (taiga) {
-          const { id, ref } = await taiga.createUserStory(
-            subject,
+          const { id, ref } = await taiga.createStory(subject, {
             description,
-            storyTags,
-          );
+            tags: storyTags,
+          });
           state[c.fingerprint].taigaId = id;
           state[c.fingerprint].taigaRef = ref;
           console.log(
@@ -1169,7 +924,7 @@ async function main() {
             const { id: taskId, ref: taskRef } = await taiga.createTask(
               id,
               `${qaseSubjectPrefix(c.tests)}${path.basename(c.tests[0].file)} — ${c.tests.length} screenshot diff${c.tests.length > 1 ? 's' : ''}`,
-              clusterDescription(c),
+              { description: clusterDescription(c) },
             );
             taskIds.push(taskId);
             taskRefs.push(taskRef);
@@ -1178,16 +933,18 @@ async function main() {
               const { id: taskId, ref: taskRef } = await taiga.createTask(
                 id,
                 `Review: ${t.title}`,
-                [
-                  `File: \`${t.file}\``,
-                  t.qaseId ? `Qase: ${t.qaseId}` : '',
-                  t.retries ? `Retries: ${t.retries}` : '',
-                  '```',
-                  t.error,
-                  '```',
-                ]
-                  .filter(Boolean)
-                  .join('\n'),
+                {
+                  description: [
+                    `File: \`${t.file}\``,
+                    t.qaseId ? `Qase: ${t.qaseId}` : '',
+                    t.retries ? `Retries: ${t.retries}` : '',
+                    '```',
+                    t.error,
+                    '```',
+                  ]
+                    .filter(Boolean)
+                    .join('\n'),
+                },
               );
               taskIds.push(taskId);
               taskRefs.push(taskRef);

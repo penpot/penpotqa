@@ -13,13 +13,13 @@
     },
     "summary": {
       "type": "string",
-      "description": "Two sentences for the QA team: what fails and why."
+      "description": "One sentence, under 25 words, for the QA team: what fails and why."
     },
     "evidence": {
       "type": "array",
-      "maxItems": 6,
+      "maxItems": 3,
       "items": { "type": "string" },
-      "description": "Short facts from the evidence: commit shas, PRs, translation keys, files."
+      "description": "Up to 3 short facts that back the verdict and are not already in suspectedCommits: diff lines, translation keys, issues, files, test history."
     },
     "suspectedCommits": {
       "type": "array",
