@@ -15,8 +15,8 @@
  * (prompt.md + the evidence, under 15 KB) goes to the model, with no tools:
  *
  * - claude: the Claude Code CLI (`claude -p`), for local runs;
- * - opencode: the OpenCode CLI, as in CI (OPENCODE_CONFIG, MODEL and the
- *   OPENCODE_GO_API_KEY are set by the workflow);
+ * - opencode: the OpenCode CLI, as the triage-ai action runs it in CI (needs
+ *   MODEL and OPENCODE_GO_API_KEY; OPENCODE_CONFIG defaults to opencode.json);
  * - none: only writes the prompts, to review them without spending tokens.
  *
  * The answer is checked against verdict.schema.json, and the hard rule is
@@ -27,6 +27,7 @@
  * --code-ref reads the test code from a penpotqa commit (the one the run
  * used), instead of the working tree. Reads the flaky history from the
  * reports bucket (AWS_S3_BUCKET) and GitHub with GITHUB_TOKEN or GH_TOKEN.
+ * How to run it and what it writes: README.md.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -302,6 +303,8 @@ interface RunResult {
   tokens?: number;
   costUsd?: number;
   raw: string;
+  /** The CLI didn't run or was stopped: not installed (ENOENT), timeout. */
+  error?: string;
 }
 
 function runClaude(prompt: string, schema: string): RunResult {
@@ -330,6 +333,8 @@ function runClaude(prompt: string, schema: string): RunResult {
     },
   );
   const raw = `${res.stdout ?? ''}${res.stderr ? `\n[stderr]\n${res.stderr}` : ''}`;
+  if (res.error)
+    return { raw: `${res.error.message}\n${raw}`, error: res.error.message };
   try {
     const json = JSON.parse(res.stdout);
     const usage = json.usage ?? {};
@@ -371,6 +376,8 @@ function runOpencode(prompt: string): RunResult {
     },
   );
   const raw = `${res.stdout ?? ''}${res.stderr ? `\n[stderr]\n${res.stderr}` : ''}`;
+  if (res.error)
+    return { raw: `${res.error.message}\n${raw}`, error: res.error.message };
   const events = (res.stdout ?? '')
     .split('\n')
     .filter(Boolean)
@@ -595,6 +602,7 @@ async function main() {
       result.raw,
     );
     try {
+      if (result.error) throw new Error(result.error);
       const { answer, checks } = applyHardRule(validate(parseAnswer(result)), ev);
       verdicts.push({
         ...base,
@@ -648,4 +656,7 @@ async function main() {
   );
 }
 
-main();
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
