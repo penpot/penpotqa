@@ -399,6 +399,25 @@ async function gh<T>(path: string): Promise<T | undefined> {
   return undefined;
 }
 
+/**
+ * Reads a GitHub list page by page (100 each, at most 10 pages).
+ * @param path - API path with its query, without page or per_page.
+ * @param more - Whether the next page is worth asking for, given the last one.
+ * @returns Every item read.
+ */
+async function ghAll<T>(
+  path: string,
+  more: (page: T[]) => boolean = () => true,
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const list = await gh<T[]>(`${path}&per_page=100&page=${page}`);
+    all.push(...(list ?? []));
+    if (!list || list.length < 100 || !more(list)) break;
+  }
+  return all;
+}
+
 const rawCache = new Map<string, Promise<string | undefined>>();
 
 function rawFile(sha: string, path: string): Promise<string | undefined> {
@@ -664,10 +683,13 @@ async function commitsTouching(
 ): Promise<Map<string, Set<string>>> {
   const touched = new Map<string, Set<string>>();
   for (const file of files) {
-    const list = await gh<Array<{ sha: string }>>(
-      `repos/${PENPOT_REPO}/commits?sha=${headSha}&path=${encodeURIComponent(file)}&per_page=100`,
+    // Newest first and the range ends at headSha: once a page has no commit
+    // of the range, the older ones won't either (a busy en.po has thousands).
+    const list = await ghAll<{ sha: string }>(
+      `repos/${PENPOT_REPO}/commits?sha=${headSha}&path=${encodeURIComponent(file)}`,
+      (page) => page.some(({ sha }) => inRange.has(sha)),
     );
-    for (const { sha } of list ?? []) {
+    for (const { sha } of list) {
       if (!inRange.has(sha)) continue;
       touched.set(sha, (touched.get(sha) ?? new Set()).add(file));
     }
@@ -819,20 +841,18 @@ let qaIssuesCache:
  * the 2.18-2.20 triages cite the Qase ID of the test that failed.
  */
 function qaIssues() {
-  qaIssuesCache ??= gh<
-    Array<{
-      number: number;
-      title: string;
-      state: string;
-      created_at: string;
-      closed_at: string | null;
-      body: string | null;
-      pull_request?: unknown;
-    }>
-  >(
-    `repos/${PENPOT_REPO}/issues?labels=${encodeURIComponent('team qa autotests')}&state=all&per_page=100`,
+  qaIssuesCache ??= ghAll<{
+    number: number;
+    title: string;
+    state: string;
+    created_at: string;
+    closed_at: string | null;
+    body: string | null;
+    pull_request?: unknown;
+  }>(
+    `repos/${PENPOT_REPO}/issues?labels=${encodeURIComponent('team qa autotests')}&state=all`,
   ).then((list) =>
-    (list ?? [])
+    list
       .filter((i) => !i.pull_request)
       .map((i) => ({
         number: i.number,
