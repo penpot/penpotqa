@@ -302,6 +302,8 @@ interface RunResult {
   tokens?: number;
   costUsd?: number;
   raw: string;
+  /** The CLI didn't run or was stopped: not installed (ENOENT), timeout. */
+  error?: string;
 }
 
 function runClaude(prompt: string, schema: string): RunResult {
@@ -330,6 +332,8 @@ function runClaude(prompt: string, schema: string): RunResult {
     },
   );
   const raw = `${res.stdout ?? ''}${res.stderr ? `\n[stderr]\n${res.stderr}` : ''}`;
+  if (res.error)
+    return { raw: `${res.error.message}\n${raw}`, error: res.error.message };
   try {
     const json = JSON.parse(res.stdout);
     const usage = json.usage ?? {};
@@ -371,6 +375,8 @@ function runOpencode(prompt: string): RunResult {
     },
   );
   const raw = `${res.stdout ?? ''}${res.stderr ? `\n[stderr]\n${res.stderr}` : ''}`;
+  if (res.error)
+    return { raw: `${res.error.message}\n${raw}`, error: res.error.message };
   const events = (res.stdout ?? '')
     .split('\n')
     .filter(Boolean)
@@ -595,6 +601,7 @@ async function main() {
       result.raw,
     );
     try {
+      if (result.error) throw new Error(result.error);
       const { answer, checks } = applyHardRule(validate(parseAnswer(result)), ev);
       verdicts.push({
         ...base,
@@ -648,4 +655,7 @@ async function main() {
   );
 }
 
-main();
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
