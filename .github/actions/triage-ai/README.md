@@ -47,3 +47,4 @@ The job sets `AWS_S3_BUCKET`, configures AWS credentials and runs `scripts/triag
 - The model gets no tools: all the evidence is in the prompt (`scripts/triage-ai/opencode.json` denies every permission).
 - The verdict can be wrong. The block says so, and a person decides what to do with the task.
 - Enterprise clusters only get penpot-nitrate commits with a token that can read that private repo; with `github.token` they get Penpot's commits and a note.
+- With `group_by: file` or `folder`, several clusters can share one task, and the task only keeps the verdict of the last one published. The job summary has them all.
