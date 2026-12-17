@@ -840,17 +840,32 @@ function qaIssues() {
         state: i.state,
         ...(i.closed_at && { closedAt: i.closed_at.slice(0, 10) }),
         createdAt: i.created_at,
-        qaseIds: new Set(
-          (i.body ?? '')
-            .split('\n')
-            .filter((line) => /qase|PENPOT-\d/i.test(line))
-            .flatMap(
-              (line) => line.replace(/https?:\/\/\S+/g, '').match(/\d{1,5}/g) ?? [],
-            ),
-        ),
+        qaseIds: qaseIdsIn(i.body ?? ''),
       })),
   );
   return qaIssuesCache;
+}
+
+/**
+ * Reads the Qase IDs an issue cites: `PENPOT-N` anywhere, links included, and
+ * the numbers listed right after "Qase" ("Qase IDs affected: 948, 950") or
+ * right before it ("2419 (Qase ID)"), so a version or a value on the same line
+ * ("2.20", "5px") isn't taken for one.
+ * @param body - Issue body.
+ * @returns The Qase IDs, as strings.
+ */
+function qaseIdsIn(body: string): Set<string> {
+  const ids = new Set<string>();
+  for (const line of body.split('\n')) {
+    for (const [, id] of line.matchAll(/PENPOT-(\d+)/gi)) ids.add(id);
+    const text = line.replace(/https?:\/\/\S+/g, '');
+    const lists = [
+      text.match(/qase[^\d\n]*(\d[\d,\s]*)/i)?.[1],
+      text.match(/(?<![\d.])(\d[\d,\s]*)\(?qase/i)?.[1],
+    ];
+    for (const id of lists.join(' ').match(/\d+/g) ?? []) ids.add(id);
+  }
+  return ids;
 }
 
 /**
