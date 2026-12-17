@@ -7,6 +7,24 @@ on:
         description: 'penpot/penpot PR: its URL or number, e.g. https://github.com/penpot/penpot/pull/13125'
         required: true
         type: string
+  workflow_call:
+    inputs:
+      pr:
+        required: true
+        type: string
+    outputs:
+      valid:
+        description: 'true when at least one suggested path passed the check'
+        value: ${{ jobs.suggest.outputs.valid }}
+      tests:
+        description: 'Checked paths, space-separated'
+        value: ${{ jobs.suggest.outputs.tests }}
+      grep:
+        description: 'Checked grep, empty when none or dropped'
+        value: ${{ jobs.suggest.outputs.grep }}
+      narrowed:
+        description: 'false when the suggested grep was dropped'
+        value: ${{ jobs.suggest.outputs.narrowed }}
 
 permissions:
   contents: read
@@ -15,6 +33,11 @@ jobs:
   suggest:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      valid: ${{ steps.inputs.outputs.valid }}
+      tests: ${{ steps.inputs.outputs.tests }}
+      grep: ${{ steps.inputs.outputs.grep }}
+      narrowed: ${{ steps.inputs.outputs.narrowed }}
     env:
       PR_INPUT: ${{ inputs.pr }}
       MODEL: opencode-go/${{ vars.OPENCODE_MODEL || 'deepseek-v4.1-flash' }}
@@ -92,6 +115,19 @@ jobs:
             exit 1
           fi
 
+      - name: Check the suggested paths
+        id: inputs
+        run: |
+          python3 -I .github/opencode/check-suggested-inputs.py \
+            "$OPENCODE_DIR/answer.md" "$OPENCODE_DIR/answer-clean.md" \
+            "$OPENCODE_DIR/inputs.json" "$OPENCODE_DIR/inputs.md"
+          {
+            echo "valid=$(jq -r '.valid' "$OPENCODE_DIR/inputs.json")"
+            echo "tests=$(jq -r '.tests | join(" ")' "$OPENCODE_DIR/inputs.json")"
+            echo "grep=$(jq -r '.grep' "$OPENCODE_DIR/inputs.json")"
+            echo "narrowed=$(jq -r '.narrowed' "$OPENCODE_DIR/inputs.json")"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Write summary
         if: always() && env.PR != ''
         run: |
@@ -104,12 +140,18 @@ jobs:
             echo ""
             echo "\`$title\` · \`$MODEL\` ($EFFORT) · $tokens"
             echo ""
-            if [ -s "$OPENCODE_DIR/answer.md" ]; then
+            if [ -s "$OPENCODE_DIR/answer-clean.md" ]; then
+              cat "$OPENCODE_DIR/answer-clean.md"
+            elif [ -s "$OPENCODE_DIR/answer.md" ]; then
               cat "$OPENCODE_DIR/answer.md"
             else
               echo "⚠️ OpenCode returned no answer. Try again, or ask the QA team."
             fi
+            if [ -s "$OPENCODE_DIR/inputs.md" ]; then
+              echo ""
+              cat "$OPENCODE_DIR/inputs.md"
+            fi
             echo ""
             echo "---"
-            echo "Run them from [Manual Penpot Tests on any environment]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/playwright_any_env_manual.yml) → Run workflow. These are AI suggestions from the specs only (no Qase): if a test seems missing or wrong, ask the QA team."
+            echo "To run them, use [Manual Penpot Tests on any environment]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/playwright_any_env_manual.yml), or [Test my Penpot PR]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/test-my-penpot-pr.yml) to suggest and run them in one go. These are AI suggestions from the specs only (no Qase): if a test seems missing or wrong, ask the QA team."
           } >> "$GITHUB_STEP_SUMMARY"

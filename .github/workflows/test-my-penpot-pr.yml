@@ -1,0 +1,58 @@
+name: Test my Penpot PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'penpot/penpot PR: its URL or number, e.g. https://github.com/penpot/penpot/pull/13125'
+        required: true
+        type: string
+      base_url:
+        description: 'Penpot URL to test: the temporary environment you created for your branch'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  suggest:
+    uses: ./.github/workflows/suggest-tests.yml
+    with:
+      pr: ${{ inputs.pr }}
+    secrets: inherit
+
+  tests:
+    needs: suggest
+    if: needs.suggest.outputs.valid == 'true'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/playwright_any_env_manual.yml
+    with:
+      base_url: ${{ inputs.base_url }}
+      tests: ${{ needs.suggest.outputs.tests }}
+      grep: ${{ needs.suggest.outputs.grep }}
+    secrets: inherit
+
+  nothing_to_run:
+    needs: suggest
+    if: always() && needs.suggest.outputs.valid != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write summary
+        env:
+          RESULT: ${{ needs.suggest.result }}
+        run: |
+          {
+            echo "### ⏭️ No tests were run"
+            echo ""
+            if [ "$RESULT" = "success" ]; then
+              echo "None of the suggested paths passed the check (see the suggestion above), so nothing was run against your environment: an empty selection would run the whole suite."
+            else
+              echo "The suggestion step didn't finish ($RESULT), so nothing was run against your environment."
+            fi
+            echo ""
+            echo "Pick the folders or specs by hand and run [Manual Penpot Tests on any environment]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/playwright_any_env_manual.yml), or ask the QA team."
+          } >> "$GITHUB_STEP_SUMMARY"
