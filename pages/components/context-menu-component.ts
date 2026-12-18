@@ -1,5 +1,6 @@
 import { BaseComponent } from '@pages/base-component';
 import { expect, type Locator, type Page } from '@playwright/test';
+import { escapeRegExp } from 'helpers/escape-regexp';
 
 /** Options of the "Copy/Paste as ..." submenu that copy the selection. */
 export type CopyAsOption =
@@ -24,7 +25,7 @@ export class ContextMenuComponent extends BaseComponent {
    * @param name Item label exactly as shown, e.g. 'Bring forward'.
    */
   getItem(name: string): Locator {
-    const exactName = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+    const exactName = new RegExp(`^${escapeRegExp(name)}$`);
     return this.root
       .getByRole('listitem')
       .filter({ has: this.page.locator(':scope > span', { hasText: exactName }) });

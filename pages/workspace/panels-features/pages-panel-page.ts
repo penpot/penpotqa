@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { MainPage } from '@pages/workspace/main-page';
+import { escapeRegExp } from 'helpers/escape-regexp';
 
 export class PagesPanelPage extends MainPage {
   readonly mainPage: MainPage;
@@ -75,7 +76,7 @@ export class PagesPanelPage extends MainPage {
    * @returns The page's row.
    */
   getPageListItemByName(name: string): Locator {
-    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedName = escapeRegExp(name);
     return this.pagesList.filter({ hasText: new RegExp(`^${escapedName}$`) });
   }
 

@@ -1,5 +1,6 @@
 import { BaseComponent } from '@pages/base-component';
 import { type Locator, type Page, expect } from '@playwright/test';
+import { escapeRegExp } from 'helpers/escape-regexp';
 
 /** A member as the "Add people" dialog lists them. */
 export type AddPeopleMember = {
@@ -8,8 +9,6 @@ export type AddPeopleMember = {
   /** Whether they already hold the attribute (their checkbox is checked). */
   selected: boolean;
 };
-
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * The "Add people to <attribute>" dialog, opened from "Add people" in an

@@ -1,7 +1,6 @@
 import { BaseComponent } from '@pages/base-component';
 import { type Locator, type Page, expect } from '@playwright/test';
-
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import { escapeRegExp } from 'helpers/escape-regexp';
 
 /**
  * The "Move teams across organizations" block of the Advanced Permissions tab:

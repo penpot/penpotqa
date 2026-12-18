@@ -1,5 +1,6 @@
 import { BaseComponent } from '@pages/base-component';
 import { type Locator, type Page, expect } from '@playwright/test';
+import { escapeRegExp } from 'helpers/escape-regexp';
 
 /** Who can comment on, or inspect, a shared prototype. */
 export const SharePermission = {
@@ -48,7 +49,7 @@ export class ShareDialogComponent extends BaseComponent {
    * @returns The page's checkbox.
    */
   pageCheckbox(name: string): Locator {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = escapeRegExp(name);
     return this.root.getByRole('checkbox', {
       name: new RegExp(`^${escaped}( \\(current\\))?$`),
     });
