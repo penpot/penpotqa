@@ -931,30 +931,11 @@ insert_final_newline = true
 
 ## 16. Test Data Management
 
-### Penpot Files
+### Penpot Files and Design Tokens
 
-**Location:** `documents/`
-
-| File                                 | Size   | Purpose                |
-| ------------------------------------ | ------ | ---------------------- |
-| `Penpot - Design System v2.0.penpot` | 9.8 MB | Performance testing    |
-| `QA test file.penpot`                | 2.8 MB | General testing        |
-| `QA test file v1.penpot`             | 17 KB  | Version testing        |
-| `text-components-propagation.penpot` | -      | Component testing      |
-| `swap.penpot`                        | -      | Component swap testing |
-
-### Design Token Files
-
-**Location:** `documents/`
-
-| File                              | Size  | Purpose               |
-| --------------------------------- | ----- | --------------------- |
-| `tokens-example.json`             | 53 KB | Token import testing  |
-| `fluid-typescale-tokens-1.json`   | 14 KB | Typography tokens     |
-| `stitches-tokens.json`            | 5 KB  | Stitches integration  |
-| `tokens-for-each-category.json`   | 4 KB  | Multi-category tokens |
-| `import-tokens-error-format.json` | -     | Error validation      |
-| `import-tokens-error-naming.json` | -     | Error validation      |
+**Location:** `documents/`, in folders by purpose (`imports/`, `components/`,
+`shapes/`, `tokens/`, `libraries/`, `archive/`). `documents/README.md` lists every
+file: what it contains, the specs and Qase cases that use it, and where it came from.
 
 ### Image Assets
 

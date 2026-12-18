@@ -11,7 +11,9 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
   tokensPage = new TokensPage(page);
   await tokensPage.clickTokensTab();
   await tokensPage.toolsComp.clickOnTokenToolsButton();
-  await tokensPage.toolsComp.importTokens('documents/tokens-for-each-category.json');
+  await tokensPage.toolsComp.importTokens(
+    'documents/tokens/tokens-for-each-category.json',
+  );
   await tokensPage.setsComp.isSetNameVisible('Global');
 });
 

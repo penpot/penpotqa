@@ -18,9 +18,9 @@ export const pathTest = demoAccountFileTest.extend<PathFixtures>({
   designPanelPage: async ({ page }, use) => use(new DesignPanelPage(page)),
 });
 
-// Same, with documents/straight-curved-path.penpot open instead of a blank file
+// Same, with documents/shapes/straight-curved-path.penpot open instead of a blank file
 // (see ./straight-curved-path.ts). The path editor is not opened, so tests can
 // prepare the canvas first.
 export const pathEditorTest = pathTest.extend({
-  penpotFile: 'documents/straight-curved-path.penpot',
+  penpotFile: 'documents/shapes/straight-curved-path.penpot',
 });

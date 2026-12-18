@@ -1,6 +1,6 @@
 import type { Point } from '@pages/workspace/toolbar/path-editor/path-geometry';
 
-// Contents of documents/straight-curved-path.penpot: one closed path "Path" with
+// Contents of documents/shapes/straight-curved-path.penpot: one closed path "Path" with
 // four nodes, a straight top segment A-B and curved segments B-C, C-D and D-A.
 export const A: Point = { x: 375, y: 282 };
 export const B: Point = { x: 880, y: 282 };

@@ -21,7 +21,7 @@ demoAccountFileTest(
       'Import tokens folder and verify theme is active',
       async () => {
         await tokensPage.toolsComp.importTokensFolder(
-          'documents/tokens-folder-example',
+          'documents/tokens/tokens-folder-example',
         );
         await tokensPage.themesComp.checkSelectedTheme('Mode / Light');
       },
@@ -52,7 +52,7 @@ demoAccountFileTest(
 );
 
 demoAccountFileTest(qase([2217], 'Export tokens'), async () => {
-  const importedFile = 'documents/tokens-example.json';
+  const importedFile = 'documents/tokens/tokens-example.json';
 
   await demoAccountFileTest.step(
     'Import tokens from a single JSON file (PENPOT-2213)',

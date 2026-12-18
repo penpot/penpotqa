@@ -269,7 +269,9 @@ demoAccountApiFixture(
       'Import penpot file and open Tokens panel',
       async () => {
         await dashboardPage.openSidebarItem('Drafts');
-        await dashboardPage.importFileFromProjectPage('documents/2721.penpot');
+        await dashboardPage.importFileFromProjectPage(
+          'documents/tokens/2721.penpot',
+        );
         await dashboardPage.isFilePresentWithName(importedFileName);
         await dashboardPage.openFileWithName(importedFileName);
         await tokensPage.clickTokensTab();

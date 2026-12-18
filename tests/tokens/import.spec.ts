@@ -18,7 +18,9 @@ demoAccountFileTest.describe(() => {
 
   demoAccountFileTest(qase([2213], 'Import tokens'), async () => {
     await demoAccountFileTest.step('Import tokens JSON file', async () => {
-      await tokensPage.toolsComp.importTokens('documents/tokens-example.json');
+      await tokensPage.toolsComp.importTokens(
+        'documents/tokens/tokens-example.json',
+      );
     });
 
     await demoAccountFileTest.step(
@@ -39,7 +41,7 @@ demoAccountFileTest.describe(() => {
         'Import JSON with invalid format and verify parse error',
         async () => {
           await tokensPage.toolsComp.importTokens(
-            'documents/import-tokens-error-format.json',
+            'documents/tokens/import-tokens-error-format.json',
           );
           await tokensPage.checkImportErrorMessage(
             `Import Error: Could not parse JSON.`,
@@ -55,7 +57,7 @@ demoAccountFileTest.describe(() => {
         async () => {
           await tokensPage.toolsComp.clickOnTokenToolsButton();
           await tokensPage.toolsComp.importTokens(
-            'documents/import-tokens-error-naming.json',
+            'documents/tokens/import-tokens-error-naming.json',
           );
           await tokensPage.checkImportErrorMessage(
             `Import Error: Invalid token name in JSON.`,
@@ -78,7 +80,9 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step(
         'Import tokens file with validation errors',
         async () => {
-          await tokensPage.toolsComp.importTokens('documents/stitches-tokens.json');
+          await tokensPage.toolsComp.importTokens(
+            'documents/tokens/stitches-tokens.json',
+          );
         },
       );
 
@@ -96,7 +100,7 @@ demoAccountFileTest.describe(() => {
   demoAccountFileTest(qase([2252], 'Import tokens multi-file folder'), async () => {
     await demoAccountFileTest.step('Import tokens multi-file folder', async () => {
       await tokensPage.toolsComp.importTokensFolder(
-        'documents/tokens-folder-example',
+        'documents/tokens/tokens-folder-example',
       );
     });
 
@@ -118,7 +122,7 @@ demoAccountFileTest.describe(() => {
           'Import tokens zip with a single file',
           async () => {
             await tokensPage.toolsComp.importTokensZip(
-              'documents/tokens-single-file.zip',
+              'documents/tokens/tokens-single-file.zip',
             );
           },
         );
@@ -140,7 +144,7 @@ demoAccountFileTest.describe(() => {
           'Import tokens zip with multiple files',
           async () => {
             await tokensPage.toolsComp.importTokensZip(
-              'documents/tokens-multifile.zip',
+              'documents/tokens/tokens-multifile.zip',
             );
           },
         );
@@ -167,7 +171,7 @@ demoAccountFileTest.describe(() => {
           'Import tokens zip with skipped tokens',
           async () => {
             await tokensPage.toolsComp.importTokensZip(
-              'documents/tokens-multifile-with-skipped-tokens.zip',
+              'documents/tokens/tokens-multifile-with-skipped-tokens.zip',
             );
           },
         );
@@ -203,7 +207,7 @@ demoAccountFileTest.describe(() => {
           'Import empty or invalid zip file',
           async () => {
             await tokensPage.toolsComp.importTokensZip(
-              'documents/tokens-invalid.zip',
+              'documents/tokens/tokens-invalid.zip',
             );
           },
         );
@@ -243,7 +247,7 @@ demoAccountApiFixture.describe(() => {
         async () => {
           await dashboardPage.openSidebarItem('Drafts');
           await dashboardPage.importFileFromProjectPage(
-            'documents/penpot-file-with-tokens.penpot',
+            'documents/tokens/penpot-file-with-tokens.penpot',
           );
           await dashboardPage.isFilePresentWithName(
             '⚙️ Design Tokens Starter Set | Edited',

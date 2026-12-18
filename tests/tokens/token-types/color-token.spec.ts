@@ -193,7 +193,9 @@ demoAccountFileTest.describe(() => {
       await demoAccountFileTest.step('Import the token test file', async () => {
         await tokensPage.clickTokensTab();
         await tokensPage.toolsComp.clickOnTokenToolsButton();
-        await tokensPage.toolsComp.importTokens('documents/tokens-example.json');
+        await tokensPage.toolsComp.importTokens(
+          'documents/tokens/tokens-example.json',
+        );
       });
 
       await demoAccountFileTest.step(

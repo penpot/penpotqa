@@ -10,7 +10,7 @@ import { demoAccountApiFixture } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 const libraryName = 'Library A';
-const libraryFilePath = 'documents/tokens/library-a.penpot';
+const libraryFilePath = 'documents/libraries/library-a.penpot';
 const redTokenName = 'red';
 const redTokenDesktopValue = '#ec1c1c';
 

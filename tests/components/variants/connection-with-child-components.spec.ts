@@ -6,7 +6,7 @@ import { DesignPanelPage } from '@pages/workspace/design-panel-page';
 import { ColorPalettePage } from '@pages/workspace/color-palette-page';
 import { SampleData } from 'helpers/sample-data';
 
-const FIGURE_FILE = 'documents/figure.penpot';
+const FIGURE_FILE = 'documents/components/figure.penpot';
 
 const sampleData = new SampleData();
 

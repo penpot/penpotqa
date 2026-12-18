@@ -7,7 +7,7 @@ import { demoAccountFileTest } from 'fixtures';
 import { qase } from 'playwright-qase-reporter/playwright';
 
 // 80 layers ("Layer 01" to "Layer 80"), 80 components and 150 color tokens.
-const TEST_FILE = 'documents/sidebar_scroll_tabs.penpot';
+const TEST_FILE = 'documents/shapes/sidebar_scroll_tabs.penpot';
 const LAYER_SEARCH_TEXT = 'Layer';
 
 let assetsList: ScrollableListComponent;

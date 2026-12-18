@@ -23,7 +23,7 @@ demoAccountFileTest.describe('Numeric inputs', () => {
       await tokensPage.clickTokensTab();
       await tokensPage.toolsComp.clickOnTokenToolsButton();
       await tokensPage.toolsComp.importTokens(
-        'documents/tokens-for-each-category.json',
+        'documents/tokens/tokens-for-each-category.json',
       );
       await tokensPage.setsComp.isSetNameVisible('Global');
     });
@@ -217,7 +217,7 @@ demoAccountApiFixture.describe(
 
       await dashboardPage.openSidebarItem('Drafts');
       await dashboardPage.importFileFromProjectPage(
-        'documents/num-inputs-in-set-themes.penpot',
+        'documents/tokens/num-inputs-in-set-themes.penpot',
       );
       await dashboardPage.isFilePresentWithName('num inputs in set/themes');
       await dashboardPage.openFileWithName('num inputs in set/themes');
