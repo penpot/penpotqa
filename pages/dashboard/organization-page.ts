@@ -1,5 +1,6 @@
 import { type Locator, type Page, expect } from '@playwright/test';
 import { BasePage } from '../base-page';
+import { escapeRegExp } from 'helpers/escape-regexp';
 import { waitSecondMessage, getRegisterMessage } from 'helpers/gmail';
 
 /** Enterprise "Organization" entry points on the dashboard: org switcher, promo
@@ -498,12 +499,9 @@ export class OrganizationPage extends BasePage {
     await expect(
       this.page,
       `Redirected to the identity provider's login page (${issuerOrigin})`,
-    ).toHaveURL(
-      new RegExp(`^${issuerOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`),
-      {
-        timeout: 30000,
-      },
-    );
+    ).toHaveURL(new RegExp(`^${escapeRegExp(issuerOrigin)}/`), {
+      timeout: 30000,
+    });
   }
 
   /** A zero-org account shows no org name under the current team in the switcher. */

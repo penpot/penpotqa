@@ -13,6 +13,7 @@ import {
   ShadowTokensComponent,
   ShadowToken,
 } from '@pages/workspace/tokens/token-components/shadow-tokens-component';
+import { escapeRegExp } from 'helpers/escape-regexp';
 
 export enum TokenClass {
   Color = 'Color',
@@ -428,7 +429,7 @@ export class TokensComponent {
   async isMenuItemWithNameSelected(tokenName: string, itemName: string) {
     await this.rightClickOnTokenWithName(tokenName);
 
-    const escaped = itemName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = escapeRegExp(itemName);
 
     const menuItem = this.tokenContextMenu
       .getByRole('listitem')
@@ -462,7 +463,7 @@ export class TokensComponent {
       .filter({ hasText: subMenuName });
     await subMenu.hover();
 
-    const escaped = itemName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = escapeRegExp(itemName);
 
     const menuItem = subMenu
       .getByRole('listitem')
@@ -489,7 +490,7 @@ export class TokensComponent {
    * @returns Locator for the section's "All" <li> row.
    */
   private getAllMenuItemWithSectionName(sectionName: string): Locator {
-    const escaped = sectionName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = escapeRegExp(sectionName);
     return this.tokenContextMenu
       .locator('.main_ui_workspace_tokens_management_context_menu__menu-item-hint')
       .filter({ hasText: new RegExp(`^${escaped}$`) })
@@ -572,7 +573,7 @@ export class TokensComponent {
       .filter({ hasText: subMenuName });
     await subMenu.hover();
 
-    const escaped = sectionName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = escapeRegExp(sectionName);
 
     // Same DOM assumption as isAllMenuItemWithSectionNameSelected: the hint
     // span only appears on the "All" row of a section. Assert it explicitly
@@ -665,7 +666,7 @@ export class TokensComponent {
    * token name and may be prefixed by a state label (e.g. "Missing reference").
    */
   getTokenPillByName(tokenName: string): Locator {
-    const escaped = tokenName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = escapeRegExp(tokenName);
     return this.page.getByRole('button', {
       name: new RegExp(`(^|\\s)${escaped}$`),
     });

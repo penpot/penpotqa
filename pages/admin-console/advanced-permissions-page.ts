@@ -2,6 +2,7 @@ import { MoveTeamsPermissionComponent } from '@pages/admin-console/move-teams-pe
 import { PermissionControlComponent } from '@pages/admin-console/permission-control-component';
 import { BasePage } from '@pages/base-page';
 import { type Locator, type Page, expect } from '@playwright/test';
+import { escapeRegExp } from 'helpers/escape-regexp';
 
 /**
  * Named option labels for each Advanced Permissions dropdown, for typed use
@@ -49,8 +50,6 @@ const PERMISSION_TITLES: Record<AdvancedPermissionValue, string> = {
   [NewTeamMembersPermission.AnyoneIncludingExternal]: 'New team members',
   [NewTeamMembersPermission.OrganizationMembersOnly]: 'New team members',
 };
-
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Covers the Admin Console's Advanced Permissions tab

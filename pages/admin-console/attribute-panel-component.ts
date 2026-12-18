@@ -1,6 +1,7 @@
 import { AddPeopleDialogComponent } from '@pages/admin-console/add-people-dialog-component';
 import { BaseComponent } from '@pages/base-component';
 import { type Locator, type Page, expect } from '@playwright/test';
+import { escapeRegExp } from 'helpers/escape-regexp';
 
 /** A control that points at an attribute, as the panel's "Used by" lists it. */
 export type AttributeUsage = {
@@ -12,8 +13,6 @@ export type AttributeUsage = {
 
 /** A person who holds an attribute, as the panel's People table lists them. */
 export type AttributeHolder = { name: string; email: string };
-
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * The side panel of the Admin Console's Attributes tab, opened by clicking an

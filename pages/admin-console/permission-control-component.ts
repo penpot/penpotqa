@@ -1,6 +1,7 @@
 import { VacantTeamsDialogComponent } from '@pages/admin-console/vacant-teams-dialog-component';
 import { BaseComponent } from '@pages/base-component';
 import { type Locator, type Page, expect } from '@playwright/test';
+import { escapeRegExp } from 'helpers/escape-regexp';
 
 /** The two parts of an attribute restriction, as their buttons read. */
 export const RestrictionPart = {
@@ -10,8 +11,6 @@ export const RestrictionPart = {
 
 export type RestrictionPartName =
   (typeof RestrictionPart)[keyof typeof RestrictionPart];
-
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * The block of one Advanced Permissions control (e.g. Send invitations): the

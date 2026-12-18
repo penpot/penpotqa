@@ -1,5 +1,6 @@
 import { BaseComponent } from '@pages/base-component';
 import { type Locator, type Page, expect } from '@playwright/test';
+import { escapeRegExp } from 'helpers/escape-regexp';
 
 /** The logged-in user's role in a team of the "View teams" list. */
 export const ViewTeamsRole = {
@@ -11,8 +12,6 @@ export type ViewTeamsRoleName = (typeof ViewTeamsRole)[keyof typeof ViewTeamsRol
 
 /** A team of the "View teams" list, with the logged-in user's role in it. */
 export type TeamLeftWithNobody = { name: string; role: ViewTeamsRoleName };
-
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * The 'Delete "<attribute>"?' dialog of the Attributes tab, shown when someone
