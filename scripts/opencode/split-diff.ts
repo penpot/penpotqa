@@ -7,8 +7,9 @@
  * hunk bigger than MAX_BYTES gets a part of its own.
  *
  * Usage: node scripts/opencode/split-diff.ts <diff> <out dir> [max bytes].
- * Writes <out dir>/part-NNN.diff and prints the number of parts. review-part.sh
- * passes a smaller max to split a part the model couldn't answer in two.
+ * Writes <out dir>/part-NNN.diff and prints the number of parts. review-part.ts
+ * calls splitDiff() with a smaller max to split a part the model couldn't
+ * answer in two.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
