@@ -160,7 +160,7 @@ jobs:
                    + (if $failed > 0
                       then " \($failed) diff part(s) got no answer and were not reviewed (reason: \($reasons))."
                       else "" end))}' |
-            python3 -I .github/opencode/validate-comments.py "$REVIEW_DIR/full.diff" |
+            node scripts/opencode/validate-comments.ts "$REVIEW_DIR/full.diff" |
             gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --input - --jq .html_url
 
       - name: Report a failed review
