@@ -53,13 +53,22 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
+            /.nvmrc
             /tests/
             /pages/
             /.claude/skills/suggest-tests/
             /.claude/skills/qase-from-issue/references/classification.md
             /.github/opencode/
             /.github/actions/setup-opencode/
+            /scripts/opencode/
           sparse-checkout-cone-mode: false
+
+      # Runs scripts/opencode/check-suggested-inputs.ts with plain `node` (no
+      # dependencies, no npm ci).
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
 
       - name: Install OpenCode
         uses: ./.github/actions/setup-opencode
@@ -118,7 +127,7 @@ jobs:
       - name: Check the suggested paths
         id: inputs
         run: |
-          python3 -I .github/opencode/check-suggested-inputs.py \
+          node scripts/opencode/check-suggested-inputs.ts \
             "$OPENCODE_DIR/answer.md" "$OPENCODE_DIR/answer-clean.md" \
             "$OPENCODE_DIR/inputs.json" "$OPENCODE_DIR/inputs.md"
           {
