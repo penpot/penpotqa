@@ -5,7 +5,6 @@
 
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "esModuleInterop": true,
     "resolveJsonModule": true,
     "types": ["node"],
 
@@ -14,6 +13,7 @@
 
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
 

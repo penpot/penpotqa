@@ -59,10 +59,11 @@ jobs:
             /.github/opencode/
             /.github/actions/setup-opencode/
             /scripts/opencode/
+            /scripts/skills/
           sparse-checkout-cone-mode: false
 
-      # Runs the TypeScript scripts in scripts/opencode/ with plain `node`
-      # (no dependencies, no npm ci).
+      # Runs the TypeScript scripts in scripts/opencode/ and scripts/skills/ with
+      # plain `node` (no dependencies, no npm ci).
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -113,7 +114,7 @@ jobs:
           fi
           node scripts/opencode/split-diff.ts "$REVIEW_DIR/change.diff" "$REVIEW_DIR/parts"
           for part in "$REVIEW_DIR"/parts/part-*.diff; do
-            bash .github/opencode/build-prompt.sh "$part" > "${part%.diff}.prompt"
+            node scripts/opencode/build-prompt.ts "$part" > "${part%.diff}.prompt"
           done
 
       # One call per part, three parts at a time (review-part.sh). A part with

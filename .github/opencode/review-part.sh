@@ -55,7 +55,7 @@ for half in "$base.halves"/part-*.diff; do
   # Halves are named after their parent: part-003-001, part-003-002...
   child="$(dirname "$base")/$name-$(basename "$half" .diff | sed 's/^part-//')"
   mv "$half" "$child.diff"
-  bash .github/opencode/build-prompt.sh "$child.diff" > "$child.prompt"
+  node scripts/opencode/build-prompt.ts "$child.diff" > "$child.prompt"
   SPLIT_DEPTH=$((depth + 1)) bash "$0" "$child.prompt"
 done
 exit 0
