@@ -43,7 +43,7 @@ cut -c1-400 "$base.events"
 size=$(wc -c < "$base.diff")
 count=1
 if (( depth < 2 )); then
-  count=$(python3 -I .github/opencode/split-diff.py "$base.diff" "$base.halves" $(( (size + 1) / 2 )))
+  count=$(node scripts/opencode/split-diff.ts "$base.diff" "$base.halves" $(( (size + 1) / 2 )))
 fi
 if (( count < 2 )); then
   echo "$name: can't be split again, not reviewed"

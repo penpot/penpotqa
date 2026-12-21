@@ -54,10 +54,19 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
+            /.nvmrc
             /.claude/skills/
             /.github/opencode/
             /.github/actions/setup-opencode/
+            /scripts/opencode/
           sparse-checkout-cone-mode: false
+
+      # Runs the TypeScript scripts in scripts/opencode/ with plain `node`
+      # (no dependencies, no npm ci).
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
 
       - name: Acknowledge the request
         if: github.event_name == 'issue_comment'
@@ -79,7 +88,7 @@ jobs:
       # only the skills the diff touches, the PR title, files and description
       # (as data), and carries part of the diff inline without the removed
       # lines (only added lines are reviewed; the deleted files are listed). The
-      # diff is split into parts of at most 15 KB (split-diff.py), one model
+      # diff is split into parts of at most 15 KB (split-diff.ts), one model
       # call each:
       # on a whole 76 KB diff (#1029) the model spent its whole output budget
       # reasoning and wrote nothing, at any effort, and parts of 20-30 KB still
@@ -102,7 +111,7 @@ jobs:
             echo "SKIP=true" >> "$GITHUB_ENV"
             exit 0
           fi
-          python3 -I .github/opencode/split-diff.py "$REVIEW_DIR/change.diff" "$REVIEW_DIR/parts"
+          node scripts/opencode/split-diff.ts "$REVIEW_DIR/change.diff" "$REVIEW_DIR/parts"
           for part in "$REVIEW_DIR"/parts/part-*.diff; do
             bash .github/opencode/build-prompt.sh "$part" > "${part%.diff}.prompt"
           done
