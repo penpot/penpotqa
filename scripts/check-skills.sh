@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Every skill in .claude/skills needs `metadata.scope` (`code` or `workflow`) in
 # its frontmatter and a row with the same scope in .claude/skills/README.md: the
-# OpenCode review (.github/opencode/build-prompt.sh) picks its skills by scope.
+# OpenCode review (scripts/opencode/build-prompt.ts) picks its skills by scope.
 # It also checks that the tests/ paths in suggest-tests/references/area-map.md
 # exist. Reads the staged copies (the git index), so it checks what the commit
 # will hold.
@@ -13,7 +13,8 @@ errors=0
 
 while IFS= read -r skill; do
   name=$(basename "$(dirname "$skill")")
-  # Same frontmatter parsing as .github/opencode/build-prompt.sh: change both.
+  # Same frontmatter parsing as skillScope() in scripts/skills/frontmatter.ts:
+  # change both.
   scope=$(awk 'NR == 1 && /^---/ { in_fm = 1; next }
     in_fm && /^---/ { exit }
     in_fm && /^metadata:/ { in_md = 1; next }
