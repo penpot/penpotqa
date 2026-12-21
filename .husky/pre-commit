@@ -1,5 +1,5 @@
 git diff --cached --name-only -z --diff-filter=ACMR | xargs -0 -r prettier --write --ignore-unknown
 git update-index --again
 if git diff --cached --name-only | grep -qE '^(\.claude/skills|tests)/'; then
-  bash scripts/check-skills.sh
+  node scripts/skills/check-skills.ts
 fi
