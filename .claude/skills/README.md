@@ -35,7 +35,7 @@ metadata:
   them as any other skill, but the OpenCode review ignores them.
 
 `scope` is required. A skill without it is left out of the OpenCode review, and
-the pre-commit hook (`scripts/check-skills.sh`) blocks the commit.
+the pre-commit hook (`scripts/skills/check-skills.ts`) blocks the commit.
 
 ## Reference files and scripts
 
@@ -67,9 +67,9 @@ Every new skill needs, in the same commit:
    review.
 3. A row in the table above, with the same scope in the Scope column.
 
-The pre-commit hook runs `scripts/check-skills.sh` when a commit touches
+The pre-commit hook runs `scripts/skills/check-skills.ts` when a commit touches
 `.claude/skills/` or `tests/` and stops it if any of these is missing. Run it
-by hand with `bash scripts/check-skills.sh`.
+by hand with `node scripts/skills/check-skills.ts`.
 
 The same script checks that every `tests/…` path in
 `suggest-tests/references/area-map.md` still exists. When you move or rename

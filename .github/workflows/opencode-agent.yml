@@ -117,7 +117,7 @@ jobs:
             node scripts/opencode/build-prompt.ts "$part" > "${part%.diff}.prompt"
           done
 
-      # One call per part, three parts at a time (review-part.sh). A part with
+      # One call per part, three parts at a time (review-part.ts). A part with
       # no answer is split into parts of about half its size and each one
       # reviewed, at most twice;
       # a part that still has no answer is reported in the review instead of
@@ -129,7 +129,7 @@ jobs:
           OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
         run: |
           ls "$REVIEW_DIR"/parts/part-*.prompt |
-            xargs -P 3 -n 1 bash .github/opencode/review-part.sh
+            xargs -P 3 -n 1 node scripts/opencode/review-part.ts
           ls "$REVIEW_DIR"/parts/part-*.answer > /dev/null 2>&1 ||
             { echo "OpenCode returned no text for any part"; exit 1; }
 
