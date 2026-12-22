@@ -1,0 +1,42 @@
+# Deploys the Cloudflare Worker that starts the daily PRE run (scripts/daily-cron).
+# Run it again after changing the Worker or renewing ORG_WORKFLOW_TOKEN.
+
+name: Deploy daily cron
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: PRE # grants access to MATTERMOST_WEBHOOK_DAILY_REPORT
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Enabling an active workflow changes nothing, but needs the same permission as starting it
+      - name: Check the token can start the daily run
+        env:
+          GH_TOKEN: ${{ secrets.ORG_WORKFLOW_TOKEN }}
+        run: gh api -X PUT repos/penpot/penpotqa/actions/workflows/playwright_pre_daily.yml/enable
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4'
+          workingDirectory: scripts/daily-cron
+          command: deploy
+          secrets: |
+            WORKFLOW_TOKEN
+            MATTERMOST_WEBHOOK_URL
+        env:
+          WORKFLOW_TOKEN: ${{ secrets.ORG_WORKFLOW_TOKEN }}
+          MATTERMOST_WEBHOOK_URL: ${{ secrets.MATTERMOST_WEBHOOK_DAILY_REPORT }}

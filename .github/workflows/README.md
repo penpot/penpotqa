@@ -7,7 +7,8 @@ The reports bucket and the AWS region come from the `AWS_S3_BUCKET` and `AWS_REG
 | Workflow                                       | File                               | Trigger                    | Docs                                                     |
 | ---------------------------------------------- | ---------------------------------- | -------------------------- | -------------------------------------------------------- |
 | Report triage                                  | `release-triage.yml`               | Manual                     | ⬇️ [see below](#report-triage)                           |
-| Daily Penpot Regression Tests on PRE           | `playwright_pre_daily.yml`         | Scheduled + manual         | _TBD_                                                    |
+| Daily Penpot Regression Tests on PRE           | `playwright_pre_daily.yml`         | Cloudflare cron + manual   | ⬇️ [see below](#daily-cron)                              |
+| Deploy daily cron                              | `daily-cron-deploy.yml`            | Manual                     | ⬇️ [see below](#daily-cron)                              |
 | Manual Penpot Tests for PR                     | `playwright_pr_manual.yml`         | Manual                     | _TBD_                                                    |
 | Manual Penpot Tests (TESTS environment)        | `playwright_tests_manual.yml`      | Manual                     | _TBD_                                                    |
 | Manual Enterprise Plan Tests (PRE environment) | `playwright_enterprise_manual.yml` | Manual                     | _TBD_                                                    |
@@ -21,6 +22,15 @@ The reports bucket and the AWS region come from the `AWS_S3_BUCKET` and `AWS_REG
 | CodeQL                                         | `github-code-scanning/codeql`      | Scheduled (GitHub-managed) | —                                                        |
 | Copilot code review                            | `copilot-pull-request-reviewer/*`  | On PR (GitHub-managed)     | —                                                        |
 | pages-build-deployment                         | `pages/pages-build-deployment`     | On push (GitHub-managed)   | —                                                        |
+
+---
+
+## Daily cron
+
+A Cloudflare Worker (`scripts/daily-cron`) starts `playwright_pre_daily.yml` at 20:00 Europe/Madrid, Sunday to Thursday, because GitHub's `schedule` event started it hours late. If GitHub rejects the request, the Worker posts the error to the daily report channel.
+
+- **To change the time or the days:** edit `MADRID_HOUR` in `worker.ts` and `crons` in `wrangler.toml`, merge, and run **Deploy daily cron**.
+- **Secrets:** `ORG_WORKFLOW_TOKEN` (needs Actions write on this repo), `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the organization, and `MATTERMOST_WEBHOOK_DAILY_REPORT` from the **PRE** environment. The Worker keeps its own copy of the token, so run **Deploy daily cron** again when it's renewed.
 
 ---
 

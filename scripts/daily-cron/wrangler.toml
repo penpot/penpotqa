@@ -1,0 +1,12 @@
+name = "penpotqa-daily-cron"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+# UTC, Sunday to Thursday: 20:00 in Madrid is 18:00 in summer and 19:00 in winter.
+crons = ["0 18,19 * * SUN-THU"]
+
+[observability]
+enabled = true

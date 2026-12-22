@@ -1,8 +1,6 @@
 name: Daily Penpot Regression Tests on PRE
 on:
-  schedule: ## run tests at 20:50 UTC (22:50 UTC+2) on every day-of-week from Sunday through Thursday
-    - cron: '50 20 * * 0-4'
-  workflow_dispatch:
+  workflow_dispatch: ## started by scripts/daily-cron at 20:00 Europe/Madrid, Sunday to Thursday
 
 permissions:
   contents: write

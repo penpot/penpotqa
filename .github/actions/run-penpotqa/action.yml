@@ -187,7 +187,7 @@ runs:
         GH_TOKEN: ${{ github.token }}
       run: |
         IDS=$(gh run list --repo penpot/penpotqa \
-          --workflow playwright_pre_daily.yml --branch main --event schedule \
+          --workflow playwright_pre_daily.yml --branch main \
           --status completed --limit 5 --json databaseId --jq '.[].databaseId')
         for ID in $IDS; do
           if curl -fsS -o "$RUNNER_TEMP/pre-results.json" \

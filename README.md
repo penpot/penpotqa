@@ -183,13 +183,12 @@ For each environment the appropriate secrets were added:
 
 2 _.yml_ files were added into _.github/workflows_ directory with settings for environments:
 
-- tests for _PRE_ env will be run by schedule: each Thursday at 6:00 am UTC (and also it is possible to trigger them manually)
+- tests for _PRE_ env run at 20:00 Europe/Madrid, Sunday to Thursday (and also it is possible to trigger them manually)
 - tests for _PRO_ env will be run only by request and triggered manually
 
 **Note**:
 
-- The UTC time is used for schedule set up.
-- There may be a delay for start running tests by schedule. It will take nearly 5-15 minutes.
+- The daily run is started by a Cloudflare Worker, see [Daily cron](.github/workflows/README.md#daily-cron).
 
 There are 2 workflows on _Actions_ tab:
 
