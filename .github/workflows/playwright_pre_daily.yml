@@ -59,7 +59,7 @@ jobs:
             echo "🔗 [View run in Qase]($QASE_LINK)" >> $GITHUB_STEP_SUMMARY
           fi
 
-          TESTDINO_URL=$(grep -oP 'https://app\.testdino\.com/\S+/test-runs/\S+' test-output.log | head -1)
+          TESTDINO_URL=$(grep -oP 'https://app\.testdino\.com/\S+/test-runs/\S+' test-output.log | head -1 || true)
           echo "testdino-url=$TESTDINO_URL" >> $GITHUB_OUTPUT
 
       - name: Generate and Upload Reports
@@ -164,7 +164,7 @@ jobs:
             echo "🔗 [View run in Qase]($QASE_LINK)" >> $GITHUB_STEP_SUMMARY
           fi
 
-          TESTDINO_URL=$(grep -oP 'https://app\.testdino\.com/\S+/test-runs/\S+' test-output.log | head -1)
+          TESTDINO_URL=$(grep -oP 'https://app\.testdino\.com/\S+/test-runs/\S+' test-output.log | head -1 || true)
           echo "testdino-url=$TESTDINO_URL" >> $GITHUB_OUTPUT
 
       - name: Generate and Upload Reports
