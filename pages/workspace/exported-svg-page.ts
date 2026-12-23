@@ -259,6 +259,34 @@ export class ExportedSvgPage {
   }
 
   /**
+   * Checks a text exported on a curve: every letter is its own `<text>`, in
+   * order, each one turned to a different angle.
+   * @param letters Expected letters without spaces, e.g. 'Helloworld!'.
+   */
+  async checkLettersFollowCurve(letters: string) {
+    const drawn = await this.page.locator('text').evaluateAll((texts) =>
+      texts
+        .map((text) => {
+          const { a, b } = (text as SVGTextElement).transform.baseVal.consolidate()!
+            .matrix;
+          return {
+            letter: text.textContent!.trim(),
+            angle: Math.round((Math.atan2(b, a) * 180) / Math.PI),
+          };
+        })
+        .filter(({ letter }) => letter !== ''),
+    );
+    expect(
+      drawn.map(({ letter }) => letter).join(''),
+      this.label('Letters are drawn in order'),
+    ).toBe(letters);
+    expect(
+      new Set(drawn.map(({ angle }) => angle)).size,
+      this.label('Each letter has its own angle'),
+    ).toBe(drawn.length);
+  }
+
+  /**
    * Renders the SVG on a canvas at its own size (1px = 1 SVG unit) and
    * returns the colour at `point`. As in an `<img>`, linked Penpot images and
    * fonts are not loaded, which matches opening the file outside Penpot.
