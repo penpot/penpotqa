@@ -114,8 +114,8 @@ is covered), 489 (create path from the toolbar — unstable but automated),
 
 ## Priority
 
-The conventions above don't define priority. Until the team does, derive it
-from the failure impact of what the case checks, and say so in the preview:
+Derive priority from the failure impact of what the case checks, and say so
+in the preview:
 
 | Failure impact | Priority |
 | -------------- | -------- |
@@ -123,3 +123,18 @@ from the failure impact of what the case checks, and say so in the preview:
 | High           | high     |
 | Medium         | medium   |
 | Low            | low      |
+
+**Every regression case is High or Critical** (a team rule). A case whose
+failure impact is only Medium or Low is not a regression case: make it
+non-regression, keep its own priority, and leave it manual. So the order of
+decisions is impact first, then type and automation from it:
+
+- Critical or High impact → regression, to be automated unless it can't be
+  automated reliably (say why).
+- Medium or Low impact → non-regression, manual.
+
+Check the result against the 30–40% automated share before showing the
+preview: when most of an issue's cases come out as regression and to be
+automated, the impact was probably overrated. Ask "if this fails, can the
+user still do their work?" for each one, and look for the case whose failure
+blocks the feature's purpose: that one is Critical.

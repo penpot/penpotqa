@@ -5,19 +5,20 @@ when a task matches its description; you can also run it by name, e.g.
 `/coverage-check 1090`. Each skill lives in its own folder with a `SKILL.md`
 and, for some, reference files or scripts.
 
-| Skill                                                         | Use it to                                                                                                                                               | Run with                          | Scope      |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------- |
-| [`automate-case`](automate-case/SKILL.md)                     | Automate Qase cases end to end, from case IDs or a Taiga task: branch, case check, live try, plan, spec, run, Qase and Taiga updates, short PR summary. | case IDs, suite or Taiga task     | `workflow` |
-| [`coverage-check`](coverage-check/SKILL.md)                   | Check whether a scenario, Qase case, suite or spec is covered, manually (Qase) and automatically (specs), and find mismatches between them. Read-only.  | case IDs, suite, scenario or spec | `workflow` |
-| [`suggest-tests`](suggest-tests/SKILL.md)                     | For Penpot devs: suggest which tests to run against their branch from a PR, diff or description, with workflow inputs and the local command. Read-only. | PR URL, branch or description     | `workflow` |
-| [`qase-from-issue`](qase-from-issue/SKILL.md)                 | Turn a `penpot/penpot` or `penpot/penpot-nitrate` issue into PENPOT test cases in Qase, after checking for duplicates and outdated cases.               | issue URL                         | `workflow` |
-| [`bug-report`](bug-report/SKILL.md)                           | Draft and file a `penpot/penpot` bug issue from its template, after a duplicate search, listing the specs and Qase cases it affects.                    | bug description or failing test   | `workflow` |
-| [`taiga-tasks`](taiga-tasks/SKILL.md)                         | Create Taiga epics, stories and tasks (tagged `created-from-claude`) after a preview. Needs `TAIGA_*` in `.env`.                                        | what to track or story ref        | `workflow` |
-| [`spec-conventions`](spec-conventions/SKILL.md)               | Follow the conventions every spec needs: imports, file-scope page objects, team names, typed fixtures, null guards, steps and Qase IDs.                 | —                                 | `code`     |
-| [`page-objects`](page-objects/SKILL.md)                       | Decide where a locator or method goes, and build pages and scoped components that mirror the Penpot UI.                                                 | —                                 | `code`     |
-| [`test-suite-patterns`](test-suite-patterns/SKILL.md)         | Write specs and suites: assertions in page objects, fixtures, steps, waiting for saves, timing races, test data.                                        | —                                 | `code`     |
-| [`visual-snapshots`](visual-snapshots/SKILL.md)               | Add, review or update `toHaveScreenshot` snapshots (Ubuntu 24.04, 1920x969, headless).                                                                  | —                                 | `code`     |
-| [`js-to-ts-spec-migration`](js-to-ts-spec-migration/SKILL.md) | Migrate a `.spec.js` file, its fixtures and snapshots to TypeScript.                                                                                    | spec path                         | `code`     |
+| Skill                                                         | Use it to                                                                                                                                                                                      | Run with                               | Scope      |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------- |
+| [`automate-case`](automate-case/SKILL.md)                     | Automate Qase cases end to end, from case IDs or a Taiga task: branch, case check, live try, plan, spec, run, Qase and Taiga updates, short PR summary.                                        | case IDs, suite or Taiga task          | `workflow` |
+| [`coverage-check`](coverage-check/SKILL.md)                   | Check whether a scenario, Qase case, suite or spec is covered, manually (Qase) and automatically (specs), and find mismatches between them. Read-only.                                         | case IDs, suite, scenario or spec      | `workflow` |
+| [`suggest-tests`](suggest-tests/SKILL.md)                     | For Penpot devs: suggest which tests to run against their branch from a PR, diff or description, with workflow inputs and the local command. Read-only.                                        | PR URL, branch or description          | `workflow` |
+| [`qase-from-issue`](qase-from-issue/SKILL.md)                 | Turn a `penpot/penpot` or `penpot/penpot-nitrate` issue into PENPOT test cases in Qase, after checking for duplicates and outdated cases.                                                      | issue URL                              | `workflow` |
+| [`bug-report`](bug-report/SKILL.md)                           | Draft and file a `penpot/penpot` bug issue from its template, after a duplicate search, listing the specs and Qase cases it affects.                                                           | bug description or failing test        | `workflow` |
+| [`validate-issue`](validate-issue/SKILL.md)                   | Prepare the manual validation of a fixed issue or the "Ready for QA" queue: where to see it before and after, short steps, risks, a double-check of your file or screenshot, draft QA comment. | issue URL(s), or nothing for the queue | `workflow` |
+| [`taiga-tasks`](taiga-tasks/SKILL.md)                         | Create Taiga epics, stories and tasks (tagged `created-from-claude`) after a preview. Needs `TAIGA_*` in `.env`.                                                                               | what to track or story ref             | `workflow` |
+| [`spec-conventions`](spec-conventions/SKILL.md)               | Follow the conventions every spec needs: imports, file-scope page objects, team names, typed fixtures, null guards, steps and Qase IDs.                                                        | —                                      | `code`     |
+| [`page-objects`](page-objects/SKILL.md)                       | Decide where a locator or method goes, and build pages and scoped components that mirror the Penpot UI.                                                                                        | —                                      | `code`     |
+| [`test-suite-patterns`](test-suite-patterns/SKILL.md)         | Write specs and suites: assertions in page objects, fixtures, steps, waiting for saves, timing races, test data.                                                                               | —                                      | `code`     |
+| [`visual-snapshots`](visual-snapshots/SKILL.md)               | Add, review or update `toHaveScreenshot` snapshots (Ubuntu 24.04, 1920x969, headless).                                                                                                         | —                                      | `code`     |
+| [`js-to-ts-spec-migration`](js-to-ts-spec-migration/SKILL.md) | Migrate a `.spec.js` file, its fixtures and snapshots to TypeScript.                                                                                                                           | spec path                              | `code`     |
 
 ## Scope
 
@@ -52,6 +53,11 @@ the pre-commit hook (`scripts/skills/check-skills.ts`) blocks the commit.
   - `outdated-cases.md`: handling cases and specs a change makes outdated.
   - `csv-format.md`: the Qase CSV import format (fallback when the MCP is down).
 
+- `validate-issue/scripts/deployed.mjs`: shows which environments have an
+  issue's fix (`node .claude/skills/validate-issue/scripts/deployed.mjs 13041`).
+- `validate-issue/references/test-file.md`: how to build a test file for an issue
+  with the Penpot MCP or a script (`scripts/penpot_file.py`), try it
+  (`scripts/try-file.template.ts`) and share it.
 - `taiga-tasks/scripts/taiga.mjs`: checks the Taiga project, reads, searches and
   creates stories and tasks (`node .claude/skills/taiga-tasks/scripts/taiga.mjs check`).
 
