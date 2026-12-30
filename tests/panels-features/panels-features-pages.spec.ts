@@ -58,7 +58,6 @@ demoAccountFileTest(
 
     await demoAccountFileTest.step('Rename first page', async () => {
       await pagesPanelPage.renamePageViaRightClick('NewFirstPage');
-      await mainPage.waitForChangeIsSaved();
       await pagesPanelPage.isFirstPageNameDisplayed('NewFirstPage');
     });
 
