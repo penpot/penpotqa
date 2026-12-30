@@ -63,7 +63,6 @@ demoAccountFileTest(
 
     await demoAccountFileTest.step('Rename second page', async () => {
       await pagesPanelPage.renamePageViaRightClick('NewSecondPage', false);
-      await mainPage.waitForChangeIsSaved();
       await pagesPanelPage.isSecondPageNameDisplayed('NewSecondPage');
     });
   },
