@@ -58,9 +58,9 @@ exports.DashboardPage = class DashboardPage extends BasePage {
     this.deletedProjectSuccessMessage = page.getByText(
       'Your project has been deleted successfully',
     );
-    this.createFileButtonPlaceholder = page
-      .locator('[class*="empty-project-container"]')
-      .getByTitle('Add file');
+    this.createFileButtonPlaceholder = page.getByText('Create new file', {
+      exact: true,
+    });
     this.createFileButtonOldPlaceholder = page.locator(
       'div[class*="dashboard-grid"] button[class*="create-new"]',
     );
@@ -258,10 +258,8 @@ exports.DashboardPage = class DashboardPage extends BasePage {
       'button[class="main_ui_onboarding_newsletter__accept-btn"]',
     );
     this.onboardingHeader = page.locator('h1[data-testid="onboarding-welcome"]');
-    this.planingToUsingDropdown = page.locator('div[class*="custom-select"]');
-    this.planingToUsingDropdownLabel = page
-      .locator('div[class*="custom-select"] span')
-      .first();
+    this.planingToUsingDropdown = page.getByRole('combobox');
+    this.planingToUsingDropdownLabel = this.planingToUsingDropdown.first();
     this.planingOtherInput = page.locator('#planning-other');
     this.toolOtherInput = page.locator('#experience-design-tool-other[type="text"]');
     this.responsibilityOtherInput = page.locator('#role-other');
@@ -1263,20 +1261,19 @@ exports.DashboardPage = class DashboardPage extends BasePage {
       .click();
   }
 
+  /**
+   * Opens the first onboarding dropdown and picks an option.
+   * @param {string} option Text of the option to pick.
+   */
   async selectDropdownOptions(option) {
     await this.planingToUsingDropdown.first().click();
-    const optionSelector = await this.page
-      .locator(`li span:has-text("${option}")`)
-      .first();
-    await optionSelector.click();
+    await this.page.getByRole('option').filter({ hasText: option }).click();
   }
 
+  /** Opens the only onboarding dropdown on the slide and picks its last option. */
   async selectLastDropdownOptions() {
     await this.planingToUsingDropdown.click();
-    const optionSelector = await this.page
-      .locator(`li span[class*="select__label"]`)
-      .last();
-    await optionSelector.click();
+    await this.page.getByRole('option').last().click();
   }
 
   async selectLastTool() {
@@ -1295,10 +1292,13 @@ exports.DashboardPage = class DashboardPage extends BasePage {
     await expect(this.selectedRadioImageLabel).toHaveText(value);
   }
 
+  /**
+   * Picks the kind of work in the first onboarding slide.
+   * @param {string} option Text of the option to pick, e.g. 'Development'.
+   */
   async selectKindOfWork(option) {
     await this.planingToUsingDropdown.first().click();
-    const optionSelector = await this.page.locator(`li span:has-text("${option}")`);
-    await optionSelector.click();
+    await this.page.getByRole('option').filter({ hasText: option }).click();
   }
 
   async selectRole(option) {
