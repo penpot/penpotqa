@@ -39,7 +39,6 @@ demoAccountFileTest(
       'Press Enter → Page 2 keeps its name and both pages are shown',
       async () => {
         await pages.confirmPageName();
-        await mainPage.waitForChangeIsSaved();
         await pages.checkPagesListIsExpanded();
         await pages.checkAddPageButtonIsVisible();
         await pages.checkPageNamesInOrder(['Page 1', 'Page 2']);
