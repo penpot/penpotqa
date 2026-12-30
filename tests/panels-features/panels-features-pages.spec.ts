@@ -54,7 +54,6 @@ demoAccountFileTest(
     await demoAccountFileTest.step('Add a second page', async () => {
       await pagesPanelPage.clickAddPageButton();
       await workspacePage.leftSidebar.pages.confirmPageName();
-      await mainPage.waitForChangeIsSaved();
     });
 
     await demoAccountFileTest.step('Rename first page', async () => {
