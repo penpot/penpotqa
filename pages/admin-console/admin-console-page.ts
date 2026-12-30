@@ -58,10 +58,11 @@ export enum TeamsTableColumn {
  */
 export enum PeopleTableColumn {
   User = 0,
-  DateAdded = 1,
-  Teams = 2,
-  Attributes = 3,
-  Actions = 4,
+  Role = 1,
+  DateAdded = 2,
+  Teams = 3,
+  Attributes = 4,
+  Actions = 5,
 }
 
 /**
@@ -177,7 +178,7 @@ export class AdminConsolePage extends BasePage {
 
   // People tab (sidebar nav item) — where the invitePeopleButton et al.
   // below actually live; not visible from the Teams tab. Its own table (one
-  // row per org member, 4 columns — see PeopleTableColumn), scoped by its
+  // row per org member, 6 columns — see PeopleTableColumn), scoped by its
   // "People" accessible name (its <caption>) so a stale Teams table
   // lingering mid-transition can't be mistaken for it, and vice versa.
   readonly peopleNavLink: Locator;
@@ -282,17 +283,16 @@ export class AdminConsolePage extends BasePage {
       exact: true,
     });
 
-    // No accessible name either — there are 2
-    // `[aria-haspopup="true"]` elements on the page (one off-screen at x=0,
-    // presumably an unused/hidden duplicate), and this is reliably the
-    // second/visible one.
-    this.orgSwitcherButton = page.locator('[aria-haspopup="true"]').visible().last();
+    this.orgSwitcherButton = page.getByRole('button', {
+      name: 'Switch organization',
+    });
     this.orgSwitcherItem = page.getByRole('menuitemradio');
     this.createOrganizationSwitcherItem = this.orgSwitcherItem.filter({
       hasText: 'Create organization',
     });
 
-    this.userMenuButton = page.getByRole('button', { name: /Demo User/ });
+    // Anchored: each People row has a "User options for Demo User ..." button too
+    this.userMenuButton = page.getByRole('button', { name: /^Demo User/ });
     this.userMenuItem = page.getByRole('menuitem');
     this.logoutMenuItem = this.userMenuItem.filter({ hasText: 'Logout' });
 
@@ -1193,16 +1193,23 @@ export class AdminConsolePage extends BasePage {
       : await expect(row, `Member "${memberName}" is not listed`).toHaveCount(0);
   }
 
-  /** Clicks the row's "Remove" action (hover to reveal) — self-healing:
+  /** Clicks "Remove" in the row's "User options" menu — self-healing:
    * clicking right after openPeopleTab() can silently no-op, same
    * hydration race as openPendingTab()/openSettings(). No team → removed
    * immediately, verify via `isMemberListedInPeopleTable(name, false)` (no
-   * reliable toast). Belongs to a team → see `isRemoveMemberDialogShown()`. */
+   * reliable toast). Belongs to a team → see `isRemoveMemberDialogShown()`.
+   * @param memberName Name of the member, as shown in their row. */
   async removeMemberFromPeopleTable(memberName: string) {
     const row = this.getPeopleTableRow(memberName);
+    const removeMenuItem = this.page.getByRole('menuitem', {
+      name: 'Remove',
+      exact: true,
+    });
     await expect(async () => {
-      await row.hover();
-      await row.getByRole('button', { name: /remove/i }).click();
+      if (!(await removeMenuItem.isVisible())) {
+        await row.getByRole('button', { name: /^User options for/ }).click();
+      }
+      await removeMenuItem.click({ timeout: 2000 });
       // Matches isRemoveMemberDialogShown()'s own 15000ms — a shorter wait
       // here would misread a genuinely slow (but real) dialog render as "no
       // effect" and re-click, risking a duplicate remove action.
