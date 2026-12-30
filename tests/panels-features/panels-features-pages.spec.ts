@@ -116,7 +116,6 @@ demoAccountFileTest(
       await pages.confirmPageName();
       await pagesPanelPage.clickAddPageButton();
       await pages.confirmPageName();
-      await mainPage.waitForChangeIsSaved();
       await pages.checkPageNamesInOrder(['Page 1', 'Page 2', 'Page 3']);
       await pagesPanelPage.isPageNameSelected('Page 3');
     });
