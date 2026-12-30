@@ -540,7 +540,9 @@ demoAccountFileTest(
         await mainPage.createDefaultBoardByCoordinates(300, 300);
         await layersPanelPage.isNumLayerNameVisible(defaultNameBoard, 1);
         await pagesPanelPage.clickAddPageButton();
+        await workspacePage.leftSidebar.pages.confirmPageName();
         await mainPage.waitForChangeIsSaved();
+        await pagesPanelPage.clickOnPageOnLayersPanel(1);
         viewModePage = await workspacePage.openViewMode();
       },
     );

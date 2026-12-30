@@ -102,7 +102,7 @@ demoAccountFileTest.describe(() => {
       [2723],
       'Rename a token that has been applied to a shape in a main component',
     ),
-    async ({ mainPage }) => {
+    async ({ mainPage, workspacePage }) => {
       const tokenA: MainToken<TokenClass> = {
         class: TokenClass.Color,
         name: 'base-color',
@@ -182,6 +182,7 @@ demoAccountFileTest.describe(() => {
           await layersPanelPage.clickLayerOnLayersTab('main-rectangle');
           await mainPage.copyLayerViaRightClick();
           await pagesPanelPage.clickAddPageButton();
+          await workspacePage.leftSidebar.pages.confirmPageName();
           await pagesPanelPage.clickOnPageOnLayersPanel(2);
           await mainPage.clickViewportTwice();
           await mainPage.pasteLayerViaRightClick();

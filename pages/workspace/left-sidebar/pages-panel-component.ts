@@ -9,11 +9,45 @@ import { type Locator, type Page, expect } from '@playwright/test';
 export class PagesPanelComponent extends BaseComponent {
   readonly collapseButton: Locator;
   readonly addPageButton: Locator;
+  readonly nameInput: Locator;
+  readonly selectedPageRow: Locator;
 
   constructor(page: Page, root: Locator) {
     super(page, root);
     this.collapseButton = root.getByRole('button', { name: 'Pages', exact: true });
     this.addPageButton = root.getByRole('button', { name: 'Add page' });
+    this.nameInput = root.getByRole('textbox');
+    this.selectedPageRow = root
+      .getByRole('listitem')
+      .filter({ has: page.locator('div[class*="sitemap__selected"]') });
+  }
+
+  /**
+   * Checks the current page's name is in edit mode, as after clicking "Add page":
+   * the editor is in the selected row, focused, shows `name` and has it all
+   * selected, so typing replaces it.
+   * @param name Page name the editor should show.
+   */
+  async checkPageNameIsInEditMode(name: string) {
+    const editor = this.selectedPageRow.getByRole('textbox');
+    await expect(editor, `Name of page "${name}" is in edit mode`).toBeFocused();
+    await expect(editor, `Name editor shows "${name}"`).toHaveValue(name);
+    await expect
+      .poll(
+        () =>
+          editor.evaluate((el: HTMLInputElement) => [
+            el.selectionStart,
+            el.selectionEnd,
+          ]),
+        `"${name}" is selected in the name editor`,
+      )
+      .toEqual([0, name.length]);
+  }
+
+  /** Presses Enter in the page name editor, which keeps the name and closes it. */
+  async confirmPageName() {
+    await this.nameInput.press('Enter');
+    await expect(this.nameInput, 'Page name editor is closed').toBeHidden();
   }
 
   /**

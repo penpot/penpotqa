@@ -80,10 +80,19 @@ export class PagesPanelPage extends MainPage {
     return this.pagesList.filter({ hasText: new RegExp(`^${escapedName}$`) });
   }
 
+  /**
+   * Checks whether the selected row of the pages list (the current page) shows
+   * this name. The rows have no `title`, so it reads the name's text.
+   * @param name Page name exactly as shown.
+   * @param selected Whether that page should be the current one (default true).
+   */
   async isPageNameSelected(name: string, selected = true) {
+    const selectedName = this.selectedPageItems
+      .getByTestId('page-name')
+      .filter({ hasText: new RegExp(`^${escapeRegExp(name)}$`) });
     selected
-      ? await expect(this.selectedPage.getByTitle(name)).toBeVisible()
-      : await expect(this.selectedPage.getByTitle(name)).not.toBeVisible();
+      ? await expect(selectedName, `Page "${name}" is selected`).toBeVisible()
+      : await expect(selectedName, `Page "${name}" is not selected`).toBeHidden();
   }
 
   async isFirstPageAddedToAssetsPanel(added = true) {
@@ -204,7 +213,10 @@ export class PagesPanelPage extends MainPage {
     }
     await this.renamePageMenuItem.click();
     await this.pageNameInput.fill(newName);
-    await this.mainPage.clickViewportTwice();
+    // Enter, not a click on the viewport: on the current page that click can
+    // draw a board instead of closing the editor.
+    await this.pageNameInput.press('Enter');
+    await expect(this.pageNameInput, 'Page name editor is closed').toBeHidden();
   }
 
   async duplicatePageViaRightClick(isFirstPage = true) {
