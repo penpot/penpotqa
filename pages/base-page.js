@@ -20,8 +20,9 @@ exports.BasePage = class BasePage {
     this.importWarningMessageText = this.importModalContainer.getByRole('alert');
     this.infoMessage = page.locator('div[class*="main_ui_messages__banner"]');
     this.moveButton = page.getByRole('button', { name: 'Move (V)' });
-    this.savedChangesIcon = page.getByTitle('Saved', { exact: true });
-    this.unSavedChangesIcon = page.getByTitle('Saving', { exact: true });
+    // The save status has no `title` anymore, only an accessible name.
+    this.savedChangesIcon = page.getByLabel('Saved', { exact: true });
+    this.unSavedChangesIcon = page.getByLabel('Saving', { exact: true });
     this.viewport = page.locator('div[class*="viewport"] >> nth=0');
     this.resizeHandler = page.locator('div[class*="viewport"] .resize-handler');
 

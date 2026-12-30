@@ -24,45 +24,53 @@ demoAccountFileTest.beforeEach(async ({ page }) => {
 demoAccountFileTest(
   qase([832], 'Create new page'),
   async ({ mainPage, workspacePage }) => {
-    await demoAccountFileTest.step('Add a new page', async () => {
-      await pagesPanelPage.clickAddPageButton();
-      await mainPage.waitForChangeIsSaved();
-      await mainPage.clickMoveButton();
-    });
+    const { pages } = workspacePage.leftSidebar;
 
     await demoAccountFileTest.step(
-      'Verify two pages are shown in the panel',
+      'Add a new page → Page 2 opens with its name in edit mode',
       async () => {
-        await workspacePage.leftSidebar.pages.checkPagesListIsExpanded();
-        await workspacePage.leftSidebar.pages.checkAddPageButtonIsVisible();
-        await workspacePage.leftSidebar.pages.checkPageNamesInOrder([
-          'Page 1',
-          'Page 2',
-        ]);
-        await pagesPanelPage.isPageNameSelected('Page 1');
+        await pagesPanelPage.clickAddPageButton();
+        await pages.checkPageNameIsInEditMode('Page 2');
+        await pagesPanelPage.isPageNameSelected('Page 1', false);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Press Enter → Page 2 keeps its name and both pages are shown',
+      async () => {
+        await pages.confirmPageName();
+        await mainPage.waitForChangeIsSaved();
+        await pages.checkPagesListIsExpanded();
+        await pages.checkAddPageButtonIsVisible();
+        await pages.checkPageNamesInOrder(['Page 1', 'Page 2']);
+        await pagesPanelPage.isPageNameSelected('Page 2');
       },
     );
   },
 );
 
-demoAccountFileTest(qase([833], 'Rename page'), async ({ mainPage }) => {
-  await demoAccountFileTest.step('Add a second page', async () => {
-    await pagesPanelPage.clickAddPageButton();
-    await mainPage.waitForChangeIsSaved();
-  });
+demoAccountFileTest(
+  qase([833], 'Rename page'),
+  async ({ mainPage, workspacePage }) => {
+    await demoAccountFileTest.step('Add a second page', async () => {
+      await pagesPanelPage.clickAddPageButton();
+      await workspacePage.leftSidebar.pages.confirmPageName();
+      await mainPage.waitForChangeIsSaved();
+    });
 
-  await demoAccountFileTest.step('Rename first page', async () => {
-    await pagesPanelPage.renamePageViaRightClick('NewFirstPage');
-    await mainPage.waitForChangeIsSaved();
-    await pagesPanelPage.isFirstPageNameDisplayed('NewFirstPage');
-  });
+    await demoAccountFileTest.step('Rename first page', async () => {
+      await pagesPanelPage.renamePageViaRightClick('NewFirstPage');
+      await mainPage.waitForChangeIsSaved();
+      await pagesPanelPage.isFirstPageNameDisplayed('NewFirstPage');
+    });
 
-  await demoAccountFileTest.step('Rename second page', async () => {
-    await pagesPanelPage.renamePageViaRightClick('NewSecondPage', false);
-    await mainPage.waitForChangeIsSaved();
-    await pagesPanelPage.isSecondPageNameDisplayed('NewSecondPage');
-  });
-});
+    await demoAccountFileTest.step('Rename second page', async () => {
+      await pagesPanelPage.renamePageViaRightClick('NewSecondPage', false);
+      await mainPage.waitForChangeIsSaved();
+      await pagesPanelPage.isSecondPageNameDisplayed('NewSecondPage');
+    });
+  },
+);
 
 demoAccountFileTest(qase([834], 'Duplicate page'), async ({ mainPage }) => {
   await demoAccountFileTest.step('Duplicate the first page', async () => {
@@ -79,64 +87,82 @@ demoAccountFileTest(qase([834], 'Duplicate page'), async ({ mainPage }) => {
 demoAccountFileTest(qase([835], 'Switch between pages'), async () => {
   let firstPageId: string;
 
-  await demoAccountFileTest.step('Navigate to second page', async () => {
+  await demoAccountFileTest.step('Add a new page → Page 2 is opened', async () => {
     firstPageId = await pagesPanelPage.getCurrentPageId();
     await pagesPanelPage.clickAddPageButton();
-    await pagesPanelPage.clickOnPageOnLayersPanel(2);
-  });
-
-  await demoAccountFileTest.step('Verify second page is selected', async () => {
-    await pagesPanelPage.isPageNameSelected('Page 2');
-    await pagesPanelPage.isPageNameSelected('Page 1', false);
     await pagesPanelPage.isCurrentPageId(firstPageId, false);
+    await pagesPanelPage.isPageNameSelected('Page 1', false);
   });
 
-  await demoAccountFileTest.step('Navigate back to first page', async () => {
-    await pagesPanelPage.clickOnPageOnLayersPanel();
-  });
-
-  await demoAccountFileTest.step('Verify first page is selected', async () => {
-    await pagesPanelPage.isPageNameSelected('Page 1');
+  await demoAccountFileTest.step('Click Page 1 → Page 1 is selected', async () => {
+    await pagesPanelPage.clickOnPageOnLayersPanel(1);
     await pagesPanelPage.isPageNameSelected('Page 2', false);
     await pagesPanelPage.isCurrentPageId(firstPageId);
   });
+
+  await demoAccountFileTest.step(
+    'Click Page 2 → Page 2 is selected again',
+    async () => {
+      await pagesPanelPage.clickOnPageOnLayersPanel(2);
+      await pagesPanelPage.isPageNameSelected('Page 1', false);
+      await pagesPanelPage.isCurrentPageId(firstPageId, false);
+    },
+  );
 });
 
 demoAccountFileTest(
   qase([836], 'Collapse/expand pages list'),
   async ({ mainPage, workspacePage }) => {
-    await demoAccountFileTest.step(
-      'Add a second page and collapse the pages list',
-      async () => {
-        await pagesPanelPage.clickAddPageButton();
-        await mainPage.waitForChangeIsSaved();
-        await pagesPanelPage.clickCollapseExpandPagesButton();
-        await mainPage.waitForChangeIsSaved();
-        await mainPage.clickMoveButton();
-      },
-    );
+    const { pages } = workspacePage.leftSidebar;
 
-    await demoAccountFileTest.step('Verify pages list is collapsed', async () => {
-      const { pages } = workspacePage.leftSidebar;
-      await pages.checkPagesListIsExpanded(false);
-      await pages.checkAddPageButtonIsVisible();
-      await pages.checkPageIsVisible('Page 1', false);
-      await pages.checkPageIsVisible('Page 2', false);
+    await demoAccountFileTest.step('Add Page 2 and Page 3', async () => {
+      await pagesPanelPage.clickAddPageButton();
+      await pages.confirmPageName();
+      await pagesPanelPage.clickAddPageButton();
+      await pages.confirmPageName();
+      await mainPage.waitForChangeIsSaved();
+      await pages.checkPageNamesInOrder(['Page 1', 'Page 2', 'Page 3']);
+      await pagesPanelPage.isPageNameSelected('Page 3');
     });
 
     await demoAccountFileTest.step(
-      'Expand the pages list and verify both pages are shown',
+      'Collapse the pages list → no page is shown',
       async () => {
         await pagesPanelPage.clickCollapseExpandPagesButton();
+        await pages.checkPagesListIsExpanded(false);
+        await pages.checkAddPageButtonIsVisible();
+        await pages.checkPageIsVisible('Page 1', false);
+        await pages.checkPageIsVisible('Page 3', false);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Expand the pages list → the three pages are shown',
+      async () => {
+        await pagesPanelPage.clickCollapseExpandPagesButton();
+        await pages.checkPagesListIsExpanded();
+        await pages.checkPageNamesInOrder(['Page 1', 'Page 2', 'Page 3']);
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Collapse the list and add a page → the list expands with Page 4 in edit mode',
+      async () => {
+        await pagesPanelPage.clickCollapseExpandPagesButton();
+        await pages.checkPagesListIsExpanded(false);
+        await pagesPanelPage.clickAddPageButton();
+        await pages.checkPagesListIsExpanded();
+        await pages.checkPageNameIsInEditMode('Page 4');
+      },
+    );
+
+    await demoAccountFileTest.step(
+      'Press Enter → Page 4 keeps its name',
+      async () => {
+        await pages.confirmPageName();
         await mainPage.waitForChangeIsSaved();
-        await pagesPanelPage.clickMoveButton();
-        await workspacePage.leftSidebar.pages.checkPagesListIsExpanded();
-        await workspacePage.leftSidebar.pages.checkAddPageButtonIsVisible();
-        await workspacePage.leftSidebar.pages.checkPageNamesInOrder([
-          'Page 1',
-          'Page 2',
-        ]);
-        await pagesPanelPage.isPageNameSelected('Page 1');
+        await pages.checkPageNamesInOrder(['Page 1', 'Page 2', 'Page 3', 'Page 4']);
+        await pagesPanelPage.isPageNameSelected('Page 4');
       },
     );
   },
@@ -199,7 +225,7 @@ demoAccountFileTest(
     [1526],
     'Add a component from local library to Page 1 and Page 2, edit component on Page 2 and click "Reset overrides"',
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, workspacePage }) => {
     await demoAccountFileTest.step('Create a component on Page 1', async () => {
       await mainPage.createDefaultRectangleByCoordinates(300, 300);
       await mainPage.createComponentViaRightClick();
@@ -210,6 +236,7 @@ demoAccountFileTest(
       'Add component from library to Page 2',
       async () => {
         await pagesPanelPage.clickAddPageButton();
+        await workspacePage.leftSidebar.pages.confirmPageName();
         await mainPage.waitForChangeIsSaved();
         await pagesPanelPage.clickOnPageOnLayersPanel(2);
         await assetsPanelPage.clickAssetsTab();
@@ -240,7 +267,7 @@ demoAccountFileTest(
     [1527],
     'Add a component from local library to Page 1 and Page 2, edit component on Page 2 and click "Update main component"',
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, workspacePage }) => {
     await demoAccountFileTest.step('Create a component on Page 1', async () => {
       await mainPage.createDefaultRectangleByCoordinates(200, 200);
       await mainPage.createComponentViaRightClick();
@@ -251,6 +278,7 @@ demoAccountFileTest(
       'Add component from library to Page 2',
       async () => {
         await pagesPanelPage.clickAddPageButton();
+        await workspacePage.leftSidebar.pages.confirmPageName();
         await mainPage.waitForChangeIsSaved();
         await pagesPanelPage.clickOnPageOnLayersPanel(2);
         await assetsPanelPage.clickAssetsTab();
@@ -291,7 +319,7 @@ demoAccountFileTest(
     [2804, 2811, 2812],
     'Create separator page, move by drag & drop and delete it',
   ),
-  async ({ mainPage }) => {
+  async ({ mainPage, workspacePage }) => {
     await demoAccountFileTest.step(
       `2804 Render separator as horizontal line for empty page named '---' in sitemap`,
       async () => {
@@ -299,6 +327,7 @@ demoAccountFileTest(
           `Create a second page, to have: Page 1 > Page 2`,
           async () => {
             await pagesPanelPage.clickAddPageButton();
+            await workspacePage.leftSidebar.pages.confirmPageName();
             await mainPage.waitForChangeIsSaved();
 
             await pagesPanelPage.checkNamedPagesCountIs(2);
@@ -326,7 +355,9 @@ demoAccountFileTest(
           `Create another page, to have: Page 1 > --- > Page 2 > Page 3`,
           async () => {
             await pagesPanelPage.clickAddPageButton();
+            await workspacePage.leftSidebar.pages.confirmPageName();
             await pagesPanelPage.clickAddPageButton();
+            await workspacePage.leftSidebar.pages.confirmPageName();
             await mainPage.waitForChangeIsSaved();
           },
         );

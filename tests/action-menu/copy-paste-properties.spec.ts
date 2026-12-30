@@ -76,9 +76,10 @@ demoAccountFileTest.describe(() => {
 
     demoAccountFileTest(
       qase([1973], 'Copy paste properties into 3 different layers'),
-      async ({ mainPage }) => {
+      async ({ mainPage, workspacePage }) => {
         await mainPage.copyLayerPropertyViaRightClick();
         await pagesPanelPage.clickAddPageButton();
+        await workspacePage.leftSidebar.pages.confirmPageName();
         await pagesPanelPage.clickOnPageOnLayersPanel(2);
         await mainPage.createDefaultEllipseByCoordinates(100, 300, true);
         await mainPage.createDefaultBoardByCoordinates(300, 300, true);
